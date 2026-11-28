@@ -182,6 +182,20 @@ test.describe("keyboard", () => {
     await expect(page.locator("main#main")).toBeFocused();
   });
 
+  test("Tab walks every sidebar entry in order, then the collapse button", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "主導覽" });
+    await nav.getByRole("link").first().waitFor();
+    const names = (await nav.getByRole("link").allInnerTexts()).map((n) => n.trim());
+    await nav.getByRole("link").first().focus();
+    for (const name of names) {
+      await expect(page.locator(":focus")).toHaveText(name);
+      await page.keyboard.press("Tab");
+    }
+    await expect(page.getByRole("button", { name: "收合側欄" })).toBeFocused();
+  });
+
   test("Ctrl/⌘K opens search; Enter goes to the page", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
