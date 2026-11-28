@@ -474,7 +474,7 @@ REFERENCE = [
 ]
 
 DECISIONS = [
-    ("側欄從 19 項縮成 9 項", "規格第 7.1 節列了 19 個導覽項目。新架構把它們收成 9 個入口加擴充功能，功能都還在。確認後要同步改規格 7.1 和 DESIGN.md 的資訊架構。"),
+    ("側欄從 19 項縮成 9 項", "規格第 7.1 節原本列了 19 個導覽項目。新架構把它們收成 9 個入口加擴充功能，功能都還在。規格 7.1 和 DESIGN.md 的資訊架構已經同步修改。"),
     ("應用商店併進「新增專案」", "不再有獨立的應用商店頁。裝範本和從 GitHub 部署走同一條路，裝好之後都是專案。"),
     ("少用的功能先收進「擴充功能」", "Kubernetes、AI 模型、API 代理、物件儲存、主機服務預設不在側欄，開啟後才出現。"),
     ("事件與工作中心重新分配", "告警放進「監控」，工作進度和操作紀錄放進「活動」。"),
@@ -532,13 +532,13 @@ def build_md():
     A = L.append
     A("# HazelminX 重新設計：頁面與功能清單")
     A("")
-    A("這份清單列出新介面的每一頁：做什麼、第一眼放什麼、哪些東西收起來、從哪裡進來、會連到哪。共 %d 頁，側欄 9 個入口。確認這份清單後，才開始畫新畫面。" % page_count())
+    A("這份清單列出新介面的每一頁：做什麼、第一眼放什麼、哪些東西收起來、從哪裡進來、會連到哪。共 %d 頁，側欄 9 個入口。使用者已在 2026-11-28 確認採用（決策 0037），畫板在 `design/redesign/screens/`，加上狀態畫面與對話框共 74 張。" % page_count())
     A("")
     A("這份文件由 `design/tools/build_ia.py` 產生，要改內容請改那個檔再重跑。")
     A("")
-    A("## 要你決定的事")
+    A("## 已確認的改變")
     A("")
-    A("下面四件事和現在的規格或舊設計不一樣，需要你點頭。")
+    A("下面四件事和方向 B 的設計不一樣，使用者已確認。")
     A("")
     A("| 改變 | 說明 |")
     A("|---|---|")
@@ -745,7 +745,7 @@ def build_html():
     # toc
     A('<nav class="toc" aria-label="目錄">')
     A("<b>先看這些</b>")
-    for i, t in [("decide", "要你決定的事"), ("rules", "設計規則"), ("map", "站點地圖"), ("flows", "主要流程")]:
+    for i, t in [("decide", "已確認的改變"), ("rules", "設計規則"), ("map", "站點地圖"), ("flows", "主要流程")]:
         A('<a href="#%s">%s</a>' % (i, t))
     A("<b>每一頁</b>")
     for a in AREAS:
@@ -758,11 +758,11 @@ def build_html():
     # head
     A("<section>")
     A("<h1>HazelminX 新介面：每一頁放什麼</h1>")
-    A('<p class="lead">這份清單先決定有哪些頁、每頁第一眼放什麼、哪些東西收起來、頁面之間怎麼走。你確認之後，才照它畫新畫面。</p>')
+    A('<p class="lead">這份清單先決定有哪些頁、每頁第一眼放什麼、哪些東西收起來、頁面之間怎麼走。已確認採用，畫面照它畫完了。</p>')
     A('<div class="stats"><div><strong>9</strong><span>側欄入口（原本 19）</span></div><div><strong>%d</strong><span>頁</span></div><div><strong>3～5</strong><span>每頁第一層放幾件事</span></div><div><strong>1</strong><span>每頁主按鈕數</span></div></div>' % page_count())
     A("</section>")
     # decisions
-    A('<section id="decide"><h2>要你決定的事</h2><p>這四件事和現在的規格或舊設計不一樣。</p><div class="decide">')
+    A('<section id="decide"><h2>已確認的改變</h2><p>這四件事和方向 B 的設計不一樣，已在 2026-11-28 確認採用。</p><div class="decide">')
     for t, d in DECISIONS:
         A("<article><h3>%s</h3><p>%s</p></article>" % (e(t), e(d)))
     A("</div></section>")
