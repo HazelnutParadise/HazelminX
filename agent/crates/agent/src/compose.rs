@@ -6,6 +6,10 @@
 //! step progress, and removes the spool afterwards. The executor trusts only
 //! the hashes it was signed for, so the spool needs no other protection than
 //! being the agent's own.
+//!
+//! `compose.restore` (ticket 046) sends no files: it names a revision the
+//! host deployed before and the digest of its manifest, and the executor's
+//! `compose_restore` brings that revision back from its own directory.
 
 use hazelminx_privileged::action::Action;
 use hazelminx_privileged::client::{Client, ClientError};
@@ -22,13 +26,14 @@ use std::path::{Path, PathBuf};
 
 pub const CHECK: &str = "compose.check";
 pub const DEPLOY: &str = "compose.deploy";
+pub const RESTORE: &str = "compose.restore";
 /// The resource kind a Compose job reserves: the project name.
 pub const RESOURCE_KIND: &str = "compose-project";
 /// Longest log line forwarded; longer lines are cut.
 pub const MAX_LOG_LINE: usize = 2000;
 
 pub fn is_compose(action: &str) -> bool {
-    action == CHECK || action == DEPLOY
+    action == CHECK || action == DEPLOY || action == RESTORE
 }
 
 /// Parsed and checked parameters.
@@ -94,6 +99,57 @@ pub fn parse(p: &Map<String, Value>) -> Result<Params, String> {
 
 pub fn validate(p: &Map<String, Value>) -> Result<(), String> {
     parse(p).map(|_| ())
+}
+
+/// The parameters of `compose.restore`: `grant` and `restore` (the
+/// executor's `compose_restore` fields, snake_case).
+pub struct RestoreParams {
+    pub grant: Grant,
+    pub action: Action,
+}
+
+pub fn parse_restore(p: &Map<String, Value>) -> Result<RestoreParams, String> {
+    for k in p.keys() {
+        if !matches!(k.as_str(), "grant" | "restore") {
+            return Err(format!("unknown param {k:?}"));
+        }
+    }
+    let grant: ExecutorGrant =
+        serde_json::from_value(p.get("grant").cloned().ok_or("grant is missing")?)
+            .map_err(|e| format!("grant: {e}"))?;
+    let grant: Grant = serde_json::to_value(&grant)
+        .and_then(serde_json::from_value)
+        .map_err(|e| format!("grant: {e}"))?;
+    let mut restore = p
+        .get("restore")
+        .and_then(Value::as_object)
+        .cloned()
+        .ok_or("restore must be an object")?;
+    if restore.contains_key("kind") {
+        return Err("restore has an unknown key \"kind\"".into());
+    }
+    restore.insert("kind".into(), Value::String("compose_restore".into()));
+    let action: Action =
+        serde_json::from_value(Value::Object(restore)).map_err(|e| format!("restore: {e}"))?;
+    Ok(RestoreParams { grant, action })
+}
+
+pub fn validate_restore(p: &Map<String, Value>) -> Result<(), String> {
+    parse_restore(p).map(|_| ())
+}
+
+pub fn touches_restore(p: &Map<String, Value>) -> Vec<Resource> {
+    match p
+        .get("restore")
+        .and_then(|m| m.get("project"))
+        .and_then(Value::as_str)
+    {
+        Some(name) => vec![Resource {
+            kind: RESOURCE_KIND.into(),
+            id: name.into(),
+        }],
+        None => Vec::new(),
+    }
 }
 
 pub fn touches(p: &Map<String, Value>) -> Vec<Resource> {
@@ -178,8 +234,12 @@ pub async fn run(
     job_id: &str,
     action: &str,
     params: &Map<String, Value>,
-    mut log: impl FnMut(Vec<String>),
+    log: impl FnMut(Vec<String>),
 ) -> Result<Value, StepFailure> {
+    if action == RESTORE {
+        let p = parse_restore(params).map_err(|e| failure("INVALID_PARAMS", e, false))?;
+        return execute(client, request_id, job_id, &p.grant, &p.action, log).await;
+    }
     let p = parse(params).map_err(|e| failure("INVALID_PARAMS", e, false))?;
     let dir = write_spool(spool, &p).map_err(|e| {
         failure(
@@ -194,9 +254,23 @@ pub async fn run(
     } else {
         Action::ComposeCheck { manifest }
     };
+    let res = execute(client, request_id, job_id, &p.grant, &act, log).await;
+    let _ = std::fs::remove_dir_all(&dir);
+    res
+}
+
+/// Runs `act` on the executor and forwards its output as log lines.
+async fn execute(
+    client: &Client,
+    request_id: &str,
+    job_id: &str,
+    grant: &Grant,
+    act: &Action,
+    mut log: impl FnMut(Vec<String>),
+) -> Result<Value, StepFailure> {
     let mut lines = Lines::default();
     let res = client
-        .execute_for_job(request_id, Some(job_id), &p.grant, &act, |stream, data| {
+        .execute_for_job(request_id, Some(job_id), grant, act, |stream, data| {
             if matches!(stream, StreamKind::Stdout | StreamKind::Stderr) {
                 let l = lines.push(&data);
                 if !l.is_empty() {
@@ -208,7 +282,6 @@ pub async fn run(
     if let Some(l) = lines.finish() {
         log(vec![l]);
     }
-    let _ = std::fs::remove_dir_all(&dir);
     res.map_err(|e| match e {
         ClientError::Rejected(body) => {
             let code = serde_json::to_value(body.code)
@@ -229,6 +302,16 @@ pub async fn run(
 #[cfg(test)]
 pub fn sample_params() -> Map<String, Value> {
     tests::params()
+}
+
+/// Example params of `compose.restore` for the tests of every action.
+#[cfg(test)]
+pub fn sample_restore_params() -> Map<String, Value> {
+    serde_json::json!({"grant": tests::params()["grant"].clone(), "restore": {"project": "shop-prod-web",
+        "environment": "env:/var/run/docker.sock", "revision": "r1", "digest": "b".repeat(64)}})
+    .as_object()
+    .cloned()
+    .unwrap()
 }
 
 #[cfg(test)]
@@ -303,6 +386,32 @@ mod tests {
         );
         // Written again on a retried step.
         write_spool(&spool, &p).unwrap();
+    }
+
+    #[test]
+    fn restore_params_are_the_executor_fields_only() {
+        let grant = params()["grant"].clone();
+        let ok = json!({"grant": grant, "restore": {"project": "shop-prod-web",
+            "environment": "env:/var/run/docker.sock", "revision": "r1", "digest": "b".repeat(64)}});
+        let p = parse_restore(ok.as_object().unwrap()).unwrap();
+        assert_eq!(p.action.kind(), "compose_restore");
+        assert_eq!(
+            touches_restore(ok.as_object().unwrap())[0].id,
+            "shop-prod-web"
+        );
+        for bad in [
+            json!({"grant": grant, "restore": {"project": "shop-prod-web", "environment": "env:/var/run/docker.sock",
+                "revision": "r1", "digest": "b".repeat(64), "kind": "compose_deploy"}}),
+            json!({"grant": grant, "restore": {"project": "shop-prod-web", "environment": "env:/tmp/x.sock",
+                "revision": "r1", "digest": "b".repeat(64)}}),
+            json!({"grant": grant, "restore": {"project": "shop-prod-web", "environment": "env:/var/run/docker.sock",
+                "revision": "../r1", "digest": "b".repeat(64)}}),
+            json!({"grant": grant, "restore": {"project": "shop-prod-web", "environment": "env:/var/run/docker.sock",
+                "revision": "r1", "digest": "b".repeat(64), "path": "/etc"}}),
+            json!({"grant": grant, "restore": {}, "files": []}),
+        ] {
+            assert!(validate_restore(bad.as_object().unwrap()).is_err(), "{bad}");
+        }
     }
 
     #[test]

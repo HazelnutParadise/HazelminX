@@ -105,6 +105,25 @@ impl Executor for HostExecutor {
                 Action::ComposeDeploy { manifest } => {
                     handlers::compose::deploy(runner, &sysroot, &compose, manifest, sink).await
                 }
+                Action::ComposeRestore {
+                    project,
+                    environment,
+                    revision,
+                    digest,
+                } => {
+                    handlers::compose::restore(
+                        runner,
+                        &sysroot,
+                        handlers::compose::RestoreTarget {
+                            project,
+                            environment,
+                            revision,
+                            digest,
+                        },
+                        sink,
+                    )
+                    .await
+                }
                 Action::LedgerExport {
                     after_seq,
                     limit,

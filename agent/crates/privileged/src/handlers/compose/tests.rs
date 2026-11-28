@@ -289,3 +289,130 @@ fn applies_cores_high_risk_rules_to_what_compose_resolved() {
             .is_empty()
     );
 }
+
+fn restore_target(m: &ComposeManifest) -> RestoreTarget {
+    RestoreTarget {
+        project: m.project.clone(),
+        environment: m.environment.clone(),
+        revision: m.revision.clone(),
+        digest: serde_json::from_value(json!(m.digest())).unwrap(),
+    }
+}
+
+/// A project directory with revision r1 written and its manifest saved, as
+/// `compose_deploy` leaves it.
+fn deployed(files: &[(&str, &[u8])]) -> (tempfile::TempDir, PathBuf, ComposeManifest) {
+    let d = tempfile::tempdir().unwrap();
+    let root = d.path().join("shop-prod-web");
+    let rev = root.join("revisions").join("r1");
+    std::fs::create_dir_all(&rev).unwrap();
+    let m = manifest(files);
+    write_files(
+        &rev,
+        &m,
+        &files.iter().map(|(_, c)| c.to_vec()).collect::<Vec<_>>(),
+    )
+    .unwrap();
+    save_manifest(&root, &m).unwrap();
+    (d, root, m)
+}
+
+#[test]
+fn a_saved_manifest_brings_its_revision_back() {
+    let (_d, root, m) = deployed(FILES);
+    let p = root.join("manifests").join("r1.json");
+    assert_eq!(
+        std::fs::metadata(&p).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    // Saved again on a retried step.
+    save_manifest(&root, &m).unwrap();
+    let (back, rev) = restorable(&root, &restore_target(&m)).unwrap();
+    assert_eq!(back, m);
+    assert_eq!(rev, root.join("revisions").join("r1"));
+}
+
+#[test]
+fn restore_refuses_another_digest_changed_files_or_a_missing_revision() {
+    let (_d, root, m) = deployed(FILES);
+    let mut t = restore_target(&m);
+    t.digest = serde_json::from_value(json!("0".repeat(64))).unwrap();
+    assert!(
+        restorable(&root, &t)
+            .unwrap_err()
+            .contains("not the one this restore was granted for")
+    );
+    let mut t = restore_target(&m);
+    t.revision = serde_json::from_value(json!("r2")).unwrap();
+    assert!(
+        restorable(&root, &t)
+            .unwrap_err()
+            .contains("no saved manifest")
+    );
+
+    let t = restore_target(&m);
+    std::fs::write(root.join("revisions/r1/conf/app.conf"), b"changed\n").unwrap();
+    assert!(
+        restorable(&root, &t)
+            .unwrap_err()
+            .contains("changed on the host")
+    );
+    std::fs::remove_dir_all(root.join("revisions/r1")).unwrap();
+    assert!(
+        restorable(&root, &t)
+            .unwrap_err()
+            .contains("no longer on this host")
+    );
+}
+
+#[test]
+fn a_saved_manifest_that_others_can_read_or_a_link_is_not_used() {
+    let (d, root, m) = deployed(FILES);
+    let p = root.join("manifests").join("r1.json");
+    std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(restorable(&root, &restore_target(&m)).is_err());
+    let other = d.path().join("planted.json");
+    std::fs::rename(&p, &other).unwrap();
+    std::fs::set_permissions(&other, std::fs::Permissions::from_mode(0o600)).unwrap();
+    std::os::unix::fs::symlink(&other, &p).unwrap();
+    assert!(restorable(&root, &restore_target(&m)).is_err());
+}
+
+#[tokio::test]
+async fn up_waits_for_every_service_to_be_healthy() {
+    use crate::command::{RecordingRunner, output};
+    let runner = Arc::new(RecordingRunner::with_replies([output(1, "")]));
+    let dyn_runner: Arc<dyn CommandRunner> = runner.clone();
+    let m = manifest(FILES);
+    let d = tempfile::tempdir().unwrap();
+    let err = up(
+        &dyn_runner,
+        d.path(),
+        Path::new("/usr/bin/docker"),
+        Path::new("/var/run/docker.sock"),
+        Path::new("/tmp/rev"),
+        &m,
+        OutputSink::discard(),
+    )
+    .await
+    .unwrap_err();
+    assert!(err.message.contains("become healthy"), "{}", err.message);
+    let args: Vec<String> = runner.calls()[0]
+        .args
+        .iter()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    let tail: Vec<&str> = args[args.len() - 7..].iter().map(String::as_str).collect();
+    assert_eq!(
+        tail,
+        [
+            "up",
+            "--detach",
+            "--build",
+            "--remove-orphans",
+            "--wait",
+            "--wait-timeout",
+            "300"
+        ]
+    );
+}

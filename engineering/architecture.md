@@ -15,7 +15,7 @@ hazelminx-core（Go，systemd；單一執行檔，嵌入 web/dist）
    ├─ jobs/       工作引擎：狀態機、去重、資源鎖、事件序號、控制世代
    ├─ plans/      變更計畫（change-plans）與批准
    ├─ projects/   專案、專案環境、Compose 單元：檔案原文、以 compose-go 檢查、部署預覽
-   ├─ composedeploy/ Compose 部署：compose.deploy 計畫與工作、主機預檢工作、部署紀錄
+   ├─ composedeploy/ Compose 部署：compose.deploy 計畫與工作、主機預檢工作、部署紀錄、失敗時回到上一個健康修訂版
    ├─ nodes/      Node PKI、心跳、能力、Agent 通道（mTLS WebSocket 伺服端）、步驟執行器
    ├─ nodereg/    節點名冊：註冊碼與核准、節點 ID／名稱／標籤／群組、憑證輪替、撤銷、維護、移除、連線狀態
    ├─ domain/     專案、服務、設定版本、部署來源、儲存綁定、網站、備份、排程…
@@ -197,3 +197,4 @@ CI 必跑：`go test ./... && go vet`、`cargo test --workspace && cargo clippy 
 - [0033 — 變更計畫的批准綁定內容摘要，批准與執行前都重算計畫](decisions/0033-change-plan-approval-binding.md)
 - [0034 — Core 解析 Compose 時只用上傳的內容，不讀自己主機的檔案](decisions/0034-compose-parsed-from-content-only.md)
 - [0035 — Compose 部署經高權限執行器：內容定址的暫存、綁定內容的授權憑證、執行器自己讀 Compose](decisions/0035-compose-deploy-through-executor.md)
+- [0039 — 部署失敗時由執行器以主機上保存的修訂版回到上一個健康版本](decisions/0039-compose-rollback-restores-saved-revision.md)

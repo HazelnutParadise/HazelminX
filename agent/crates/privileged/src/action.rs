@@ -7,7 +7,9 @@
 //! added it must require [`PERM_SHELL`], which no container-level grant
 //! carries (SEC-005).
 
-use crate::compose_manifest::ComposeManifest;
+use crate::compose_manifest::{
+    ComposeManifest, ComposeProjectName, EnvironmentId, RevisionId, Sha256Hex,
+};
 use crate::ledger::entry::{ChangeKind, Target};
 use crate::ledger::recorder::{Declared, LedgerDecl};
 use crate::params::{HostPath, UnitName};
@@ -63,6 +65,15 @@ pub enum Action {
     /// Writes the revision under [`COMPOSE_ROOT`] and runs
     /// `docker compose up` for it, after the same checks.
     ComposeDeploy { manifest: ComposeManifest },
+    /// Brings a Compose project back to a revision deployed earlier
+    /// (ticket 046): the revision's files and the manifest saved with them
+    /// stay on the host, and `digest` must be that manifest's digest.
+    ComposeRestore {
+        project: ComposeProjectName,
+        environment: EnvironmentId,
+        revision: RevisionId,
+        digest: Sha256Hex,
+    },
 }
 
 impl Action {
@@ -77,6 +88,7 @@ impl Action {
         "storage_usage",
         "compose_check",
         "compose_deploy",
+        "compose_restore",
     ];
 
     pub fn kind(&self) -> &'static str {
@@ -89,6 +101,7 @@ impl Action {
             Action::StorageUsage {} => "storage_usage",
             Action::ComposeCheck { .. } => "compose_check",
             Action::ComposeDeploy { .. } => "compose_deploy",
+            Action::ComposeRestore { .. } => "compose_restore",
         }
     }
 
@@ -129,6 +142,13 @@ impl Action {
                         change: ChangeKind::Create,
                     },
                     Declared {
+                        target: path(format!(
+                            "{COMPOSE_ROOT}/{project}/manifests/{}.json",
+                            manifest.revision.as_str()
+                        )),
+                        change: ChangeKind::Create,
+                    },
+                    Declared {
                         target: Target::ComposeProject {
                             project: manifest.project.clone(),
                             environment: manifest.environment.clone(),
@@ -137,6 +157,17 @@ impl Action {
                     },
                 ])
             }
+            Action::ComposeRestore {
+                project,
+                environment,
+                ..
+            } => LedgerDecl::Changes(vec![Declared {
+                target: Target::ComposeProject {
+                    project: project.clone(),
+                    environment: environment.clone(),
+                },
+                change: ChangeKind::Modify,
+            }]),
             Action::RestartService { unit } => LedgerDecl::Changes(vec![Declared {
                 target: Target::SystemdUnit { unit: unit.clone() },
                 change: ChangeKind::Restart,
@@ -150,6 +181,10 @@ impl Action {
         match self {
             Action::ComposeCheck { manifest } | Action::ComposeDeploy { manifest } => {
                 let text = format!("{}:{}", self.kind(), manifest.digest());
+                Some(hex::encode(Sha256::digest(text.as_bytes())))
+            }
+            Action::ComposeRestore { digest, .. } => {
+                let text = format!("{}:{}", self.kind(), digest.as_str());
                 Some(hex::encode(Sha256::digest(text.as_bytes())))
             }
             _ => None,
@@ -171,7 +206,7 @@ impl Action {
             "engine_inspect" => Some(PERM_HOST_ENGINES_READ),
             "storage_usage" => Some(PERM_HOST_STORAGE_READ),
             "compose_check" => Some(PERM_HOST_COMPOSE_CHECK),
-            "compose_deploy" => Some(PERM_HOST_COMPOSE_DEPLOY),
+            "compose_deploy" | "compose_restore" => Some(PERM_HOST_COMPOSE_DEPLOY),
             _ => None,
         }
     }
@@ -181,6 +216,30 @@ impl Action {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_restore_is_bound_to_the_saved_manifest_digest() {
+        let a: Action = serde_json::from_value(
+            json!({"kind": "compose_restore", "project": "shop-prod-web",
+            "environment": "env:/var/run/docker.sock", "revision": "r1", "digest": "a".repeat(64)}),
+        )
+        .unwrap();
+        // Core's composedeploy.RestoreBinding gives the same value.
+        assert_eq!(
+            a.binding().unwrap(),
+            "9589d941761f0a8c83add835cb15af2e33d558c885db549e4677892a4d3605e6"
+        );
+        assert_eq!(a.required_permission(), PERM_HOST_COMPOSE_DEPLOY);
+        assert!(matches!(a.ledger_decl(), LedgerDecl::Changes(c) if c.len() == 1));
+        for bad in [
+            json!({"kind": "compose_restore", "project": "shop-prod-web", "environment": "env:/var/run/docker.sock",
+                "revision": "r1", "digest": "a".repeat(64), "path": "/etc"}),
+            json!({"kind": "compose_restore", "project": "shop-prod-web", "environment": "env:/var/run/docker.sock",
+                "revision": "r1", "digest": "A".repeat(64)}),
+        ] {
+            assert!(serde_json::from_value::<Action>(bad).is_err());
+        }
+    }
 
     #[test]
     fn every_kind_has_a_permission_and_round_trips() {

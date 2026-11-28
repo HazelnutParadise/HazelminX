@@ -2,6 +2,8 @@ package composedeploy
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -28,9 +30,13 @@ const (
 	// Agent step actions (agent/crates/agent/src/compose.rs).
 	ActionCheck  = "compose.check"
 	ActionDeploy = "compose.deploy"
+	// ActionRestore brings back a revision the host deployed before (the
+	// rollback of a failed deploy step, ticket 046).
+	ActionRestore = "compose.restore"
 	// Executor actions and permissions.
 	execCheck    = "compose_check"
 	execDeploy   = "compose_deploy"
+	execRestore  = "compose_restore"
 	PermCheck    = "host.compose.check"
 	PermDeploy   = "host.compose.deploy"
 	ResourceKind = "compose-project"
@@ -275,7 +281,10 @@ type DeployHandler struct{ D *Deployer }
 func (CheckHandler) Kind() string  { return KindCheck }
 func (DeployHandler) Kind() string { return KindDeploy }
 
-func planSteps(job *jobs.Job, deploy bool) ([]jobs.StepSpec, error) {
+// checkRollback: the host checks only read.
+const checkRollback = "nothing to undo: the host checks only read"
+
+func planSteps(job *jobs.Job, deploy bool, restore string) ([]jobs.StepSpec, error) {
 	p, err := parseParams(job.Params)
 	if err != nil || p.UnitID == "" || p.UnitVersion == 0 {
 		return nil, &jobs.StepError{Code: "INVALID_PARAMS", Summary: "a Compose job needs projectId, environmentId, unitId and unitVersion"}
@@ -283,21 +292,47 @@ func planSteps(job *jobs.Job, deploy bool) ([]jobs.StepSpec, error) {
 	if job.Node == "" {
 		return nil, &jobs.StepError{Code: "NODE_REQUIRED", Summary: "a Compose job runs on the unit's target node"}
 	}
-	steps := []jobs.StepSpec{{Name: "check the host (images, disk space, ports, bind mount sources)", Retryable: true, Cancellable: true}}
+	steps := []jobs.StepSpec{{Name: "check the host (images, disk space, ports, bind mount sources)", Retryable: true, Cancellable: true,
+		RollbackMethod: checkRollback}}
 	if deploy {
-		steps = append(steps, jobs.StepSpec{Name: "write the revision and run docker compose up", Retryable: true,
-			RollbackMethod: "none: the previous revision's files stay on the host; returning to it is ticket 046"})
+		steps = append(steps, jobs.StepSpec{Name: "write the revision, run docker compose up and wait until every service is running and healthy",
+			Retryable: true, RollbackMethod: restore})
 	}
 	return steps, nil
 }
 
 func (CheckHandler) Plan(_ context.Context, job *jobs.Job) ([]jobs.StepSpec, error) {
-	return planSteps(job, false)
+	return planSteps(job, false, "")
 }
 
-func (DeployHandler) Plan(_ context.Context, job *jobs.Job) ([]jobs.StepSpec, error) {
-	return planSteps(job, true)
+// Plan: a failed deploy step is undone by bringing back the unit's last
+// healthy revision on the same node and engine; without one (the first
+// deployment) it has no rollback method and the job ends failed with the
+// containers as the step left them.
+func (h DeployHandler) Plan(ctx context.Context, job *jobs.Job) ([]jobs.StepSpec, error) {
+	restore := ""
+	p, err := parseParams(job.Params)
+	if err == nil && p.UnitID != "" {
+		u, err := h.D.Units.GetUnitByID(ctx, p.UnitID)
+		if err != nil && !errors.Is(err, projects.ErrNotFound) {
+			return nil, err
+		}
+		if err == nil && u.Target != nil {
+			prev, err := h.D.Store.LatestHealthy(ctx, u.ID, u.Target.NodeID, u.Target.EngineEnvironmentID, u.ComposeProject)
+			switch {
+			case err == nil:
+				restore = fmt.Sprintf("%s revision %s (deployment %s, the last healthy one) with docker compose up", RestoreMethodPrefix, prev.Revision, prev.ID)
+			case !errors.Is(err, ErrNotFound):
+				return nil, err
+			}
+		}
+	}
+	return planSteps(job, true, restore)
 }
+
+// RestoreMethodPrefix starts the deploy step's rollback method when the
+// unit has a healthy revision to go back to.
+const RestoreMethodPrefix = "restore"
 
 func (CheckHandler) Recheck(context.Context, *jobs.Job, *jobs.Step) error  { return nil }
 func (DeployHandler) Recheck(context.Context, *jobs.Job, *jobs.Step) error { return nil }
@@ -317,11 +352,13 @@ func (h DeployHandler) Execute(ctx context.Context, job *jobs.Job, step *jobs.St
 
 func (CheckHandler) Rollback(context.Context, *jobs.Job, *jobs.Step, jobs.Reporter) error { return nil }
 
-// Rollback leaves the host as the failed step left it: the ledger has the
-// containers' state before and after, the previous revision's directory is
-// kept, and the deployment row says it failed.
-func (DeployHandler) Rollback(context.Context, *jobs.Job, *jobs.Step, jobs.Reporter) error {
-	return nil
+// Rollback of the deploy step brings back the last healthy revision before
+// this deployment (ticket 046); the host checks need no undoing.
+func (h DeployHandler) Rollback(ctx context.Context, job *jobs.Job, step *jobs.Step, rep jobs.Reporter) error {
+	if step.Index == 0 {
+		return nil
+	}
+	return h.D.restore(ctx, job, step, rep)
 }
 
 func (h CheckHandler) Reconcile(ctx context.Context, job *jobs.Job, step *jobs.Step) (jobs.StepReport, error) {
@@ -534,6 +571,81 @@ func (d *Deployer) deploy(ctx context.Context, job *jobs.Job, step *jobs.Step, r
 	}
 	rep.Log("deployed revision " + pr.manifest.Revision)
 	return d.Store.Finish(ctx, job.ID, StateSucceeded, json.RawMessage(pr.redact.clean(string(res))), "", "")
+}
+
+// RestoreBinding is the grant binding of compose_restore for a manifest
+// digest: sha256("compose_restore:" + digest).
+func RestoreBinding(digest string) string {
+	sum := sha256.Sum256([]byte(execRestore + ":" + digest))
+	return hex.EncodeToString(sum[:])
+}
+
+// RollbackStep is the step index a rollback action of step runs under: the
+// agent's journal keeps one outcome per job and step, and the step's own
+// index already holds the failed attempt.
+func RollbackStep(job *jobs.Job, step *jobs.Step) int { return len(job.Steps) + step.Index }
+
+// actionRestore is the compose.restore step action bringing back prev.
+func actionRestore(g protocol.ExecutorGrant, prev *Deployment) nodes.Action {
+	return nodes.Action{Name: ActionRestore, Version: 1, Params: map[string]any{"grant": g, "restore": map[string]string{
+		"project": prev.ComposeProject, "environment": prev.EngineEnvironmentID, "revision": prev.Revision, "digest": prev.ManifestDigest}}}
+}
+
+// restore brings the unit's project back to the last healthy revision
+// deployed before this job's, and records it on the failed deployment.
+func (d *Deployer) restore(ctx context.Context, job *jobs.Job, step *jobs.Step, rep jobs.Reporter) error {
+	dep, err := d.Store.ByJob(ctx, job.ID)
+	if errors.Is(err, ErrNotFound) {
+		rep.Log("no deployment was recorded for this job; nothing to roll back")
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if dep.State == StateRunning {
+		code, msg := "DEPLOY_FAILED", "the deployment failed"
+		if step.Error != nil {
+			code, msg = step.Error.Code, step.Error.Summary
+		}
+		if err := d.Store.Finish(ctx, job.ID, StateFailed, nil, code, msg); err != nil {
+			return err
+		}
+	}
+	prev, err := d.Store.PreviousHealthy(ctx, dep)
+	if errors.Is(err, ErrNotFound) {
+		return &jobs.StepError{Code: "NO_HEALTHY_REVISION", Summary: "there is no earlier healthy deployment of this unit on this node to go back to; the containers are as the failed step left them"}
+	}
+	if err != nil {
+		return err
+	}
+	subject := job.Requester
+	if subject == "" {
+		subject = "system:compose"
+	}
+	g, err := d.Grants.IssueBound(subject, []string{PermDeploy}, GrantLifetime, RestoreBinding(prev.ManifestDigest))
+	if err != nil {
+		return &jobs.StepError{Code: "GRANT_FAILED", Summary: "cannot issue the executor grant: " + err.Error()}
+	}
+	r := newRedactor()
+	if pr, err := d.prepare(ctx, job); err == nil {
+		r = pr.redact
+	}
+	rep = redacting{rep, r}
+	rep.Log(fmt.Sprintf("rolling back to revision %s (deployment %s)", prev.Revision, prev.ID))
+	rb := *step
+	rb.Index, rb.Name, rb.Retryable = RollbackStep(job, step), "roll back: "+step.Name, true
+	if _, err := d.Steps.Execute(ctx, job, &rb, rep, actionRestore(g, prev)); err != nil {
+		var se *jobs.StepError
+		if errors.As(err, &se) {
+			se.Summary = r.clean(se.Summary)
+			for i, e := range se.Evidence {
+				se.Evidence[i] = r.clean(e)
+			}
+		}
+		return err
+	}
+	rep.Log("rolled back to revision " + prev.Revision)
+	return d.Store.MarkRolledBack(ctx, job.ID, prev.ID)
 }
 
 // ---- secrets in output ------------------------------------------------------------

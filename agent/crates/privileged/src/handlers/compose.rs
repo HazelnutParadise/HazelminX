@@ -16,7 +16,9 @@
 
 use crate::action::COMPOSE_ROOT;
 use crate::command::{CommandRunner, CommandSpec, OutputSink, StreamKind};
-use crate::compose_manifest::{ComposeManifest, ComposeProjectName, EnvironmentId};
+use crate::compose_manifest::{
+    ComposeManifest, ComposeProjectName, EnvironmentId, RevisionId, Sha256Hex,
+};
 use crate::executor::{ActionError, ActionResult};
 use crate::handlers::engines::{ProbeError, get_json};
 use crate::ledger::entry::{ComposeContainer, ComposeState};
@@ -45,6 +47,12 @@ pub const CONFIG_TIMEOUT: Duration = Duration::from_secs(60);
 pub const IMAGE_TIMEOUT: Duration = Duration::from_secs(30);
 /// Images looked up in registries per check; the rest are reported unchecked.
 pub const MAX_REMOTE_IMAGES: usize = 50;
+/// How long `docker compose up --wait` waits for every service to run (and
+/// to be healthy when it has a health check) before the revision counts as
+/// failed.
+pub const UP_WAIT_SECS: u64 = 300;
+/// Largest saved manifest read back by `compose_restore`.
+pub const MAX_SAVED_MANIFEST_BYTES: u64 = 256 << 10;
 /// Longest text kept from a command's error output.
 pub const MAX_ERROR_TEXT: usize = 2000;
 
@@ -1063,6 +1071,10 @@ pub async fn deploy(
         )));
     }
 
+    // The manifest is kept beside the revision so a later compose_restore
+    // can bring this revision back without Core resending its files.
+    save_manifest(&project_root, &m).map_err(fail)?;
+
     // Persistent data: one directory per data path directly under
     // <project>/data/ (the relative path with '/' and '%' escaped), linked
     // from the revision. Containers write inside those directories but not
@@ -1130,11 +1142,36 @@ pub async fn deploy(
         .into_bytes(),
     )
     .await;
-    let spec = compose(&p.docker, &p.sock, &rev, &m)
+    let containers = up(&runner, sysroot, &p.docker, &p.sock, &rev, &m, sink).await?;
+    Ok(json!({
+        "revision": m.revision.as_str(),
+        "directory": format!("{COMPOSE_ROOT}/{}/revisions/{}", m.project.as_str(), m.revision.as_str()),
+        "checks": checks,
+        "services": summary(&r),
+        "containers": containers,
+    }))
+}
+
+/// `docker compose up` for the revision in `rev`, waiting until every
+/// service runs (and is healthy when it has a health check). Returns the
+/// project's containers afterwards.
+async fn up(
+    runner: &Arc<dyn CommandRunner>,
+    sysroot: &Path,
+    docker: &Path,
+    sock: &Path,
+    rev: &Path,
+    m: &ComposeManifest,
+    sink: OutputSink,
+) -> Result<Value, ActionError> {
+    let spec = compose(docker, sock, rev, m)
         .arg("up")
         .arg("--detach")
         .arg("--build")
-        .arg("--remove-orphans");
+        .arg("--remove-orphans")
+        .arg("--wait")
+        .arg("--wait-timeout")
+        .arg(UP_WAIT_SECS.to_string());
     let out = runner
         .run(spec, sink)
         .await
@@ -1146,16 +1183,175 @@ pub async fn deploy(
     };
     if !out.success() {
         return Err(fail(format!(
-            "docker compose up exited with {}; the containers may be partly updated, see the host ledger for their state before and after: {}",
+            "docker compose up exited with {}: the services did not all start and become healthy within {UP_WAIT_SECS} s; the containers may be partly updated, see the host ledger for their state before and after: {}",
             out.exit_code.map_or("a signal".into(), |c| c.to_string()),
             tail(&out.stderr)
         )));
     }
+    Ok(containers)
+}
+
+fn manifest_path(project_root: &Path, revision: &RevisionId) -> PathBuf {
+    project_root
+        .join("manifests")
+        .join(format!("{}.json", revision.as_str()))
+}
+
+/// Writes `<project>/manifests/<revision>.json` (root only, replaced
+/// atomically: the same revision always has the same manifest).
+fn save_manifest(project_root: &Path, m: &ComposeManifest) -> Result<(), String> {
+    root_dir(&project_root.join("manifests"), 0o700)?;
+    let target = manifest_path(project_root, &m.revision);
+    let tmp = target.with_extension("json.tmp");
+    let _ = std::fs::remove_file(&tmp);
+    let body = serde_json::to_vec(m).map_err(|e| format!("encode manifest: {e}"))?;
+    let mut f = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(&tmp)
+        .map_err(|e| format!("write manifest: {e}"))?;
+    f.write_all(&body)
+        .and_then(|_| f.sync_all())
+        .map_err(|e| format!("write manifest: {e}"))?;
+    std::fs::rename(&tmp, &target).map_err(|e| format!("write manifest: {e}"))
+}
+
+/// Reads a saved manifest without following links; only root's own regular
+/// file is used.
+fn load_manifest(project_root: &Path, revision: &RevisionId) -> Result<ComposeManifest, String> {
+    let p = manifest_path(project_root, revision);
+    let f = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(&p)
+        .map_err(|e| {
+            format!(
+                "revision {} has no saved manifest on this host ({e}); it was deployed before restoring was available, or removed",
+                revision.as_str()
+            )
+        })?;
+    let md = f.metadata().map_err(|e| format!("saved manifest: {e}"))?;
+    if !md.is_file() || md.uid() != unsafe { libc::geteuid() } || md.mode() & 0o077 != 0 {
+        return Err("the saved manifest is not the executor's own private regular file".into());
+    }
+    if md.len() > MAX_SAVED_MANIFEST_BYTES {
+        return Err("the saved manifest is too large".into());
+    }
+    let mut body = Vec::new();
+    f.take(MAX_SAVED_MANIFEST_BYTES)
+        .read_to_end(&mut body)
+        .map_err(|e| format!("read saved manifest: {e}"))?;
+    serde_json::from_slice(&body).map_err(|e| format!("saved manifest is not valid: {e}"))
+}
+
+/// The saved manifest and directory of the revision `t` names, checked: the
+/// manifest is the one the grant is bound to, and the revision's files are
+/// still the ones it was written with.
+pub fn restorable(
+    project_root: &Path,
+    t: &RestoreTarget,
+) -> Result<(ComposeManifest, PathBuf), String> {
+    let rev = project_root.join("revisions").join(t.revision.as_str());
+    let m = load_manifest(project_root, &t.revision)?;
+    if m.digest() != t.digest.as_str()
+        || m.project != t.project
+        || m.environment != t.environment
+        || m.revision != t.revision
+    {
+        return Err(format!(
+            "the manifest saved with revision {} is not the one this restore was granted for",
+            t.revision.as_str()
+        ));
+    }
+    match std::fs::symlink_metadata(&rev) {
+        Ok(md)
+            if md.is_dir()
+                && !md.file_type().is_symlink()
+                && md.uid() == unsafe { libc::geteuid() } => {}
+        _ => {
+            return Err(format!(
+                "revision {} is no longer on this host",
+                t.revision.as_str()
+            ));
+        }
+    }
+    if !same_files(&rev, &m) {
+        return Err(format!(
+            "the files of revision {} changed on the host; refusing to restore it",
+            t.revision.as_str()
+        ));
+    }
+    Ok((m, rev))
+}
+
+/// What `compose_restore` brings back.
+#[derive(Debug, Clone)]
+pub struct RestoreTarget {
+    pub project: ComposeProjectName,
+    pub environment: EnvironmentId,
+    pub revision: RevisionId,
+    pub digest: Sha256Hex,
+}
+
+/// `compose_restore`: `docker compose up` again for a revision this host
+/// deployed before, from its own directory and saved manifest. The digest
+/// the grant is bound to must be the saved manifest's, and the revision's
+/// files must still be the ones it was written with.
+pub async fn restore(
+    runner: Arc<dyn CommandRunner>,
+    sysroot: &Path,
+    t: RestoreTarget,
+    sink: OutputSink,
+) -> ActionResult {
+    let project_root = under(sysroot, Path::new(COMPOSE_ROOT)).join(t.project.as_str());
+    let (m, rev) = restorable(&project_root, &t).map_err(fail)?;
+    let docker = docker_bin(sysroot).map_err(fail)?;
+    let sock = engine_socket(sysroot, &t.environment).map_err(fail)?;
+    let r = resolve(&runner, &docker, &sock, &rev, &m)
+        .await
+        .map_err(fail)?;
+    let checks = host_checks(
+        &runner,
+        sysroot,
+        &docker,
+        &sock,
+        &rev,
+        &m,
+        &r,
+        &project_root,
+        true,
+    )
+    .await;
+    if blocked(&checks) {
+        return Err(fail(format!(
+            "host checks for revision {} failed; it was not started: {}",
+            t.revision.as_str(),
+            checks
+                .iter()
+                .filter(|c| c.severity == "error")
+                .map(|c| c.detail.as_str())
+                .collect::<Vec<_>>()
+                .join("; ")
+        )));
+    }
+    sink.send(
+        StreamKind::Stdout,
+        format!(
+            "restoring revision {} of {}\n",
+            t.revision.as_str(),
+            t.project.as_str()
+        )
+        .into_bytes(),
+    )
+    .await;
+    let containers = up(&runner, sysroot, &docker, &sock, &rev, &m, sink).await?;
     Ok(json!({
-        "revision": m.revision.as_str(),
-        "directory": format!("{COMPOSE_ROOT}/{}/revisions/{}", m.project.as_str(), m.revision.as_str()),
+        "revision": t.revision.as_str(),
+        "restored": true,
+        "directory": format!("{COMPOSE_ROOT}/{}/revisions/{}", t.project.as_str(), t.revision.as_str()),
         "checks": checks,
-        "services": summary(&r),
         "containers": containers,
     }))
 }
