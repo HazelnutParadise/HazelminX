@@ -4153,10 +4153,11 @@ def command_palette() -> str:
     <div class="cmdp" role="dialog" aria-label="搜尋或下指令">
       <div class="cmdq">{U.icon("search")}<input value="shop" aria-label="搜尋" style="flex:1;background:transparent;border:0;font-size:15px;min-width:0"><span class="kbd">esc</span></div>
       <div class="wrap" style="padding:8px 12px;border-bottom:1px solid var(--line)"><span class="chip on">全部</span><span class="chip">動作</span><span class="chip">專案</span><span class="chip">容器</span><span class="chip">網站</span><span class="chip">主機</span><span class="chip">檔案</span></div>
+      <div class="note" style="padding:6px 12px;border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center">{U.status("ok", "即時")}<span>狀態和總覽同一份資料，面板開著也會跟著更新</span></div>
       <div class="cmdl">
         {grp("動作", [item("log", "看 shop-api 的日誌", "tw-01", "↵", on=True), item("deploy", "部署 shop · production…", "最新 commit 9b3e7f1 · 需要批准 · 會先開確認"), item("restart", "重啟 shop-api（2 個副本）…", "tw-01 · Docker · 會先確認")])}
         {grp("專案與服務", [item("projects", "shop · production", "tw-01 · 待批准 #418"), item("projects", "shop · staging", "lab-mini · 部署失敗")])}
-        {grp("容器", [item("docker", "shop-api-1", "執行中 · tw-01"), item("docker", "shop-db", "postgres 16.4 · tw-01"), item("docker", "shop-redis", "重啟中 · tw-01")])}
+        {grp("容器", [item("docker", "shop-api-1", "執行中 · tw-01"), item("docker", "shop-db", "執行中 · postgres 16.4 · tw-01"), item("docker", "shop-redis", "重啟中 · tw-01")])}
         {grp("網站", [item("web", "shop.example.tw", "憑證 11 天後到期"), item("web", "staging.shop.example.tw", "上游 502")])}
         {grp("檔案", [item("files", "/mnt/data/apps/shop", "tw-01 · 290 GiB")])}
       </div>
