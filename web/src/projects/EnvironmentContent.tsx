@@ -2,6 +2,7 @@ import { LinkButton } from "@cloudflare/kumo/components/button";
 import { Table } from "@cloudflare/kumo/components/table";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { Navigate, NavLink, useSearchParams } from "react-router";
 import { isApiError } from "../auth/api";
 import { PageSkeleton } from "../shell/PageStates";
 import { SEVERITIES, projectKeys, projectsApi, type Analysis, type Environment, type Project, type Unit } from "./api";
@@ -10,7 +11,7 @@ import { PROJECTS_WRITE, useProjectPermission, useHostName } from "./hooks";
 import { Coded, Panel, ProjectError, SeverityPill, When } from "./parts";
 import { bytes, findingKeys } from "./format";
 import { UnitEditor } from "./UnitEditor";
-import { editHref } from "./paths";
+import { deploysHref, editHref, envHref } from "./paths";
 
 /** What one environment shows: the Compose editor when it has no unit yet (or on /compose), else the unit. */
 export function EnvironmentContent({ project: p, env, sub }: { project: Project; env: Environment; sub: string }) {
@@ -24,7 +25,7 @@ export function EnvironmentContent({ project: p, env, sub }: { project: Project;
   if (!unit.data && !missing) return <PageSkeleton delayMs={400} />;
   const data = missing ? undefined : unit.data;
   if (!data || sub === "compose") return <UnitEditor project={p} env={env} current={data?.unit} />;
-  return <UnitView project={p} env={env} unit={data.unit} analysis={data.analysis} />;
+  return <UnitView project={p} env={env} unit={data.unit} analysis={data.analysis} tab={sub} />;
 }
 
 function UnitView({
@@ -32,15 +33,21 @@ function UnitView({
   env,
   unit: u,
   analysis: a,
+  tab,
 }: {
   project: Project;
   env: Environment;
   unit: Unit;
   analysis: Analysis;
+  tab: string;
 }) {
   const { t } = useTranslation();
   const canWrite = useProjectPermission(PROJECTS_WRITE, p.id);
   const hostName = useHostName();
+  const [params] = useSearchParams();
+  // A plan or host check in the address (links from jobs and approvals) belongs to the 部署 tab.
+  if (tab !== "deploys" && (params.has("plan") || params.has("check")))
+    return <Navigate to={`${deploysHref(p.id, env.id)}?${params.toString()}`} replace />;
   return (
     <div className="hx-env-stack">
       <div className="hx-env-summary">
@@ -74,11 +81,27 @@ function UnitView({
           </LinkButton>
         )}
       </div>
-      <FilesPanel unit={u} />
-      <FindingsPanel analysis={a} />
-      <ServicesPanel analysis={a} />
-      <DeployPanel project={p} env={env} unit={u} />
-      <DeploymentsPanel project={p} env={env} />
+      {/* Board E-Project: 概況 shows what the unit is, 部署 how it gets onto a host and what happened. */}
+      <nav className="hx-tabs" aria-label={t("projects.tabs.label")}>
+        <NavLink to={envHref(p.id, env.id)} end>
+          {t("projects.tabs.overview")}
+        </NavLink>
+        <NavLink to={deploysHref(p.id, env.id)} end>
+          {t("projects.tabs.deploys")}
+        </NavLink>
+      </nav>
+      {tab === "deploys" ? (
+        <>
+          <DeployPanel project={p} env={env} unit={u} />
+          <DeploymentsPanel project={p} env={env} />
+        </>
+      ) : (
+        <>
+          <ServicesPanel analysis={a} />
+          <FindingsPanel analysis={a} />
+          <FilesPanel unit={u} />
+        </>
+      )}
     </div>
   );
 }

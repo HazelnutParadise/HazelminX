@@ -455,7 +455,7 @@ describe("deploying", () => {
         },
       },
     });
-    renderAt("/projects/prj_1/env_p");
+    renderAt("/projects/prj_1/env_p/deploys");
     const panel = await screen.findByRole("region", { name: /^部署紀錄/ });
     const rows = (await within(panel).findAllByRole("row")).slice(1);
     expect(rows[0]).toHaveTextContent("失敗");

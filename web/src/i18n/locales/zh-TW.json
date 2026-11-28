@@ -1362,6 +1362,11 @@
       },
       "summary": "部署 {{name}} 到 {{host}} · {{env}}",
       "original": "原文"
+    },
+    "tabs": {
+      "label": "專案分頁",
+      "overview": "概況",
+      "deploys": "部署"
     }
   }
 }

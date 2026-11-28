@@ -1385,6 +1385,11 @@
       },
       "summary": "Deploy {{name}} to {{host}} · {{env}}",
       "original": "Original"
+    },
+    "tabs": {
+      "label": "Project tabs",
+      "overview": "Overview",
+      "deploys": "Deployments"
     }
   }
 }
