@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HazelminX 即時監控與日誌 · HazelminX Modern Panel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+
+:root, .theme-dark {
+  --bg: #090A0F;
+  --panel: #12131A;
+  --panel-hover: #161822;
+  --raised: #1A1B25;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.04);
+  --border-hover: rgba(255, 255, 255, 0.16);
+  --ink: #F9FAFB;
+  --ink-secondary: #D1D5DB;
+  --muted: #9CA3AF;
+  --faint: #6B7280;
+  --brand: #6366F1;
+  --brand-light: #818CF8;
+  --brand-bg: rgba(99, 102, 241, 0.12);
+  --brand-border: rgba(99, 102, 241, 0.3);
+  --ok: #10B981;
+  --ok-bg: rgba(16, 185, 129, 0.12);
+  --ok-border: rgba(16, 185, 129, 0.25);
+  --warn: #F59E0B;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --warn-border: rgba(245, 158, 11, 0.25);
+  --danger: #EF4444;
+  --danger-bg: rgba(239, 68, 68, 0.12);
+  --danger-border: rgba(239, 68, 68, 0.25);
+  --info: #38BDF8;
+  --info-bg: rgba(56, 189, 248, 0.12);
+  --info-border: rgba(56, 189, 248, 0.25);
+  --cyan: #06B6D4;
+  --purple: #A855F7;
+  color-scheme: dark;
+}
+
+.theme-light {
+  --bg: #F8FAFC;
+  --panel: #FFFFFF;
+  --panel-hover: #F8FAFC;
+  --raised: #F1F5F9;
+  --border: #E2E8F0;
+  --border-subtle: #EDF2F7;
+  --border-hover: #CBD5E1;
+  --ink: #0F172A;
+  --ink-secondary: #334155;
+  --muted: #64748B;
+  --faint: #94A3B8;
+  --brand: #4F46E5;
+  --brand-light: #6366F1;
+  --brand-bg: rgba(79, 70, 229, 0.08);
+  --brand-border: rgba(79, 70, 229, 0.25);
+  --ok: #059669;
+  --ok-bg: rgba(5, 150, 105, 0.08);
+  --ok-border: rgba(5, 150, 105, 0.2);
+  --warn: #D97706;
+  --warn-bg: rgba(217, 119, 6, 0.08);
+  --warn-border: rgba(217, 119, 6, 0.2);
+  --danger: #DC2626;
+  --danger-bg: rgba(220, 38, 38, 0.08);
+  --danger-border: rgba(220, 38, 38, 0.2);
+  --info: #0284C7;
+  --info-bg: rgba(2, 132, 199, 0.08);
+  --info-border: rgba(2, 132, 199, 0.2);
+  --cyan: #0891B2;
+  --purple: #9333EA;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Geist", -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.mono { font-family: "Geist Mono", ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+.sos-wrap { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+
+/* Header */
+.sos-top { height: 56px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: var(--panel); position: sticky; top: 0; z-index: 50; }
+.sos-top-left { display: flex; align-items: center; gap: 16px; }
+.sos-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+.sos-logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #6366F1, #38BDF8); display: flex; align-items: center; justify-content: center; color: #FFF; box-shadow: 0 0 12px rgba(99, 102, 241, 0.4); }
+.sos-fleet-picker { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--raised); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+.sos-fleet-picker:hover { border-color: var(--border-hover); background: var(--panel-hover); }
+
+.sos-search { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--raised); color: var(--muted); width: 340px; font-size: 13px; cursor: pointer; transition: border-color 0.15s; }
+.sos-search:hover { border-color: var(--border-hover); }
+.sos-kbd { font-family: "Geist Mono", monospace; font-size: 11px; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--border); background: var(--panel); margin-left: auto; color: var(--faint); }
+
+.sos-top-right { display: flex; align-items: center; gap: 12px; }
+.sos-status-pill { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ok); background: var(--ok-bg); border: 1px solid var(--ok-border); padding: 4px 10px; border-radius: 9999px; }
+.sos-status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; }
+.sos-status-dot.pulse { animation: sos-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+@keyframes sos-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.sos-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 1px solid var(--border); background: var(--raised); color: var(--ink); transition: all 0.15s; }
+.sos-btn:hover { background: var(--panel-hover); border-color: var(--border-hover); }
+.sos-btn-pri { background: var(--brand); border-color: var(--brand); color: #FFF; box-shadow: 0 1px 3px rgba(99, 102, 241, 0.3), 0 0 12px rgba(99, 102, 241, 0.2); font-weight: 600; }
+.sos-btn-pri:hover { background: #4F46E5; border-color: #4F46E5; }
+.sos-btn-ai { background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(168, 85, 247, 0.15)); border: 1px solid rgba(168, 85, 247, 0.3); color: var(--purple); font-weight: 600; }
+.sos-btn-ai:hover { border-color: var(--purple); background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(168, 85, 247, 0.25)); }
+
+.sos-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #4F46E5, #9333EA); color: #FFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; }
+
+/* Sub Navigation */
+.sos-nav { border-bottom: 1px solid var(--border); background: var(--panel); padding: 0 24px; display: flex; gap: 6px; overflow-x: auto; }
+.sos-tab { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; font-size: 13px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; transition: all 0.15s; white-space: nowrap; }
+.sos-tab:hover { color: var(--ink); }
+.sos-tab.active { color: var(--brand-light); border-bottom-color: var(--brand); font-weight: 600; }
+.sos-tab-badge { font-size: 11px; padding: 1px 6px; border-radius: 9999px; background: var(--raised); color: var(--muted); border: 1px solid var(--border); }
+.sos-tab.active .sos-tab-badge { background: var(--brand-bg); color: var(--brand-light); border-color: var(--brand-border); }
+
+/* Main Content */
+.sos-main { flex: 1; padding: 24px; max-width: 1440px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 24px; }
+
+/* Grid & Cards */
+.sos-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.sos-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.sos-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.sos-grid-sidebar { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; }
+
+.sos-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; transition: border-color 0.15s, box-shadow 0.15s; position: relative; overflow: hidden; }
+.sos-card:hover { border-color: var(--border-hover); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15); }
+
+.sos-stat-header { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); font-weight: 500; }
+.sos-stat-val { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); display: flex; align-items: baseline; gap: 8px; }
+.sos-stat-sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+.sos-badge-delta { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 3px; }
+.sos-badge-delta.up { color: var(--ok); background: var(--ok-bg); }
+.sos-badge-delta.warn { color: var(--warn); background: var(--warn-bg); }
+
+/* Table */
+.sos-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.sos-table th { padding: 10px 16px; font-size: 12px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--raised); text-transform: uppercase; letter-spacing: 0.04em; }
+.sos-table td { padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+.sos-table tr:hover td { background: var(--raised); }
+.sos-table tr:last-child td { border-bottom: none; }
+
+/* Status Badges */
+.sos-tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 9999px; font-size: 12px; font-weight: 500; }
+.sos-tag-ok { color: var(--ok); background: var(--ok-bg); border: 1px solid var(--ok-border); }
+.sos-tag-warn { color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-border); }
+.sos-tag-danger { color: var(--danger); background: var(--danger-bg); border: 1px solid var(--danger-border); }
+.sos-tag-info { color: var(--info); background: var(--info-bg); border: 1px solid var(--info-border); }
+.sos-tag-muted { color: var(--muted); background: var(--raised); border: 1px solid var(--border); }
+
+/* Progress bar */
+.sos-progress { height: 6px; background: var(--raised); border-radius: 9999px; overflow: hidden; width: 100%; }
+.sos-progress-bar { height: 100%; border-radius: 9999px; transition: width 0.3s; }
+
+/* Code / IP badge */
+.sos-copy-ip { display: inline-flex; align-items: center; gap: 6px; font-family: "Geist Mono", monospace; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--raised); border: 1px solid var(--border); cursor: pointer; }
+.sos-copy-ip:hover { border-color: var(--brand-border); color: var(--brand-light); }
+
+/* SVG Icons helpers */
+.sos-icon { display: inline-block; width: 16px; height: 16px; stroke-width: 2; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+
+/* Timeline dots */
+.sos-dots { display: flex; gap: 4px; align-items: center; }
+.sos-dot { width: 8px; height: 8px; border-radius: 50%; }
+.sos-dot.ok { background: var(--ok); }
+.sos-dot.fail { background: var(--danger); }
+.sos-dot.warn { background: var(--warn); }
+.sos-dot.pending { background: var(--info); }
+
+</style>
+</head>
+<body class="theme-dark">
+<div class="sos-wrap">
+
+
+  <header class="sos-top">
+    <div class="sos-top-left">
+      <div class="sos-brand">
+        <div class="sos-logo">
+          <svg class="sos-icon" viewBox="0 0 24 24"><path d="M4 4h16v6H4zm0 10h16v6H4z M18 7h.01 M18 17h.01"/></svg>
+        </div>
+        <span>HazelminX</span>
+      </div>
+      <button class="sos-fleet-picker" type="button">
+        <span class="sos-status-dot pulse" style="color:var(--ok)"></span>
+        <span>正式生產叢集 (Production Fleet)</span>
+        <svg class="sos-icon" style="width:12px;height:12px" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+
+    <div class="sos-search">
+      <svg class="sos-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>搜尋主機、專案、容器、日誌或執行指令...</span>
+      <span class="sos-kbd">⌘K</span>
+    </div>
+
+    <div class="sos-top-right">
+      <div class="sos-status-pill">
+        <span class="sos-status-dot pulse"></span>
+        <span>4 節點全數在線</span>
+      </div>
+      <a href="AI.dc.html" class="sos-btn sos-btn-ai">
+        <svg class="sos-icon" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <span>Ask AI</span>
+      </a>
+      <button class="sos-btn sos-btn-pri" type="button">
+        <svg class="sos-icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>連線新主機</span>
+      </button>
+      <button class="sos-btn" id="theme-toggle-btn" type="button" onclick="toggleTheme()" title="切換深色/淺色主題">
+        <svg class="sos-icon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <div class="sos-avatar" title="Tim Lai (擁有者)">TL</div>
+    </div>
+  </header>
+
+  <nav class="sos-nav">
+    <a href="Overview.dc.html" class="sos-tab ">總覽 </a><a href="Nodes.dc.html" class="sos-tab ">主機艦隊 <span class="sos-tab-badge">4</span></a><a href="Projects.dc.html" class="sos-tab ">專案與部署 <span class="sos-tab-badge">12</span></a><a href="Containers.dc.html" class="sos-tab ">容器 <span class="sos-tab-badge">16</span></a><a href="Database.dc.html" class="sos-tab ">資料庫 <span class="sos-tab-badge">3</span></a><a href="Storage.dc.html" class="sos-tab ">儲存與備份 </a><a href="Monitoring.dc.html" class="sos-tab active">即時監控 </a><a href="AI.dc.html" class="sos-tab ">AI 助理 (MCP) <span class="sos-tab-badge">Active</span></a><a href="Settings.dc.html" class="sos-tab ">設定 </a>
+  </nav>
+
+<main class="sos-main">
+  <div style="display: flex; align-items: center; justify-content: space-between;">
+    <div>
+      <h1 style="margin: 0; font-size: 18px; font-weight: 700;">即時監控與日誌流 (Monitoring & Logs)</h1>
+      <span style="font-size: 13px; color: var(--muted);">多主機日誌即時搜尋、HTTP 響應狀態碼分佈與警報通知規則</span>
+    </div>
+    <div style="display:flex; gap:8px">
+      <button class="sos-btn">暫停日誌流</button>
+      <button class="sos-btn sos-btn-pri">下載診斷包</button>
+    </div>
+  </div>
+
+  <div class="sos-card" style="background:#08090C; font-family:'Geist Mono',monospace; font-size:12.5px; padding:16px;">
+    <div style="color:var(--muted); border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:12px; display:flex; justify-content:space-between">
+      <span>即時系統與服務日誌流 (journald & docker)</span>
+      <span style="color:var(--ok)">● LIVE STREAMING</span>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:6px; line-height:1.6">
+      <div><span style="color:var(--faint)">03:42:01</span> <span style="color:var(--cyan)">[tw-01:shop-api]</span> INFO: GET /api/v1/products - 200 OK (24ms)</div>
+      <div><span style="color:var(--faint)">03:42:02</span> <span style="color:var(--cyan)">[tw-01:shop-api]</span> INFO: User 8912 completed checkout: #INV-49129</div>
+      <div><span style="color:var(--faint)">03:42:04</span> <span style="color:#A855F7">[tw-01:zentinel]</span> TLS Handshake successful: client TLSv1.3 ECDHE-RSA</div>
+      <div><span style="color:var(--faint)">03:42:06</span> <span style="color:var(--warn)">[jp-02:systemd]</span> WARN: /mnt/data usage reached threshold: 93%</div>
+      <div><span style="color:var(--faint)">03:42:08</span> <span style="color:var(--ok)">[serverosd]</span> Heartbeat ACK: tw-01, jp-02, lab-mini, backup-01 all reachable</div>
+    </div>
+  </div>
+</main>
+
+</div>
+<script>
+  function toggleTheme() {
+    const body = document.body;
+    const isDark = body.classList.contains('theme-dark');
+    body.classList.toggle('theme-dark', !isDark);
+    body.classList.toggle('theme-light', isDark);
+  }
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 |---|---|
 | `design-brief.md` | 三個方向的共同輸入：產品、讀者、核心資訊、主導覽、情感基調、硬性限制、示例資料（假設） |
 | `research-dashboards.md` | 現代 dashboard 與控制台的圖表做法調查（Beszel、Coolify、Railway、Netdata、Grafana、Datadog 等）與各畫面的圖表配置決定 |
-| `directions/` | 第一輪三個方向的總覽頁（A 星圖、B 航站、C 榛果）。已選定 B |
+| `directions/` | 第一輪三個方向的總覽頁（A 星圖、B 航站、C 榛果、D ServerOS 現代化）。定稿方向原為 B，新增 D 作為現代化參考 |
 | `coverage-matrix.md` | 1Panel（108 路由、793 API）、Portainer、Webmin 功能 → 畫板的覆蓋矩陣與缺口 |
 | `coverage-1panel-frontend.csv` | 108 條 1Panel 前端路由的逐條對照 |
 | `edge-cases.md` | 16 個邊界情境與畫面規則 |
@@ -17,9 +17,11 @@
 | `ux-evaluation.md` | UX 評估方法清單（專家審查、量測、真人測試）、門檻與改前改後數字、畫面文字來源規則 |
 | `ux-walkthrough.md` | 認知走查（六個任務）與啟發式掃描，以及市面面板版面慣例對照 |
 | `gap-analysis.md` | 規格 vs 畫面、參考專案 vs 我們的缺口盤點，與「圖形為主」第二輪的改動清單 |
-| `screens/` | 方向 B 定稿的 83 個畫板（Claude Design 畫布格式 `.dc.html`），由 `tools/build_screens.py` 產生 |
+| `screens/` | 方向 B 定稿的 83 個畫板，以及方向 D 現代化畫板（Claude Design 畫布格式 `.dc.html`） |
+| `modern/` | 方向 D「ServerOS 現代化」完整獨立畫布目錄（參考 serveroshq/panel，含 `canvas.json`、9 個核心畫面 `.dc.html` 與本機預覽 `index.html`） |
 | `tools/hxui.py` | 共用 token CSS、導覽、圖表元件（純 SVG，CSS hover，不用 JavaScript） |
 | `tools/build_screens.py` | 示例資料與各畫面內容；執行後重建 `screens/` |
+| `tools/build_modern_screens.py` | 方向 D「ServerOS 現代化」畫板產生器，執行後產出 `modern/` 並更新畫布 |
 | `screenshots/` | Playwright 渲染結果：桌面 1440 深淺色、手機 360 |
 
 畫布連結：<https://claude.ai/artifact/NBXgFGYEiZVnKLraoa7Nt8>（私人，需擁有者分享）。第一頁「方向探索」是三個方向，第二頁「方向 B 定稿」是 12 個畫板。

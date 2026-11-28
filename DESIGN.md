@@ -464,3 +464,13 @@ HazelminX 是自架伺服器的管理中心。讀者是熟 Docker 與 Linux 的�
 - Don't：為了「圖形化」畫裝飾性的圖；每個形狀都要能回答「現在怎麼了」，否則用數字或文字。
 - Don't：編造完美數字（示例資料一律標示「假設」）。
 - Don't：複製 1Panel、Portainer、Zeabur 的品牌素材或版面。
+
+## 現代化探索：方向 D「ServerOS 現代化」
+
+參考 [Server OS](https://github.com/serveroshq/panel) 重新設計的現代化畫布（工作檔位於 `design/modern/`，含獨立 `canvas.json` 與本機預覽 `index.html`）：
+- **色調與質調**：柔和炭黑深色（Soft Charcoal `--bg: #090A0F`, `--panel: #12131A`）與簡潔鋅灰淺色（`--bg: #F8FAFC`, `--panel: #FFFFFF`），搭配 1px 晶透微邊框（`rgba(255,255,255,0.08)`）與 12px 圓角。
+- **強調色**：電氣靛藍（`#6366F1`）作為主品牌互動色，翡翠綠（`#10B981`）作為健康微光狀態，琥珀黃（`#F59E0B`）與玫瑰紅（`#EF4444`）分別作為警報與錯誤。
+- **導覽架構**：頂層統一導覽列（含工作區／艦隊切換器、全局 `⌘K` 搜尋列、Ask AI 助理按鈕、單指令「連線新主機」與主題切換），下方為水平分頁（總覽、主機艦隊、專案部署、容器、資料庫、儲存備份、即時監控、AI MCP、設定）。
+- **艦隊連線**：標竿 ServerOS 的出站守護行程（serverosd daemon）單指令連線架構，不開放額外入站 Port，由 Rust 邊界回報狀態並記入變更帳本。
+- **AI 整合**：原生整合 Model Context Protocol (MCP) 伺服器，直接為 Claude Desktop / ChatGPT / Cursor 等 AI 助理提供結構化運維工具。
+
