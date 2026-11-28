@@ -99,7 +99,7 @@
 | 044.4 | 專案管理員可以用圖形化設定編輯 Compose，必要時切回原始編輯，並管理專案與環境 | Compose 部署 | 044.3 | [#189](https://github.com/HazelnutParadise/hazelminx/issues/189) |
 | 045 | 管理員可以分層管理 .env、介面變數與覆寫層，並預覽每個服務實際收到的值 | Compose 部署 | 044, 011 | [#45](https://github.com/HazelnutParadise/hazelminx/issues/45) |
 | 046 | 管理員可以查看部署版本、三方比較並回到相容舊版 | Compose 部署 | 045 | [#46](https://github.com/HazelnutParadise/hazelminx/issues/46) |
-| 046.1 | 部署失敗時，平台自動回到上一個健康的版本，不停在更新到一半 | Compose 部署 | 044.2 | 見 PR |
+| 046.1 | 部署失敗時，平台自動回到上一個健康的版本，不停在更新到一半 | Compose 部署 | 044.2 | [PR #199](https://github.com/HazelnutParadise/HazelminX/pull/199) |
 | 047 | 使用者可以用 GitHub 網頁授權或 PAT 建立可重用連線，並保存多帳號多授權 | GitHub 來源 | 009, 011, 010 | [#47](https://github.com/HazelnutParadise/hazelminx/issues/47) |
 | 047.1 | 使用者可以用 API 以 GitHub 網頁授權或 PAT 建立可重用連線，管理員可以接入自己的 GitHub App | GitHub 來源 | 009, 011, 010 | [#159](https://github.com/HazelnutParadise/hazelminx/issues/159) |
 | 047.2 | 使用者可以在畫面上連接 GitHub、管理多個連線並檢查回呼與 Webhook 可達性 | GitHub 來源 | 047.1, 017 | [#160](https://github.com/HazelnutParadise/hazelminx/issues/160) |
