@@ -191,7 +191,6 @@
   border: 1px solid currentColor;
   border-radius: 4px;
   margin-left: 6px;
-  opacity: 0.85;
 }
 
 @media (max-width: 767px) {

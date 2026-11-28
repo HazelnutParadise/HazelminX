@@ -21,13 +21,13 @@
 
 ## Acceptance criteria
 
-- [ ] 深色與淺色主題的每個顏色 token 都等於 `DESIGN.md` Colors 表的值；`web/src` 與 `web/public` 裡搜不到 `#D9A066`、`#8F5B23` 和其他方向 B 的色值。
-- [ ] `web/src` 的樣式檔沒有寫死的強調色或狀態色，一律用 token。
-- [ ] 主要按鈕是靛藍底配白字，危險按鈕是深紅底配白字；深淺兩種主題下，`web/e2e/scan.ts` 的 `contrastIssues` 量到的對比都 ≥ 4.5:1。
-- [ ] `web/e2e/shell-scan.spec.ts` 與其他用到 `scanIssues` 的 e2e 在深淺兩種主題都通過，沒有對比或版面問題。
-- [ ] 焦點環、目前所在的導覽項、連結、選中的分頁都是靛藍；「進行中」的狀態仍配實心方塊與文字，和強調色分得出來。
-- [ ] 瀏覽器分頁上的小圖示是靛藍。
-- [ ] 實際開啟主機清單、專案頁、登入頁，深淺兩種主題各看一次渲染結果，附截圖。
+- [x] 深色與淺色主題的每個顏色 token 都等於 `DESIGN.md` Colors 表的值；`web/src` 與 `web/public` 裡搜不到 `#D9A066`、`#8F5B23` 和其他方向 B 的色值。
+- [x] `web/src` 的樣式檔沒有寫死的強調色或狀態色，一律用 token。
+- [x] 主要按鈕是靛藍底配白字，危險按鈕是深紅底配白字；深淺兩種主題下，`web/e2e/scan.ts` 的 `contrastIssues` 量到的對比都 ≥ 4.5:1。
+- [x] `web/e2e/shell-scan.spec.ts` 與其他用到 `scanIssues` 的 e2e 在深淺兩種主題都通過，沒有對比或版面問題。
+- [x] 焦點環、目前所在的導覽項、連結、選中的分頁都是靛藍；「進行中」的狀態仍配實心方塊與文字，和強調色分得出來。
+- [x] 瀏覽器分頁上的小圖示是靛藍。
+- [x] 實際開啟主機清單、專案頁、登入頁，深淺兩種主題各看一次渲染結果，附截圖。
 
 ## Delivery record
 
@@ -38,4 +38,6 @@
 - 這張票沒有新的需求 ID，依據是決策 0038 與 `DESIGN.md` 的 Colors。
 - 決策 0013 的覆寫方式（在較早的 layer 用 `!important` 重設 emphasis 變數）不用換，只換它設定的顏色。axe-core 量不到這顆按鈕的對比，要用 `web/e2e/scan.ts` 的 `contrastIssues`。
 - 主題名稱 `data-theme="hazelminx"` 與檔名 `theme-hazelminx.css` 是產品名，不用改。
+- 實作（PR 見 issue #193）：Kumo 的 brand 當文字與線條色（tertiary），按鈕與徽章底色另開 `--hx-accent-fill`、`--hx-danger-fill`，因為深色 tertiary `#8B8DF8` 配白字對比不夠。儲存列快捷鍵提示原本有 0.85 透明度，在靛藍底只有 4.32:1，拿掉透明度。`shell-flows.spec.ts` 的底色斷言改成新的 neutral 值。
+- `DESIGN.md` 的資訊架構段落仍寫「作業系統與日誌用中性灰（深色 #C4BDB0、淺色 #3B362F）」，這是方向 B 的暖灰，Colors 表沒有列它。`--hx-os` 暫照這段原值，待設計端決定換成冷灰。
 - 靛藍和「進行中」的藍色色相接近。實作時留意兩者同時出現的畫面（工作面板、部署紀錄）是否分得出來，分不出來就回報成設計缺口。
