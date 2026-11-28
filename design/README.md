@@ -125,3 +125,21 @@ python3 design/tools/build_screens.py --render-dir /tmp/hx-render
 - 未知總量不顯示假百分比；不可取消的步驟寫明原因。
 - 淺色與深色都設計，由 `light` 參數切換。
 - 360px 寬：導覽改橫向可捲動、次要欄位隱藏、圖表一列一張；觸控目標 ≥ 44px。
+
+## 方向 E：從頭重新設計
+
+使用者覺得既有畫面一頁放太多，所以另外從頭畫一套，不沿用方向 B、D 的版面。
+
+| 位置 | 內容 |
+|---|---|
+| `redesign/ia.md` | 每一頁做什麼、第一眼放什麼、頁面之間怎麼走。由 `tools/build_ia.py` 產生 |
+| `redesign/screens/` | 方向 E 的畫板（`E-*.dc.html`） |
+| `redesign/canvas.json` | 方向 E 那一頁的畫板位置，發布時合併進線上畫布 |
+| `tools/build_redesign.py`、`tools/redesign_ui.py` | 畫板產生器與共用元件 |
+
+```bash
+python3 design/tools/build_redesign.py --render-dir <dir> --measure
+python3 design/tools/scan_layout.py <dir>
+```
+
+發布到畫布前先讀線上的 `project/canvas.json`，只加入 `page` 為 `redesign` 的畫板與便條，其他頁不動。
