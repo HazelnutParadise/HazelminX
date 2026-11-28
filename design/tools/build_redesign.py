@@ -12,26 +12,12 @@ import argparse
 import json
 import os
 
-from redesign_ui import (btn, chart, chip, dc_wrap, field, head, ic, kv, link, meter, mini, modal, more, note, opts,
-                         panel, plain_html, select, shell, st, stats, stepbar, table, tabs)
+import redesign_more as more_pages
+from redesign_ui import (a, btn, chart, chip, dc_wrap, field, head, ic, kv, li, link, meter, mini, modal, more, nm, note,
+                         opts, panel, plain_html, select, shell, st, stats, stepbar, table, tabs)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "redesign")
-
-
-def a(text, board):
-    return '<a href="%s">%s</a>' % (link(board), text)
-
-
-def nm(text, sub="", board=""):
-    s = "<small>%s</small>" % sub if sub else ""
-    inner = '%s%s' % (text, s)
-    return '<a class="nm" href="%s">%s</a>' % (link(board), inner) if board else '<span class="nm">%s%s</span>' % (text, s)
-
-
-def li(status, title, sub, when="", action=""):
-    return ('<div class="li row">%s<div class="tx"><b>%s</b><span>%s</span></div>%s%s</div>') % (
-        status, title, sub, '<span class="when">%s</span>' % when if when else "", action)
 
 
 # ================================================================ 首頁
@@ -59,7 +45,7 @@ def home():
     ]) + panel("要處理的事", '<div class="list">%s</div>' % todo, a("全部問題", "E-Problems"), pad=False) + \
         '<div class="grid2 eq">%s%s</div>' % (
             panel("最忙的主機", busy, pad=False),
-            panel("最近的活動", '<div class="list">%s</div>' % recent, '<a href="#">全部</a>', pad=False))
+            panel("最近的活動", '<div class="list">%s</div>' % recent, a("全部", "E-Audit"), pad=False))
     return shell("home", body)
 
 
@@ -108,6 +94,7 @@ def project_new1():
             ("box", "映像", "直接跑一個現成的映像"),
         ]) + field("倉庫", '%shazelnut/report<span class="sp"></span><span class="mute">main</span>' % ic("git")) +
             '<div class="bar">%s<span class="mute">找到 1 個 Compose 檔：<span class="mono">compose.yml</span></span></div>' % btn("換一個", "sm", href=link("E-RepoPicker"))) + \
+        '<p class="mute">想裝現成的應用？%s</p>' % a("看範本目錄", "E-Templates") + \
         '<div class="foot">%s%s</div>' % (btn("取消", href=link("E-Projects")), btn("下一步", "pri", href=link("E-ProjectNew2")))
     return shell("projects", body, narrow=True)
 
@@ -161,13 +148,13 @@ def project_new3():
 def project():
     svc = table(
         [("服務", ""), ("狀態", ""), ("CPU", "hm"), ("記憶體", "hm"), ("", "act")],
-        [[nm("web", "3 個副本"), st("ok", "運作中"), mini(38), mini(52), more("重啟、看日誌、開終端機")],
+        [[nm("web", "3 個副本", "E-Service"), st("ok", "運作中"), mini(38), mini(52), more("重啟、看日誌、開終端機")],
          [nm("worker"), st("ok", "運作中"), mini(12), mini(30), more("重啟、看日誌、開終端機")],
          [nm("db", "PostgreSQL 16"), st("ok", "運作中"), mini(9), mini(44), more("重啟、看日誌、開終端機")]])
     body = proj_head(0) + note("warn", "38 分鐘前的部署失敗了，目前跑的還是上一版。%s" % a("看原因", "E-ProjectDeploys")) + \
         '<div class="grid2"><div class="stack">%s</div><div class="stack">%s%s</div></div>' % (
             panel("服務", svc, pad=False),
-            panel("基本資料", kv([("網址", '<span class="mono">shop.hazelnut.tw</span>'), ("主機", a("hazel-tw-01", "E-Host")),
+            panel("基本資料", kv([("網址", a('<span class="mono">shop.hazelnut.tw</span>', "E-Site")), ("主機", a("hazel-tw-01", "E-Host")),
                               ("來源", '<span class="mono">hazelnut/shop</span> · main'), ("自動部署", "推送時")])),
             panel("目前的版本", kv([("版本", '<span class="mono">a41c9e2</span>'), ("說明", "修正結帳金額四捨五入"), ("部署", "昨天 16:20 · Mei")])))
     return shell("projects", body)
@@ -186,7 +173,7 @@ def project_deploys():
                  '<div class="d">14:03:23 舊版繼續服務</div></div>',
                  btn("完整輸出", "sm") + btn("再試一次", "sm"))
     body = proj_head(1) + fail + \
-        panel("部署紀錄", table([("版本", ""), ("說明", ""), ("結果", ""), ("時間", "hm"), ("花費", "hl"), ("", "act")], rows), pad=False)
+        panel("部署紀錄", table([("版本", "hm"), ("說明", ""), ("結果", ""), ("時間", "hm"), ("花費", "hl"), ("", "act")], rows), pad=False)
     return shell("projects", body)
 
 
@@ -236,8 +223,8 @@ def project_settings():
 
 # ================================================================ 主機
 
-HOST_TABS = [("概況", link("E-Host")), ("容器", link("E-Containers")), ("檔案", link("E-HostFiles")), ("終端機", "#"),
-             ("系統", link("E-HostSystem")), ("磁碟", link("E-HostDisks")), ("網路", link("E-HostNetwork")), ("設定", "#")]
+HOST_TABS = [("概況", link("E-Host")), ("容器", link("E-Containers")), ("檔案", link("E-HostFiles")), ("終端機", link("E-HostTerminal")),
+             ("系統", link("E-HostSystem")), ("磁碟", link("E-HostDisks")), ("網路", link("E-HostNetwork")), ("設定", link("E-HostSettings"))]
 
 
 def host_head(on, actions=""):
@@ -296,7 +283,7 @@ def host_offline():
 
 def containers():
     rows = [
-        [nm("shop-web-1", "shop", "E-Project"), st("ok", "運作中"), "hazel-tw-01", mini(38), mini(52), more("重啟、停止、看日誌")],
+        [nm("shop-web-1", "shop", "E-Container"), st("ok", "運作中"), "hazel-tw-01", mini(38), mini(52), more("重啟、停止、看日誌")],
         [nm("shop-worker-1", "shop", "E-Project"), st("ok", "運作中"), "hazel-tw-01", mini(12), mini(30), more("重啟、停止、看日誌")],
         [nm("shop-db-1", "shop", "E-Project"), st("ok", "運作中"), "hazel-tw-01", mini(9), mini(44), more("重啟、停止、看日誌")],
         [nm("wiki-app-1", "wiki", "E-Project"), st("ok", "運作中"), "hazel-tw-01", mini(6), mini(21), more("重啟、停止、看日誌")],
@@ -462,7 +449,7 @@ def problems():
         [st("warn", ""), nm("hazel-us-03 資料碟用了 83%", "主機", "E-HostDisks"), "2 天", btn("查看", "sm", href=link("E-HostDisks")) + more("先靜音、標成已知道")],
     ]
     body = head("監控", desc="現在有 3 件事不對。") + \
-        tabs([("問題", "#"), ("日誌", "#"), ("規則", "#"), ("通知", "#")], 0) + \
+        tabs(more_pages.MON_TABS, 0) + \
         '<div class="pills">%s%s%s</div>' % (chip("未處理", True, 3), chip("已知道", count=1), chip("全部")) + \
         panel("", table([("", ""), ("什麼事", ""), ("多久了", "hm"), ("", "act")], rows), pad=False)
     return shell("monitor", body)
@@ -565,6 +552,11 @@ SCREENS = [
     ("E-Problems", "監控 · 問題", problems, "監控"),
     ("E-Problem", "問題詳細", problem, "監控"),
 ]
+# 第二批：需要主機標題列的兩頁在這裡把 host_head 傳進去。
+for _name, _title, _fn, _row in more_pages.MORE:
+    if _name in ("E-HostTerminal", "E-HostSettings"):
+        _fn = (lambda f: lambda: f(host_head))(_fn)
+    SCREENS.append((_name, _title, _fn, _row))
 
 W, XSTEP, GAP = 1440, 1960, 160
 
@@ -599,7 +591,7 @@ def canvas(hs):
             order.append(name + ".dc.html")
         y += max(hs[n] for n, _ in items) + GAP
     notes["e-intro"] = {"fill": "yellow", "page": "redesign", "w": 520, "x": 0, "y": -300,
-                        "text": "方向 E：照 design/redesign/ia.md 從頭畫的版面。側欄 9 個入口，一頁只做一件事、只有一個主按鈕。先畫 32 張核心畫面。主機、專案和數字都是示例資料。"}
+                        "text": "方向 E：照 design/redesign/ia.md 從頭畫的版面。側欄 9 個入口，一頁只做一件事、只有一個主按鈕。清單裡的頁面都畫了，共 %d 張。擴充功能的畫板假設那一項已經開啟。主機、專案和數字都是示例資料。" % len(SCREENS) + ""}
     return {"page": {"id": "redesign", "name": "方向 E 重新設計"}, "boards": boards, "notes": notes, "order": order}
 
 

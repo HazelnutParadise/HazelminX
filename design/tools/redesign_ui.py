@@ -113,12 +113,13 @@ table.t{width:100%;border-collapse:collapse}
 .t td{padding:12px 16px;border-bottom:1px solid var(--hair);vertical-align:middle}
 .t tr:last-child td{border-bottom:0}
 .t tbody tr:hover{background:var(--raised)}
-.t .nm{font-weight:500}
-.t .nm small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.t .nm{font-weight:500;display:block;min-width:72px}
+.t .nm small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
 .t .r{text-align:right}
 .t .mono,.t .num{white-space:nowrap}
+.t .nm .mono{white-space:normal;overflow-wrap:anywhere}
 .t td.act{width:1%;white-space:nowrap;text-align:right}
-.t td.act .btn{margin-left:6px}
+.t td.act .btn+.btn,.t td.act .btn+.ib{margin-left:6px}
 .sel{background:var(--accsoft)}
 
 /* 清單列 */
@@ -201,6 +202,23 @@ table.t{width:100%;border-collapse:collapse}
 .jstep{display:flex;gap:10px;align-items:baseline}
 .jstep .when{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
 
+/* 登入、卡片、終端機 */
+.hb.bare{grid-template-columns:minmax(0,1fr)}
+main.auth{max-width:440px;justify-content:center;min-height:100vh;padding-top:40px}
+main.auth .brand{padding:0;font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card.panel{padding:16px;display:flex;flex-direction:column;gap:8px}
+.card b{font-weight:600;display:flex;align-items:center;gap:8px}
+.card p{color:var(--muted);font-size:13px;flex:1}
+.card .bar{padding-top:4px}
+.log.term{min-height:360px}
+.log .p{color:#34D399}
+.rail .cap{font-size:12px;color:var(--faint);padding:12px 10px 4px}
+.rail .cap:first-child{padding-top:0}
+.rail.tree .nav{padding:5px 10px;font-size:13.5px;font-weight:400}
+.code{font-family:"Geist Mono",ui-monospace,monospace;font-size:13px;line-height:1.7;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:92px}
+.code .kw{color:var(--acc)}
+
 /* 欄位隱藏：hl 在窄桌面收起，hm 在手機收起 */
 @media (max-width:1180px){.hl{display:none}.grid2,.grid2.eq{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
@@ -208,13 +226,16 @@ table.t{width:100%;border-collapse:collapse}
  .split{grid-template-columns:minmax(0,1fr);gap:14px}
  .rail{flex-direction:row;overflow-x:auto}
  .rail .nav{white-space:nowrap}
+ .rail .cap{display:none}
  .side{display:none}
  .ib.menu{display:inline-flex}
  .top{padding:0 14px}
  main{padding:20px 16px 48px}
  .hm{display:none}
  .frow{grid-template-columns:minmax(0,1fr)}
- .t th,.t td{padding:11px 12px}
+ .t th,.t td{padding:11px 9px}
+ .t th:first-child,.t td:first-child{padding-left:14px}
+ .t th:last-child,.t td:last-child{padding-right:14px}
  .head h1{font-size:21px}
  .scrim{padding:64px 12px 24px}
  .search span{display:none}
@@ -373,16 +394,25 @@ def modal(title, body, footer, cls=""):
             '<div class="mf">%s</div></div>') % (cls, title, title, ic("x"), body, footer)
 
 
+# 擴充功能開啟後才出現在側欄。畫板只在那個功能自己的頁面把它畫出來。
+EXT = {
+    "k8s": ("Kubernetes", "grid", "E-K8s"),
+    "ai": ("AI 模型", "box", "E-AI"),
+    "apiproxy": ("API 代理", "globe", "E-ApiProxy"),
+    "buckets": ("物件儲存", "save", "E-Buckets"),
+    "hostsvc": ("主機服務", "server", "E-HostServices"),
+}
+
 NAV = [
     ("home", "首頁", "home", "E-Home", None),
     ("projects", "專案", "box", "E-Projects", None),
-    ("sites", "網站", "globe", "", None),
-    ("db", "資料庫", "db", "", None),
-    ("hosts", "主機", "server", "E-Hosts", [("containers", "容器", "E-Containers"), ("cron", "排程", ""), ("updates", "更新", "E-Updates")]),
+    ("sites", "網站", "globe", "E-Sites", None),
+    ("db", "資料庫", "db", "E-Databases", None),
+    ("hosts", "主機", "server", "E-Hosts", [("containers", "容器", "E-Containers"), ("cron", "排程", "E-Cron"), ("updates", "更新", "E-Updates")]),
     ("backup", "備份", "save", "E-Backups", None),
     ("monitor", "監控", "pulse", "E-Problems", "3"),
-    ("security", "安全", "shield", "", None),
-    ("activity", "活動", "clock", "", None),
+    ("security", "安全", "shield", "E-Exposed", None),
+    ("activity", "活動", "clock", "E-Jobs", None),
 ]
 
 
@@ -399,18 +429,54 @@ def shell(active, body, overlay="", narrow=False, minh=None, jobs=1):
         if isinstance(extra, list):
             for k2, n2, b2 in extra:
                 s.append('<a class="nav sub%s" href="%s">%s</a>' % (" on" if active == k2 else "", link(b2), n2))
+    if active in EXT:
+        n, icon, board = EXT[active]
+        s.append('<a class="nav on" href="%s">%s%s</a>' % (link(board), ic(icon), n))
     s.append('<div class="gap"></div>')
-    for icon, name in (("grid", "擴充功能"), ("gear", "設定"), ("help", "說明")):
-        s.append('<a class="nav" href="#">%s%s</a>' % (ic(icon), name))
+    for key, icon, name, board in (("ext", "grid", "擴充功能", "E-Extensions"), ("settings", "gear", "設定", "E-Members"), ("help", "help", "說明", "")):
+        s.append('<a class="nav%s" href="%s">%s%s</a>' % (" on" if active == key else "", link(board), ic(icon), name))
     s.append("</aside>")
     job = ('<a class="ib job" href="%s" title="進行中的工作">%s<span class="num">%d</span></a>' % (link("E-Job"), st("run", ""), jobs)) if jobs else ""
     top = ('<header class="top"><button type="button" class="ib menu" aria-label="選單" title="選單">%s</button>'
            '<a class="search" href="%s" title="搜尋主機、專案、網站">%s<span>搜尋</span><kbd>⌘K</kbd></a><span class="sp"></span>%s'
            '<a class="ib" href="%s" title="3 個問題" aria-label="3 個問題">%s<span class="dot"></span></a>'
-           '<span class="avatar" title="帳號">TL</span></header>') % (ic("menu"), link("E-Search"), ic("search"), job, link("E-Problems"), ic("bell"))
+           '<a class="avatar" href="%s" title="我的帳號">TL</a></header>') % (ic("menu"), link("E-Search"), ic("search"), job, link("E-Problems"), ic("bell"), link("E-Account"))
     style = ' style="min-height:%dpx"' % minh if minh else ""
     return ('<div class="hb theme-{{theme}}"%s>%s<div class="col">%s<main%s>%s</main></div>%s</div>') % (
         style, "".join(s), top, ' class="narrow"' if narrow else "", body, overlay)
+
+
+def bare(body):
+    """沒有側欄和頂列的頁面：登入、首次設定。"""
+    return '<div class="hb bare theme-{{theme}}"><main class="auth">%s</main></div>' % body
+
+
+def a(text, board):
+    return '<a href="%s">%s</a>' % (link(board), text)
+
+
+def nm(text, sub="", board=""):
+    s = "<small>%s</small>" % sub if sub else ""
+    inner = '%s%s' % (text, s)
+    return '<a class="nm" href="%s">%s</a>' % (link(board), inner) if board else '<span class="nm">%s%s</span>' % (text, s)
+
+
+def li(status, title, sub, when="", action=""):
+    return ('<div class="li row">%s<div class="tx"><b>%s</b><span>%s</span></div>%s%s</div>') % (
+        status, title, sub, '<span class="when">%s</span>' % when if when else "", action)
+
+
+def rail(items, on, label="分類"):
+    """左側小選單。items 裡的字串是連結名稱，("cap", 文字) 是分組標題，(名稱, 畫板) 是有連結的項目。"""
+    out, i = [], 0
+    for it in items:
+        if isinstance(it, tuple) and it[0] == "cap":
+            out.append('<span class="cap">%s</span>' % it[1])
+            continue
+        name, board = it if isinstance(it, tuple) else (it, "")
+        out.append('<a class="nav%s" href="%s">%s</a>' % (" on" if i == on else "", link(board), name))
+        i += 1
+    return '<nav class="rail" aria-label="%s">%s</nav>' % (label, "".join(out))
 
 
 def dc_wrap(title, body, width, height):
