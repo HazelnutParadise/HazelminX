@@ -1296,6 +1296,19 @@
       "issue": 46
     },
     {
+      "id": "046.1",
+      "file": "done/046.1-auto-rollback.md",
+      "title": "部署失敗時，平台自動回到上一個健康的版本，不停在更新到一半",
+      "epic": "compose",
+      "milestone": "M2",
+      "blocked_by": [
+        "044.2"
+      ],
+      "requirements": [],
+      "acceptance_tests": [],
+      "parent": "046"
+    },
+    {
       "id": "047",
       "file": "047-github-connections.md",
       "title": "使用者可以用 GitHub 網頁授權或 PAT 建立可重用連線，並保存多帳號多授權",

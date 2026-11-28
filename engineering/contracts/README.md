@@ -163,7 +163,8 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `host.storage` | 1 | `host_storage`、`storage_usage_request`、`storage_usage`、`storage_usage_unavailable`。Core 宣告時 Agent 才送 `host_storage`；Agent 宣告時 Core 才送 `storage_usage_request` |
 | `host.engines` | 1 | `engines_probe`、`engines_report`、`engines_unavailable`。Agent 宣告時 Core 才送 `engines_probe` |
 | `compose.check` | 1 | 步驟動作：檢查一個 Compose 修訂版在主機上能不能部署，不改主機。參數與結果見下方「Compose 部署」 |
-| `compose.deploy` | 1 | 步驟動作：寫入修訂版並執行 `docker compose up`。參數同 `compose.check` |
+| `compose.deploy` | 1 | 步驟動作：寫入修訂版並執行 `docker compose up --wait`。參數同 `compose.check` |
+| `compose.restore` | 1 | 步驟動作：把 Compose 專案帶回主機之前部署過的修訂版（失敗部署的回滾）。參數見下方「Compose 部署」 |
 
 Core 派送前先比對能力；Agent 沒宣告或版本較低的動作，Core 不送出，直接讓步驟失敗為 `CAPABILITY_UNSUPPORTED`。Agent 收到未宣告的動作、多餘參數欄位、別的節點、已過期、控制世代倒退或碰到工作沒保留的資源的步驟，一律回 `step_rejected`，不執行。
 
@@ -331,6 +332,8 @@ file:{sha256} {size} {path}
 ```
 
 步驟資源是 `{kind: "compose-project", id: project}`。Agent 把內容寫成 `<state_dir>/compose-spool/<revision>/<sha256>`，交給執行器後刪除；執行器的 `compose_spool_dir` 設定要指到同一個位置。`compose.check` 的結果是 `{ready, checks, services, dataDirs}`，`checks` 每項是 `{severity: error|warning, code, service?, detail}`；`compose.deploy` 的結果是 `{revision, directory, checks, services, containers}`。單一步驟訊息上限 1 MiB，Core 在參數超過 900 KiB 時不送，步驟失敗為 `UNIT_TOO_LARGE_TO_SEND`。
+
+`compose.deploy` 以 `up --detach --build --remove-orphans --wait --wait-timeout 300` 執行，並把 manifest 存成執行器自己的 `/var/lib/hazelminx/compose/<project>/manifests/<revision>.json`。`compose.restore`（票 046.1，決策 0039）的參數有兩個欄位：`grant`（權限 `host.compose.deploy`，`binding` 是 `sha256("compose_restore:" + manifest 摘要)`）與 `restore`（`{project, environment, revision, digest}`，即執行器動作 `compose_restore` 的欄位，`digest` 是要帶回的修訂版的 manifest 摘要）。執行器的摘要、專案、環境、修訂版都要和保存的 manifest 相符，修訂版目錄的檔案也要和 manifest 一致，才對那個目錄執行同樣的 `up --wait`；結果是 `{revision, restored: true, directory, checks, containers}`。Core 以「工作的步驟數＋被回滾的步驟序號」作為這個動作的步驟序號，因為 Agent 的日誌一個步驟只留一個結果。
 
 ## 樣本
 
