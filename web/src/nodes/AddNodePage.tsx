@@ -79,7 +79,7 @@ export function AddNodePage() {
   };
 
   return (
-    <>
+    <div className="hx-narrow">
       <nav className="hx-crumbs" aria-label={t("nodes.breadcrumb")}>
         <Link to={NODES_PATH}>{t("nodes.title")}</Link>
         <span aria-hidden="true"> / </span>
@@ -107,7 +107,7 @@ export function AddNodePage() {
           />
         </>
       )}
-    </>
+    </div>
   );
 }
 

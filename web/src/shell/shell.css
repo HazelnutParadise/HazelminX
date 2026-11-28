@@ -281,6 +281,13 @@
   max-width: 1180px;
   margin-inline: auto;
 }
+/* Wizards (新增、還原) use the narrow 760px column, laid out like the main column. */
+.hx-main > .hx-narrow {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
 
 /* ── Page head and panels ────────────────────────────────── */
 .hx-phead {
