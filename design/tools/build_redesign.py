@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 
+import redesign_finish as finish_pages
 import redesign_more as more_pages
 from redesign_ui import (a, btn, chart, chip, dc_wrap, field, head, ic, kv, li, link, meter, mini, modal, more, nm, note,
                          opts, panel, plain_html, select, shell, st, stats, stepbar, table, tabs)
@@ -162,7 +163,7 @@ def project():
 
 def project_deploys():
     rows = [
-        ['<span class="mono">7be2f10</span>', nm("加入優惠券欄位", "Tim"), st("dng", "失敗"), "38 分鐘前", "1 分 12 秒", btn("看原因", "sm")],
+        ['<span class="mono">7be2f10</span>', nm("加入優惠券欄位", "Tim"), st("dng", "失敗"), "38 分鐘前", "1 分 12 秒", btn("看原因", "sm", href=link("E-Deploy"))],
         ['<span class="mono">a41c9e2</span>', nm("修正結帳金額四捨五入", "Mei"), st("ok", "使用中"), "昨天 16:20", "2 分 40 秒", ""],
         ['<span class="mono">19d07aa</span>', nm("更新商品頁樣式", "Tim"), st("off", "已換掉"), "3 天前", "2 分 55 秒", btn("回到這版", "sm", "把服務換回這個版本")],
         ['<span class="mono">c2e88b4</span>', nm("升級付款套件", "Mei"), st("off", "已換掉"), "上週五", "3 分 08 秒", btn("回到這版", "sm", "把服務換回這個版本")],
@@ -223,7 +224,7 @@ def project_settings():
 
 # ================================================================ 主機
 
-HOST_TABS = [("概況", link("E-Host")), ("容器", link("E-Containers")), ("檔案", link("E-HostFiles")), ("終端機", link("E-HostTerminal")),
+HOST_TABS = [("概況", link("E-Host")), ("容器", link("E-HostContainers")), ("檔案", link("E-HostFiles")), ("終端機", link("E-HostTerminal")),
              ("系統", link("E-HostSystem")), ("磁碟", link("E-HostDisks")), ("網路", link("E-HostNetwork")), ("設定", link("E-HostSettings"))]
 
 
@@ -290,7 +291,7 @@ def containers():
         [nm("old-nginx", "不是 HazelminX 建的"), st("off", "已停止"), "hazel-us-03", '<span class="mute">—</span>', '<span class="mute">—</span>', btn("接管", "sm", "交給 HazelminX 管理")],
     ]
     body = head("容器", desc="所有主機上的容器。", actions=btn("新增容器", "pri", icon="plus")) + \
-        tabs([("容器", "#"), ("映像", "#"), ("網路", "#"), ("儲存卷", "#")], 0) + \
+        tabs([("容器", link("E-Containers")), ("映像", link("E-Images")), ("網路", link("E-Images")), ("儲存卷", link("E-Images"))], 0) + \
         '<div class="pills">%s%s%s</div>' % (chip("全部主機 %s" % ic("down"), True), chip("運作中", count=4), chip("已停止", count=1)) + \
         panel("", table([("名稱", ""), ("狀態", ""), ("主機", "hm"), ("CPU", "hl"), ("記憶體", "hl"), ("", "act")], rows), pad=False)
     return shell("containers", body)
@@ -299,7 +300,7 @@ def containers():
 def host_files():
     rows = [
         [nm("%s uploads" % ic("folder")), '<span class="mute">—</span>', "今天 13:58", '<span class="mono">www-data</span>', more()],
-        [nm("%s compose.yml" % ic("file")), '<span class="num">1.8 KB</span>', "昨天 16:19", '<span class="mono">root</span>', more()],
+        [nm("%s compose.yml" % ic("file"), board="E-FileEdit"), '<span class="num">1.8 KB</span>', "昨天 16:19", '<span class="mono">root</span>', more()],
         [nm("%s .env" % ic("file")), '<span class="num">412 B</span>', "上週三", '<span class="mono">root</span>', more()],
         [nm("%s README.md" % ic("file")), '<span class="num">2.3 KB</span>', "3 週前", '<span class="mono">root</span>', more()],
     ]
@@ -331,7 +332,7 @@ def host_disks():
     rows = [
         [nm("系統碟", "/ · ext4"), '<span class="mono">nvme0n1</span>', mini(48), '<span class="num">92 / 192 GB</span>', st("ok", "健康"), more("檢查、調整大小")],
         [nm("資料碟", "/mnt/data · xfs"), '<span class="mono">sda</span>', mini(83, "warn"), '<span class="num">1.5 / 1.8 TB</span>', st("ok", "健康"), more("檢查、卸載")],
-        [nm("備份碟", "沒有掛載"), '<span class="mono">sdb</span>', '<span class="mute">—</span>', '<span class="num">4 TB</span>', st("warn", "有壞軌"), btn("掛載", "sm")],
+        [nm("備份碟", "沒有掛載"), '<span class="mono">sdb</span>', '<span class="mute">—</span>', '<span class="num">4 TB</span>', st("warn", "有壞軌"), btn("設定", "sm", "格式化、組 RAID 或加密", href=link("E-DiskWizard"))],
     ]
     use = "".join([meter("shop 資料庫", 46, "690 GB"), meter("wiki 檔案", 21, "310 GB"), meter("容器映像", 12, "180 GB"), meter("其他", 4, "320 GB")])
     body = host_head(5, btn("新增掛載", "pri", "掛載磁碟或網路磁碟", icon="plus") + more("格式化、建立 RAID、搬移資料")) + \
@@ -376,7 +377,7 @@ BK_TABS = [("項目", link("E-Backups")), ("目的地", link("E-BackupDest")), (
 
 def backups():
     rows = [
-        [nm("shop", "專案與資料庫"), "每天 03:00", st("ok", "2 小時前"), "公司 S3", more("立刻備份、修改、停用")],
+        [nm("shop", "專案與資料庫", "E-BackupItem"), "每天 03:00", st("ok", "2 小時前"), "公司 S3", more("立刻備份、修改、停用")],
         [nm("report", "專案與資料庫"), "每天 03:30", st("ok", "2 小時前"), "公司 S3", more("立刻備份、修改、停用")],
         [nm("blog", "專案"), "每週日", st("warn", "5 天前"), "公司 S3", more("立刻備份、修改、停用")],
         [nm("HazelminX 設定", "平台本身"), "每天 04:00", st("ok", "1 小時前"), "公司 S3、NAS", more("立刻備份、修改、停用")],
@@ -555,6 +556,11 @@ SCREENS = [
 # 第二批：需要主機標題列的兩頁在這裡把 host_head 傳進去。
 for _name, _title, _fn, _row in more_pages.MORE:
     if _name in ("E-HostTerminal", "E-HostSettings"):
+        _fn = (lambda f: lambda: f(host_head))(_fn)
+    SCREENS.append((_name, _title, _fn, _row))
+# 第三批：ia.md 寫到會連過去、前兩批還沒畫的頁面。
+for _name, _title, _fn, _row, _hh in finish_pages.FINISH:
+    if _hh:
         _fn = (lambda f: lambda: f(host_head))(_fn)
     SCREENS.append((_name, _title, _fn, _row))
 
