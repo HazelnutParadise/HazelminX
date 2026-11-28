@@ -195,6 +195,10 @@ func checkInLiteral(create, col string) string {
 // snapshot renders everything the rebuild must keep: every row with its
 // storage types, the indexes and triggers, foreign keys and AUTOINCREMENT
 // counters.
+// addedAfter0019 are columns later migrations add; the 0019 comparison
+// leaves them out.
+var addedAfter0019 = map[string]bool{"compose_deployments.rolled_back_to": true}
+
 func snapshot(t *testing.T, db *sql.DB) map[string]string {
 	t.Helper()
 	out := map[string]string{}
@@ -202,7 +206,20 @@ func snapshot(t *testing.T, db *sql.DB) map[string]string {
 		if table == "schema_version" {
 			continue // 0019 adds its own row
 		}
-		rows, err := db.Query(`SELECT * FROM ` + quoteIdent(table))
+		var cols []string
+		ci, err := db.Query(`SELECT name FROM pragma_table_info(?) ORDER BY cid`, table)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for ci.Next() {
+			var c string
+			ci.Scan(&c)
+			if !addedAfter0019[table+"."+c] {
+				cols = append(cols, quoteIdent(c))
+			}
+		}
+		ci.Close()
+		rows, err := db.Query(`SELECT ` + strings.Join(cols, ", ") + ` FROM ` + quoteIdent(table))
 		if err != nil {
 			t.Fatal(err)
 		}

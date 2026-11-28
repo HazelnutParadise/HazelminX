@@ -43,6 +43,7 @@ pub fn sample_params(name: &str) -> Option<Map<String, Value>> {
             .as_object()
             .cloned(),
         crate::compose::CHECK | crate::compose::DEPLOY => Some(crate::compose::sample_params()),
+        crate::compose::RESTORE => Some(crate::compose::sample_restore_params()),
         _ => None,
     }
 }
@@ -80,6 +81,12 @@ pub fn specs() -> &'static [ActionSpec] {
             version: 1,
             validate: crate::compose::validate,
             touches: crate::compose::touches,
+        },
+        ActionSpec {
+            name: crate::compose::RESTORE,
+            version: 1,
+            validate: crate::compose::validate_restore,
+            touches: crate::compose::touches_restore,
         },
         #[cfg(feature = "test-actions")]
         ActionSpec {
