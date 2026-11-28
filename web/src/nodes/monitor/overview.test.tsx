@@ -415,7 +415,7 @@ describe("host overview: history", () => {
 });
 
 describe("host page tabs", () => {
-  it("opens 概況 from the host list row and keeps the ticket 125 panels under 系統", async () => {
+  it("opens 概況 from the host list row and keeps the ticket 125 panels under 設定", async () => {
     coreWith();
     const router = renderAt("/nodes");
     const u = userEvent.setup();
@@ -423,9 +423,9 @@ describe("host page tabs", () => {
     const tabs = await screen.findByRole("navigation", { name: "主機分頁" });
     expect(within(tabs).getByRole("link", { name: "概況" })).toHaveAttribute("aria-current", "page");
     expect(router.state.location.pathname).toBe("/nodes/tw-01");
-    await u.click(within(tabs).getByRole("link", { name: "系統" }));
+    await u.click(within(tabs).getByRole("link", { name: "設定" }));
     expect(await panel("主機憑證")).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/nodes/tw-01/system");
+    expect(router.state.location.pathname).toBe("/nodes/tw-01/settings");
   });
 
   it("says when the tab does not exist", async () => {

@@ -682,9 +682,9 @@
       "tabs": {
         "label": "主機分頁",
         "overview": "概況",
-        "system": "系統",
         "disks": "磁碟",
-        "notFound": "這台主機沒有這個分頁"
+        "notFound": "這台主機沒有這個分頁",
+        "settings": "設定"
       },
       "facts": "主機資訊",
       "collected": "收集於 {{time}}",

@@ -699,9 +699,9 @@
       "tabs": {
         "label": "Host tabs",
         "overview": "Overview",
-        "system": "System",
         "disks": "Disks",
-        "notFound": "This host has no such tab"
+        "notFound": "This host has no such tab",
+        "settings": "Settings"
       },
       "facts": "Host facts",
       "collected": "Collected {{time}}",

@@ -264,9 +264,15 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px 24px 40px;
+  gap: 20px;
+  padding: 28px 32px 56px;
   outline: none;
+}
+/* Single column, at most 1180px wide and centred (DESIGN.md Layout). */
+.hx-main > * {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
 }
 
 /* ── Page head and panels ────────────────────────────────── */
@@ -439,6 +445,6 @@
     display: none;
   }
   .hx-main {
-    padding: 14px 16px 32px;
+    padding: 16px 16px 32px;
   }
 }

@@ -1,10 +1,9 @@
 import { LinkButton } from "@cloudflare/kumo/components/button";
 import { Button } from "@cloudflare/kumo/components/button";
-import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
 import { Input } from "@cloudflare/kumo/components/input";
 import { Select } from "@cloudflare/kumo/components/select";
 import { Table } from "@cloudflare/kumo/components/table";
-import { DotsThreeIcon, LockIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -18,7 +17,7 @@ import type { Node } from "./api";
 import { useNodeList, useWritePermission } from "./hooks";
 import { Enrollments } from "./Enrollments";
 import { NodeActionDialog } from "./NodeActions";
-import { CertificatePill, HostStatusPill, LastContact, PendingSync, WriteButton } from "./parts";
+import { CertificatePill, HostStatusPill, LastContact, NodeActionsMenu, PendingSync, WriteButton } from "./parts";
 import {
   availableActions,
   apiState,
@@ -310,35 +309,7 @@ function HostTable({
                   <PendingSync node={n} />
                 </Table.Cell>
                 <Table.Cell className="hx-acts">
-                  {actions.length > 0 && (
-                    <DropdownMenu>
-                      <DropdownMenu.Trigger
-                        render={
-                          <button
-                            type="button"
-                            className="hx-ib hx-ib--line"
-                            aria-label={t("nodes.moreFor", { name })}
-                            title={t("nodes.more")}
-                          >
-                            <DotsThreeIcon size={18} aria-hidden="true" />
-                          </button>
-                        }
-                      />
-                      <DropdownMenu.Content align="end">
-                        {actions.map((a) => (
-                          <DropdownMenu.Item key={a} disabled={allowed !== true} onClick={() => onAction(n, a)}>
-                            {allowed === false && <LockIcon size={14} aria-hidden="true" />}
-                            {t(`nodes.action.${a}`)}
-                          </DropdownMenu.Item>
-                        ))}
-                        {allowed === false && (
-                          <div className="hx-menu-note" role="note">
-                            {t("nodes.needWrite")}
-                          </div>
-                        )}
-                      </DropdownMenu.Content>
-                    </DropdownMenu>
-                  )}
+                  <NodeActionsMenu name={name} actions={actions} allowed={allowed} onAction={(a) => onAction(n, a)} />
                 </Table.Cell>
               </Table.Row>
             );
