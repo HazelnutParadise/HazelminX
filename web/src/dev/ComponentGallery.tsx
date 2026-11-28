@@ -54,7 +54,7 @@ export function ComponentGallery() {
         host="lab-mini"
         stoppedAt="2026-11-07T22:00:00Z"
         now={new Date("2026-11-08T03:42:06Z")}
-        affected={[t("nav.ai")]}
+        affected={[t("nav.extensions")]}
         canRestart={false}
         noPermissionContact="tim"
         onRestart={noop}

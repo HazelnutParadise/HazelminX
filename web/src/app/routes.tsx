@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import { AccountSecurityPage } from "../account/AccountSecurityPage";
 import { AuthLayout } from "../auth/AuthLayout";
 import { EnrollPage } from "../auth/EnrollPage";
@@ -16,7 +16,7 @@ import { SessionFallback } from "../shell/SessionFallback";
 import { NotFound } from "../shell/NotFound";
 import { PageShell } from "../shell/PageShell";
 import { RouteError } from "../shell/RouteError";
-import { PAGES } from "./navigation";
+import { LEGACY_REDIRECTS, PAGES } from "./navigation";
 
 export const routes: RouteObject[] = [
   {
@@ -62,6 +62,11 @@ export const routes: RouteObject[] = [
                 },
               ]
             : []),
+          // Old direction-B addresses (decision 0037) land on their new page instead of 找不到頁面.
+          ...Object.entries(LEGACY_REDIRECTS).map(([from, to]) => ({
+            path: from.slice(1) + "/*",
+            element: <Navigate to={to} replace />,
+          })),
           { path: "*", element: <NotFound /> },
         ],
       },

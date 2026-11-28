@@ -112,15 +112,6 @@
   gap: 4px;
   margin-left: auto;
 }
-.hx-obs {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--text-color-kumo-subtle);
-  margin-right: 8px;
-  white-space: nowrap;
-}
 
 .hx-ib {
   position: relative;
@@ -239,6 +230,10 @@
 }
 .hx-side[data-state="collapsed"] .hx-count--attention {
   background: var(--hx-danger-fill);
+}
+/* 主機's children (容器、排程、更新): indented under the parent's label, no icon (DESIGN.md 資訊架構). */
+.hx-side .hx-nav-child [data-sidebar="menu-button"] {
+  padding-left: 36px;
 }
 .hx-nav-label {
   flex: 1;
@@ -415,9 +410,6 @@
     flex: 1 1 100%;
     max-width: none;
   }
-  .hx-obs {
-    display: none;
-  }
   .hx-side {
     top: 0;
     height: 100vh;
@@ -427,10 +419,6 @@
 @media (max-width: 767px) {
   .hx-brand {
     min-height: 44px;
-  }
-  /* Phones: terminal lives in the account menu (DESIGN.md 手機頂列). */
-  .hx-terminal {
-    display: none;
   }
   /* The logo and aria-label stay; the name would push the icon buttons onto a second row at 360px. */
   .hx-brand-name {

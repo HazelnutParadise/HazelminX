@@ -108,7 +108,7 @@ test("projects: create, add environments, import a unit, read findings, edit wit
   const errors = watchPageErrors(page);
   const name = uniq("shop");
   await page.goto("/projects");
-  await expect(page.getByRole("heading", { level: 1, name: "專案與服務" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "專案" })).toBeVisible();
   await createProject(page, name);
   await expect(page.getByText("這個專案還沒有環境")).toBeVisible();
   await scanScreen(page, errors, "project without environments", "project-empty");

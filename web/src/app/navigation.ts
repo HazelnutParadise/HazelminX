@@ -1,104 +1,112 @@
 import type { Icon } from "@phosphor-icons/react";
 import {
-  ArchiveIcon,
-  BellIcon,
-  BrainIcon,
-  ChartLineIcon,
-  ClockIcon,
+  ActivityIcon,
   CubeIcon,
   DatabaseIcon,
+  FloppyDiskIcon,
   GearSixIcon,
   GlobeIcon,
-  LockKeyIcon,
   HardDrivesIcon,
-  ListChecksIcon,
-  PlugsConnectedIcon,
-  ScrollIcon,
+  HouseIcon,
+  LockKeyIcon,
+  PulseIcon,
+  QuestionIcon,
   ShieldCheckIcon,
   SquaresFourIcon,
   StackIcon,
-  SteeringWheelIcon,
-  StorefrontIcon,
-  TerminalWindowIcon,
-  UsersThreeIcon,
+  ArrowsClockwiseIcon,
+  ClockIcon,
 } from "@phosphor-icons/react";
 
 /**
- * Every top-level page of the shell. One entry per page; the sidebar, the mobile chip bar,
- * the router and the page titles all read this list (DESIGN.md「資訊架構」).
- * `key` doubles as the i18n key under `nav.*`.
+ * Every page of the shell (decision 0037, design/redesign/ia.md). One entry per page; the sidebar, the mobile
+ * chip bar, the router and the page titles all read this list. `key` doubles as the i18n key under `nav.*`.
  */
 export interface PageDef {
   key: PageKey;
   path: string;
   icon: Icon;
   /** Shows a count badge in the sidebar when the shell has a value for it. */
-  counter?: "jobs" | "attention";
+  counter?: "attention";
 }
 
 export type PageKey =
-  | "overview"
-  | "jobs"
-  | "events"
+  | "home"
   | "projects"
-  | "appStore"
   | "websites"
   | "databases"
-  | "ai"
-  | "apiProxy"
   | "nodes"
   | "containers"
-  | "kubernetes"
-  | "storage"
   | "cron"
+  | "updates"
+  | "backups"
+  | "monitoring"
   | "security"
-  | "analytics"
-  | "logs"
-  | "iam"
+  | "activity"
+  | "extensions"
   | "settings"
-  | "terminal"
+  | "help"
   | "accountSecurity";
 
 export const PAGES: Record<PageKey, PageDef> = {
-  overview: { key: "overview", path: "/", icon: SquaresFourIcon },
-  jobs: { key: "jobs", path: "/jobs", icon: ListChecksIcon, counter: "jobs" },
-  events: { key: "events", path: "/events", icon: BellIcon, counter: "attention" },
+  home: { key: "home", path: "/", icon: HouseIcon },
   projects: { key: "projects", path: "/projects", icon: StackIcon },
-  appStore: { key: "appStore", path: "/app-store", icon: StorefrontIcon },
   websites: { key: "websites", path: "/websites", icon: GlobeIcon },
   databases: { key: "databases", path: "/databases", icon: DatabaseIcon },
-  ai: { key: "ai", path: "/ai", icon: BrainIcon },
-  apiProxy: { key: "apiProxy", path: "/api-proxy", icon: PlugsConnectedIcon },
   nodes: { key: "nodes", path: "/nodes", icon: HardDrivesIcon },
   containers: { key: "containers", path: "/containers", icon: CubeIcon },
-  kubernetes: { key: "kubernetes", path: "/kubernetes", icon: SteeringWheelIcon },
-  storage: { key: "storage", path: "/storage", icon: ArchiveIcon },
   cron: { key: "cron", path: "/cron", icon: ClockIcon },
+  updates: { key: "updates", path: "/updates", icon: ArrowsClockwiseIcon },
+  backups: { key: "backups", path: "/backups", icon: FloppyDiskIcon },
+  monitoring: { key: "monitoring", path: "/monitoring", icon: PulseIcon, counter: "attention" },
   security: { key: "security", path: "/security", icon: ShieldCheckIcon },
-  analytics: { key: "analytics", path: "/analytics", icon: ChartLineIcon },
-  logs: { key: "logs", path: "/logs", icon: ScrollIcon },
-  iam: { key: "iam", path: "/iam", icon: UsersThreeIcon },
+  activity: { key: "activity", path: "/activity", icon: ActivityIcon },
+  extensions: { key: "extensions", path: "/extensions", icon: SquaresFourIcon },
   settings: { key: "settings", path: "/settings", icon: GearSixIcon },
-  terminal: { key: "terminal", path: "/terminal", icon: TerminalWindowIcon },
+  help: { key: "help", path: "/help", icon: QuestionIcon },
   accountSecurity: { key: "accountSecurity", path: "/account/security", icon: LockKeyIcon },
 };
 
-/** Sidebar order: three ungrouped items first, then the four groups (`navGroup.*` i18n keys). */
-export const NAV_TOP: PageKey[] = ["overview", "jobs", "events"];
-
-export const NAV_GROUPS: { key: "apps" | "infra" | "securityLogs" | "admin"; pages: PageKey[] }[] = [
-  { key: "apps", pages: ["projects", "appStore", "websites", "databases", "ai", "apiProxy"] },
-  { key: "infra", pages: ["nodes", "containers", "kubernetes", "storage", "cron"] },
-  { key: "securityLogs", pages: ["security", "analytics", "logs"] },
-  { key: "admin", pages: ["iam", "settings"] },
+/** The nine sidebar entries in order; only 主機 has children (容器、排程、更新), drawn indented without icons. */
+export const NAV_MAIN: { page: PageKey; children?: PageKey[] }[] = [
+  { page: "home" },
+  { page: "projects" },
+  { page: "websites" },
+  { page: "databases" },
+  { page: "nodes", children: ["containers", "cron", "updates"] },
+  { page: "backups" },
+  { page: "monitoring" },
+  { page: "security" },
+  { page: "activity" },
 ];
 
-/** All pages reachable from the sidebar, in display order (terminal and account security live in the top bar and account menu). */
-export const NAV_ORDER: PageKey[] = [...NAV_TOP, ...NAV_GROUPS.flatMap((g) => g.pages)];
+/** Pinned to the bottom of the sidebar. */
+export const NAV_FOOT: PageKey[] = ["extensions", "settings", "help"];
+
+/** Every sidebar entry in display order; the phone chip bar shows the same list. */
+export const NAV_ORDER: PageKey[] = [...NAV_MAIN.flatMap((e) => [e.page, ...(e.children ?? [])]), ...NAV_FOOT];
+
+/**
+ * Old direction-B addresses and where they live now (decision 0037 mapping table). The router redirects them
+ * so bookmarks keep working.
+ */
+export const LEGACY_REDIRECTS: Record<string, string> = {
+  "/events": "/monitoring",
+  "/jobs": "/activity",
+  "/iam": "/settings/members",
+  "/app-store": "/projects",
+  "/storage": "/backups",
+  "/terminal": "/nodes",
+  "/logs": "/monitoring/logs",
+  "/analytics": "/websites",
+  "/kubernetes": "/extensions",
+  "/ai": "/extensions",
+  "/api-proxy": "/extensions",
+};
 
 /** The sidebar entry that owns a pathname: exact match for "/", otherwise the longest path prefix. */
 export function pageForPath(pathname: string): PageKey | undefined {
-  if (pathname === "/") return "overview";
+  if (pathname === "/") return "home";
   let best: PageDef | undefined;
   for (const p of Object.values(PAGES)) {
     if (p.path === "/") continue;

@@ -68,7 +68,7 @@ test.describe("signed out", () => {
     await code.fill("000000");
     await expect(page.getByText("碼不對")).toBeVisible();
     await code.fill(await nextTotp(user.totpSecret!));
-    await expect(h1(page)).toHaveText("平台設定");
+    await expect(h1(page)).toHaveText("設定");
   });
 
   test("second step with a recovery code, which then cannot be used again", async ({ page, browser }) => {
@@ -79,7 +79,7 @@ test.describe("signed out", () => {
     await page.getByRole("button", { name: "使用復原碼" }).click();
     await page.getByLabel("復原碼", { exact: true }).fill(recovery);
     await page.getByRole("button", { name: "確認" }).click();
-    await expect(h1(page)).toHaveText("總覽");
+    await expect(h1(page)).toHaveText("首頁");
 
     const other = await (await browser.newContext()).newPage();
     await other.goto("/login");
@@ -116,7 +116,7 @@ test.describe("signed out", () => {
     await expect(h1(page)).toHaveText("存好復原碼");
     await page.getByRole("checkbox", { name: "我已經存在安全的地方" }).click();
     await page.getByRole("button", { name: "繼續" }).click();
-    await expect(h1(page)).toHaveText("平台設定");
+    await expect(h1(page)).toHaveText("設定");
     expect(errors).toEqual([]);
   });
 
@@ -149,7 +149,7 @@ test.describe("signed out", () => {
     await typePassword(page, user);
     await expect(h1(page)).toHaveText("驗證身分");
     await page.getByRole("button", { name: "使用 Passkey" }).click();
-    await expect(h1(page)).toHaveText("總覽");
+    await expect(h1(page)).toHaveText("首頁");
 
     await page.goto("/account/security");
     await expect(page.getByRole("region", { name: "二次驗證 · 1" }).getByText("剛剛")).toBeVisible();
@@ -209,7 +209,7 @@ test.describe("account security", () => {
     const pageA = await a.newPage();
     const pageB = await b.newPage();
     await pageB.goto("/settings");
-    await expect(h1(pageB)).toHaveText("平台設定");
+    await expect(h1(pageB)).toHaveText("設定");
 
     await pageA.goto("/account/security");
     const devices = pageA.getByRole("region", { name: "登入中的裝置 · 2" });

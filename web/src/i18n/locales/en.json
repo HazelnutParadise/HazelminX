@@ -1,36 +1,25 @@
 {
   "app": {
     "name": "HazelminX",
-    "home": "HazelminX overview"
+    "home": "HazelminX home"
   },
   "nav": {
-    "overview": "Overview",
-    "jobs": "Jobs",
-    "events": "Events & alerts",
-    "projects": "Projects & services",
-    "appStore": "App store",
-    "websites": "Websites & ingress",
+    "home": "Home",
+    "projects": "Projects",
+    "websites": "Websites",
     "databases": "Databases",
-    "ai": "AI",
-    "apiProxy": "API proxy",
     "nodes": "Hosts",
     "containers": "Containers",
-    "kubernetes": "Kubernetes",
-    "storage": "Storage & backup",
-    "cron": "Scheduled tasks",
+    "cron": "Schedules",
+    "updates": "Updates",
+    "backups": "Backups",
+    "monitoring": "Monitoring",
     "security": "Security",
-    "analytics": "Traffic analytics",
-    "logs": "Logs",
-    "iam": "Identity & access",
-    "settings": "Platform settings",
-    "terminal": "Terminal",
+    "activity": "Activity",
+    "extensions": "Extensions",
+    "settings": "Settings",
+    "help": "Help",
     "accountSecurity": "Account security"
-  },
-  "navGroup": {
-    "apps": "Apps",
-    "infra": "Infrastructure",
-    "securityLogs": "Security & records",
-    "admin": "Administration"
   },
   "shell": {
     "skipToContent": "Skip to main content",
@@ -38,7 +27,7 @@
     "search": "Search or run a command",
     "observed": "Observed",
     "refreshEvery": "every {{seconds}} s",
-    "attention": "Events & alerts",
+    "attention": "Needs attention",
     "jobs": "Running jobs",
     "terminal": "Terminal",
     "toLight": "Switch to light mode",
@@ -101,11 +90,12 @@
     "failures_other": "Restart failed {{count}} times · the platform will not retry on its own"
   },
   "page": {
-    "emptyTitle": "{{name}} is not available yet"
+    "emptyTitle": "{{name}} isn't available yet",
+    "emptyHint": "This page comes in a later version."
   },
   "notFound": {
     "title": "Page not found",
-    "back": "Back to overview",
+    "back": "Back to home",
     "search": "Search"
   },
   "crash": {
@@ -231,7 +221,7 @@
       "domain": "Set the panel address and HTTPS",
       "github": "Connect GitHub and deploy a first project",
       "hosts": "Add more hosts",
-      "overview": "Go to the overview for now"
+      "overview": "Go to home for now"
     },
     "totp": {
       "qrLabel": "QR code for your authenticator app",

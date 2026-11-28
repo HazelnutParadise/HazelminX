@@ -1,36 +1,25 @@
 {
   "app": {
     "name": "HazelminX",
-    "home": "HazelminX 總覽"
+    "home": "HazelminX 首頁"
   },
   "nav": {
-    "overview": "總覽",
-    "jobs": "工作中心",
-    "events": "事件與告警",
-    "projects": "專案與服務",
-    "appStore": "應用商店",
-    "websites": "網站與入口",
+    "home": "首頁",
+    "projects": "專案",
+    "websites": "網站",
     "databases": "資料庫",
-    "ai": "AI",
-    "apiProxy": "API 代理",
     "nodes": "主機",
     "containers": "容器",
-    "kubernetes": "Kubernetes",
-    "storage": "儲存與備份",
-    "cron": "計畫任務",
-    "security": "安全防護",
-    "analytics": "流量分析",
-    "logs": "日誌",
-    "iam": "身分與存取",
-    "settings": "平台設定",
-    "terminal": "終端機",
+    "cron": "排程",
+    "updates": "更新",
+    "backups": "備份",
+    "monitoring": "監控",
+    "security": "安全",
+    "activity": "活動",
+    "extensions": "擴充功能",
+    "settings": "設定",
+    "help": "說明",
     "accountSecurity": "帳號安全"
-  },
-  "navGroup": {
-    "apps": "應用",
-    "infra": "基礎設施",
-    "securityLogs": "安全與紀錄",
-    "admin": "管理"
   },
   "shell": {
     "skipToContent": "跳到主要內容",
@@ -38,7 +27,7 @@
     "search": "搜尋或下指令",
     "observed": "觀測",
     "refreshEvery": "每 {{seconds}} 秒",
-    "attention": "事件與告警",
+    "attention": "要處理的事",
     "attentionCount": "需要處理 {{count}} 件",
     "jobs": "進行中的工作",
     "terminal": "終端機",
@@ -93,11 +82,12 @@
     "logTail": "停止前的日誌"
   },
   "page": {
-    "emptyTitle": "{{name}}的功能尚未開放"
+    "emptyTitle": "{{name}}還沒有這個功能",
+    "emptyHint": "這一頁之後的版本才會做好。"
   },
   "notFound": {
     "title": "找不到這個頁面",
-    "back": "回總覽",
+    "back": "回首頁",
     "search": "搜尋"
   },
   "crash": {
@@ -221,7 +211,7 @@
       "domain": "設定面板網址與 HTTPS",
       "github": "連接 GitHub，部署第一個專案",
       "hosts": "加入其他主機",
-      "overview": "先到總覽，之後再說"
+      "overview": "先到首頁，之後再說"
     },
     "totp": {
       "qrLabel": "驗證器 App 要掃的 QR 碼",

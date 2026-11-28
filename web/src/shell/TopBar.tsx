@@ -1,12 +1,12 @@
 import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
 import {
   BellIcon,
+  CircleNotchIcon,
   GlobeIcon,
   LockKeyIcon,
   MoonIcon,
   SignOutIcon,
   SunIcon,
-  TerminalWindowIcon,
   UserCircleIcon,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -14,36 +14,24 @@ import { Link, useNavigate } from "react-router";
 import { PAGES } from "../app/navigation";
 import { useSignOut } from "../auth/session";
 import { useShellStatus } from "../app/shellStatus";
-import { StatusPill } from "../components/StatusPill";
-import { activeLocale, LANGUAGES, setLanguage, type LanguageCode } from "../i18n";
-import { browserTimeZone, formatDateTime, parseRfc3339 } from "../lib/time";
+import { LANGUAGES, setLanguage, type LanguageCode } from "../i18n";
 import { setMode, useMode } from "../prefs/mode";
 import { CommandSearch } from "./CommandSearch";
-import { useNow } from "./useNow";
 
-/** Observation older than this gets a warning pill (DESIGN.md Layout). */
-const STALE_AFTER_SECONDS = 40;
-
-function Observed() {
+function JobsLink() {
   const { t } = useTranslation();
-  const { observedAt, refreshSeconds } = useShellStatus();
-  const now = useNow(5_000);
-  const at = observedAt ? parseRfc3339(observedAt) : null;
-  const time = at && observedAt ? formatDateTime(observedAt, activeLocale(), browserTimeZone(), "time") : null;
-  const stale = at !== null && now.getTime() - at.getTime() > STALE_AFTER_SECONDS * 1000;
+  const { jobs } = useShellStatus();
+  const shown = jobs !== undefined && jobs > 0;
+  const label = shown ? `${t("shell.jobs")} · ${t("shell.jobsCount", { count: jobs })}` : t("shell.jobs");
   return (
-    <span className="hx-obs">
-      {t("shell.observed")}{" "}
-      {time ? (
-        <time className="hx-mono" dateTime={observedAt}>
-          {time}
-        </time>
-      ) : (
-        <span className="hx-mono">—</span>
+    <Link className="hx-ib" to={PAGES.activity.path} aria-label={label} title={label}>
+      <CircleNotchIcon size={18} aria-hidden="true" />
+      {shown && (
+        <b className="hx-badge hx-badge--accent" aria-hidden="true">
+          {jobs > 99 ? "99+" : jobs}
+        </b>
       )}
-      {time && refreshSeconds ? ` · ${t("shell.refreshEvery", { seconds: refreshSeconds })}` : null}
-      {stale && <StatusPill tone="warn">{t("shell.stale", { seconds: STALE_AFTER_SECONDS })}</StatusPill>}
-    </span>
+    </Link>
   );
 }
 
@@ -55,7 +43,7 @@ function AttentionLink() {
     ? `${t("shell.attention")} · ${t("shell.attentionCount", { count: attention })}`
     : t("shell.attention");
   return (
-    <Link className="hx-ib" to={PAGES.events.path} aria-label={label} title={label}>
+    <Link className="hx-ib" to={PAGES.monitoring.path} aria-label={label} title={label}>
       <BellIcon size={18} aria-hidden="true" />
       {shown && (
         <b className="hx-badge hx-badge--danger" aria-hidden="true">
@@ -143,9 +131,6 @@ function UserMenu() {
         <DropdownMenu.Item icon={LockKeyIcon} onClick={() => void navigate(PAGES.accountSecurity.path)}>
           {t("shell.accountSecurity")}
         </DropdownMenu.Item>
-        <DropdownMenu.Item icon={TerminalWindowIcon} onClick={() => void navigate(PAGES.terminal.path)}>
-          {t("shell.terminal")}
-        </DropdownMenu.Item>
         <DropdownMenu.Sub>
           <DropdownMenu.SubTrigger icon={GlobeIcon}>
             {t("shell.languageCurrent", { language: languageLabel })}
@@ -178,12 +163,10 @@ function Brand({ collapsed }: { collapsed: boolean }) {
 }
 
 /**
- * Top bar (DESIGN.md Layout): brand, ⌘K search, observation time, needs-attention bell, terminal,
- * theme, account. Running jobs are counted on the sidebar's 工作中心, not here. Phones keep the bell,
- * theme and account on the first row (terminal moves into the account menu) and put search on row two.
+ * Top bar (DESIGN.md Layout): brand, ⌘K search, running jobs (opens 活動), the needs-attention bell (opens 監控),
+ * theme and the account menu. Phones put search on row two.
  */
 export function TopBar({ collapsed = false }: { collapsed?: boolean }) {
-  const { t } = useTranslation();
   const { signedOut } = useShellStatus();
 
   if (signedOut) {
@@ -203,16 +186,8 @@ export function TopBar({ collapsed = false }: { collapsed?: boolean }) {
       <Brand collapsed={collapsed} />
       <CommandSearch />
       <div className="hx-tright">
-        <Observed />
+        <JobsLink />
         <AttentionLink />
-        <Link
-          className="hx-ib hx-terminal"
-          to={PAGES.terminal.path}
-          aria-label={t("shell.terminal")}
-          title={t("shell.terminal")}
-        >
-          <TerminalWindowIcon size={18} aria-hidden="true" />
-        </Link>
         <ThemeButton />
         <UserMenu />
       </div>
