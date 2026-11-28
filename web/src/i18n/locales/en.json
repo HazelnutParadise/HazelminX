@@ -1391,5 +1391,380 @@
       "overview": "Overview",
       "deploys": "Deployments"
     }
+  },
+  "settings": {
+    "menu": "Settings menu",
+    "section": {
+      "members": "Members",
+      "connections": "Connections",
+      "platform": "Platform",
+      "developer": "Developer",
+      "migrate": "Migrate"
+    },
+    "lead": {
+      "members": "Who can sign in and what each can do.",
+      "connections": "Outside accounts HazelminX connects to.",
+      "platform": "Settings of this HazelminX itself.",
+      "developer": "API tokens and integrations.",
+      "migrate": "Move over from another panel."
+    }
+  },
+  "github": {
+    "kinds": "Connection kinds",
+    "connect": "Connect GitHub",
+    "need": "Needs the {{action}} permission",
+    "noAccess": {
+      "title": "Your role cannot use GitHub connections",
+      "detail": "This needs projects:deploy on any scope, or platform:write globally."
+    },
+    "connections": {
+      "title": "GitHub connections",
+      "none": "No connections yet. Use Connect GitHub to authorize in the browser or paste a PAT."
+    },
+    "col": {
+      "account": "Account",
+      "status": "Status",
+      "access": "Kind and scope",
+      "actions": "Actions"
+    },
+    "accountId": "ID {{id}}",
+    "accountType": {
+      "User": "Personal",
+      "Organization": "Organization",
+      "Bot": "Bot"
+    },
+    "expires": "Expires",
+    "expired": "Expired at",
+    "kind": {
+      "pat": "PAT",
+      "app-user": "App user authorization",
+      "app-installation": "App installation"
+    },
+    "action": {
+      "details": "Details",
+      "rename": "Rename",
+      "check": "Check now",
+      "rotate": "Rotate PAT",
+      "reauthorize": "Reauthorize",
+      "enable": "Enable",
+      "disable": "Disable",
+      "delete": "Delete"
+    },
+    "more": "More actions",
+    "moreFor": "More actions for {{name}}",
+    "access": {
+      "allRepos": "All repositories",
+      "someRepos_one": "{{count}} selected repository",
+      "someRepos_other": "{{count}} selected repositories",
+      "none": "No permissions reported"
+    },
+    "status": {
+      "active": "Usable",
+      "expiring": "Expiring soon",
+      "expired": "Expired",
+      "disabled": "Disabled",
+      "needsReauth": "Needs reauthorization"
+    },
+    "stateReason": {
+      "tokenExpired": "The PAT expired; rotate it.",
+      "authorizationExpired": "The authorization expired; authorize again.",
+      "refreshRefused": "GitHub refused to renew it; authorize again.",
+      "renewNotSaved": "The renewed authorization could not be saved; authorize again.",
+      "installationGone": "The App was removed or suspended on GitHub.",
+      "installationNotFound": "GitHub no longer knows this installation.",
+      "installationMoved": "The installation now belongs to another account.",
+      "installationSuspended": "The App installation is suspended on GitHub.",
+      "credentialRefused": "GitHub no longer accepts this credential.",
+      "otherAccount": "The credential now belongs to another GitHub account."
+    },
+    "detail": {
+      "account": "GitHub account",
+      "kind": "Kind",
+      "installation": "Installation ID",
+      "grants": "Granted scope",
+      "expires": "Expires",
+      "checked": "Last checked",
+      "capabilities": "What it can do"
+    },
+    "capability": {
+      "repoRead": "Read repositories",
+      "webhook": "Receive webhooks",
+      "statusWrite": "Report deployment status",
+      "contentsWrite": "Write contents",
+      "orgAdmin": "Administer the organization",
+      "polling": "Check for new versions periodically"
+    },
+    "answer": {
+      "yes": "Yes",
+      "no": "No",
+      "unknown": "Unknown"
+    },
+    "permission": {
+      "contents": "Read code and Compose files",
+      "metadata": "List repositories and branches",
+      "statuses": "Mark deployment results on commits",
+      "deployments": "Record deployments on GitHub",
+      "pull_requests": "Read pull requests"
+    },
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "done": "Done",
+    "justNow": "just now",
+    "rename": {
+      "title": "Rename",
+      "label": "Name",
+      "hint": "Only the name in HazelminX changes; the GitHub account stays @{{login}}."
+    },
+    "rotate": {
+      "title": "Rotate the PAT of {{name}}",
+      "detail": "The new PAT must belong to @{{login}}. Other connections are not touched, and the token is not shown again once sent.",
+      "submit": "Replace PAT"
+    },
+    "pat": {
+      "token": "Personal access token",
+      "tokenHint": "Cleared from the page once sent; it then lives only in Core's encrypted store.",
+      "needs": "It must at least read repository contents (Contents: Read, Metadata: Read). HazelminX asks GitHub who it belongs to, when it expires and whether it can list repositories.",
+      "submit": "Verify and save",
+      "saved": "Connected @{{login}}",
+      "savedDetail": "The PAT is stored encrypted and is not shown again. Scope reported by GitHub:"
+    },
+    "delete": {
+      "title": "Delete {{name}}?",
+      "detail": "Only the connection and its stored credential are removed from HazelminX. Nothing is revoked on GitHub; revoke it there yourself if needed.",
+      "submit": "Delete"
+    },
+    "add": {
+      "title": "Connect GitHub",
+      "way": "How to connect",
+      "browser": "Authorize on GitHub",
+      "pat": "Paste a PAT",
+      "owner": "This connection belongs to you ({{username}}) only; other accounts can neither see nor use it.",
+      "noApps": "No GitHub App is available yet. Ask an administrator to add one under GitHub App below, or use a PAT.",
+      "app": "App to authorize with",
+      "mode": "Authorization",
+      "mode_authorize": "Authorize my account",
+      "mode_install": "Install on an account or organization",
+      "modeHint_authorize": "Uses the repositories you can see on GitHub.",
+      "modeHint_install": "Install on a personal account or organization and pick the repositories it may reach.",
+      "asks": "GitHub will ask for these permissions:",
+      "name": "Connection name (optional)",
+      "nameHint": "Empty uses the GitHub account name.",
+      "toGitHub": "Continue on GitHub"
+    },
+    "errors": {
+      "rejected": "GitHub refused the request.",
+      "unavailable": "GitHub could not be reached or rate limited the request. Nothing changed.",
+      "reauth": "This connection needs to be authorized again; no other connection is used instead.",
+      "empty": "This repository has no commits yet.",
+      "notAvailable": "This HazelminX has no public address, so browser authorization is unavailable. Paste a PAT instead and rely on periodic checks.",
+      "versionMismatch": "The connection changed after you opened it. Reload and try again.",
+      "validation": "Some fields are not valid.",
+      "referenced": "Connections still use this App; delete them first.",
+      "forbidden": "Your role is not allowed to do this.",
+      "retryAfter": "Try again in about {{seconds}} seconds.",
+      "toConnections": "Open connections"
+    },
+    "apps": {
+      "title": "GitHub App",
+      "add": "Add App",
+      "detail": "Browser authorization goes through this HazelminX's own GitHub App. Its secrets stay here and pass through no other service.",
+      "col": {
+        "app": "App",
+        "permissions": "Permissions",
+        "added": "Added"
+      },
+      "none": "No Apps yet.",
+      "source": {
+        "manifest": "Guided",
+        "manual": "Entered by hand"
+      },
+      "reach": "Reachability",
+      "addTitle": "Add a GitHub App",
+      "way": "How to add",
+      "guided": "Guided",
+      "manual": "By hand",
+      "guidedDetail": "Takes you to GitHub to create the App. By default it asks only to read repository contents.",
+      "name": "App name",
+      "org": "Create under an organization (optional)",
+      "orgHint": "Empty creates it under your own GitHub account.",
+      "extra": "Extra capabilities",
+      "readOnly": "Deploying works with none of these: HazelminX checks for new commits periodically.",
+      "cap": {
+        "webhook": "Receive push notifications (webhook)",
+        "status-write": "Report deployment status"
+      },
+      "capWhy": {
+        "webhook": "Deploy right after a push instead of waiting for the next check. Needs a public address GitHub can reach.",
+        "status-write": "Show deployment success or failure next to commits (statuses: write)."
+      },
+      "webhookUrl": "Webhook URL",
+      "webhookUrlHint": "The public address GitHub sends events to. The panel itself need not be public.",
+      "toGitHub": "Create on GitHub",
+      "manualDetail": "Enter the settings from the GitHub App page. HazelminX checks with GitHub that the private key belongs to this App and refuses a mismatch.",
+      "appId": "App ID",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "privateKey": "Private key (PEM)",
+      "privateKeyHint": "Paste everything from -----BEGIN … KEY----- to the end.",
+      "webhookSecret": "Webhook secret (optional)",
+      "webhookSecretHint": "Leave empty without a webhook.",
+      "check": "Check and add",
+      "removeTitle": "Remove {{name}}?",
+      "removeDetail": "Only the settings and secrets here are removed; the App on GitHub is kept. It cannot be removed while connections use it."
+    },
+    "reach": {
+      "title": "Reachability of {{name}}",
+      "callback": "Browser callback",
+      "cb": {
+        "configured": "Callback address set",
+        "not-configured": "No public address"
+      },
+      "otherHost": "You opened the panel from another address; after authorizing, GitHub sends the browser to the address above.",
+      "noPublic": "Without a public address, use a PAT and periodic checks. HazelminX does not make the panel public for you.",
+      "webhook": "Webhook delivery",
+      "wh": {
+        "not-configured": "No webhook set",
+        "no-deliveries": "No deliveries yet",
+        "delivered": "Last delivery succeeded",
+        "failing": "Last delivery failed",
+        "unknown": "GitHub did not answer"
+      },
+      "last": "{{event}} · HTTP {{status}}",
+      "polling": "Periodic checks work: new versions arrive without the callback or a webhook."
+    },
+    "callback": {
+      "title": "GitHub authorization",
+      "working": "Checking with GitHub…",
+      "connected_one": "Connected {{count}} GitHub connection",
+      "connected_other": "Connected {{count}} GitHub connections",
+      "appCreated": "Created the GitHub App “{{name}}”",
+      "cancelled": "Authorization cancelled on GitHub",
+      "unchanged": "Existing connections are unchanged.",
+      "missing": "The address carries no authorization",
+      "failed": "The authorization did not finish",
+      "back": "Back to connections"
+    },
+    "authReason": {
+      "unknown": "This authorization is unknown, perhaps cancelled. Start again.",
+      "used": "This authorization link was already used.",
+      "session-mismatch": "Finish the authorization in the browser that started it.",
+      "expired": "The authorization is older than 10 minutes and expired.",
+      "cancelled-by-github": "Authorization cancelled on GitHub.",
+      "installation-mismatch": "The installation does not belong to this App, or you cannot see it.",
+      "app-mismatch": "The authorization that came back was not issued by this App.",
+      "wrong-account": "The GitHub account signed in differs from the connection's.",
+      "other": "GitHub's authorization was not accepted. Start again."
+    },
+    "picker": {
+      "title": "Pick a repository",
+      "versionTitle": "Pick a version and Compose file",
+      "noConnections": "No GitHub connection yet. Connect an account first, then come back.",
+      "connection": "Connection",
+      "allConnections": "All connections",
+      "search": "Search repositories",
+      "owner": "Owner",
+      "any": "All",
+      "visibility": "Visibility",
+      "withArchived": "Include archived",
+      "col": {
+        "repo": "Repository",
+        "via": "Through",
+        "flags": "Flags"
+      },
+      "pushed": "updated {{when}}",
+      "neverPushed": "No push recorded",
+      "archived": "Archived",
+      "fork": "Fork",
+      "stale": "Authorization changed",
+      "pick": "Pick",
+      "pickFor": "Pick {{name}} through {{via}}",
+      "fixConnection": "Fix connection",
+      "more": "Load more",
+      "noMatch": "No repository matches",
+      "noRepos": "No repositories loaded yet",
+      "notFoundHelp": "When the repository is missing:",
+      "help": {
+        "sync": "Press Sync again above to read the latest list.",
+        "check_one": "Check that the {{count}} connection's scope includes it.",
+        "check_other": "Check that the {{count}} connections' scopes include it."
+      },
+      "checkAuth": "Check access",
+      "addAuth": "Add access",
+      "manual": "Enter a URL instead",
+      "manualLabel": "Repository URL",
+      "manualHint": "Public repositories work by URL; private ones need a connection that can read them.",
+      "manualInvalid": "Use https://github.com/owner/name",
+      "useManual": "Use this URL",
+      "back": "Pick another repository",
+      "via": "Read through {{name}}",
+      "use": "Use this"
+    },
+    "visibility": {
+      "all": "All",
+      "public": "Public",
+      "private": "Private",
+      "internal": "Internal"
+    },
+    "sync": {
+      "never": "Never synced",
+      "syncing": "Syncing",
+      "complete": "Fully synced",
+      "partial": "Partly done",
+      "rateLimited": "Rate limited by GitHub",
+      "stale": "Authorization changed; showing old results",
+      "loaded_one": "{{count}} loaded so far",
+      "loaded_other": "{{count}} loaded so far",
+      "retryAt": "Retry at",
+      "run": "Sync again",
+      "source": {
+        "user": "Personal repositories",
+        "org": "Organization",
+        "installation": "App installation"
+      },
+      "connection_disabled": "Connection disabled",
+      "connection_needs-reauth": "Connection needs reauthorization"
+    },
+    "version": {
+      "title": "Source version",
+      "kind": "Version kind",
+      "branch": "Branch",
+      "tag": "Tag",
+      "commit": "Specific commit",
+      "noTags": "This repository has no tags.",
+      "pickTag": "Pick a tag",
+      "sha": "Commit SHA",
+      "shaInvalid": "A SHA is 7 to 40 hexadecimal characters",
+      "pinned": "Pinned to",
+      "movesLater": "If the branch or tag moves later, the pinned commit stays."
+    },
+    "compose": {
+      "title": "Compose file",
+      "empty": "This repository has no commits yet. Push code, then come back.",
+      "none": "No Compose file (compose.yaml, docker-compose.yml, …) at this version; it cannot be deployed from here yet.",
+      "several_one": "Found {{count}} directory with Compose files; pick the one to deploy.",
+      "several_other": "Found {{count}} directories with Compose files; pick the one to deploy.",
+      "directory": "Working directory",
+      "directoryIs": "Working directory",
+      "order": "docker compose reads them in this order; later files override earlier ones.",
+      "ignored": "Ignored:",
+      "truncated": "The repository is large; only part of it was scanned."
+    },
+    "browse": {
+      "title": "Browse files"
+    },
+    "import": {
+      "title": "Import from GitHub",
+      "fromGitHub": "Import from GitHub",
+      "source": "Source",
+      "none": "No repository picked yet.",
+      "repo": "Repository",
+      "via": "Connection",
+      "manual": "URL entered by hand",
+      "version": "Version",
+      "pick": "Pick a repository",
+      "change": "Change",
+      "next": "The source is picked. Settings and deployment arrive in a later version; this page keeps your choice."
+    }
   }
 }

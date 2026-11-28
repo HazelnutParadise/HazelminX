@@ -131,6 +131,7 @@ describe("apiFetch", () => {
       retryable: false,
       retryAfterSeconds: 5,
       suggestedActions: ["a"],
+      details: { reason: "used" },
     });
     const fetchImpl = fakeFetch(() => new Response(raw, { status: 403 }));
     const err = await rejectionOf(apiFetch("/management/v1/x", {}, depsWith(fetchImpl, "")));
@@ -144,6 +145,7 @@ describe("apiFetch", () => {
     expect(apiErr.retryable).toBe(false);
     expect(apiErr.retryAfterSeconds).toBe(5);
     expect(apiErr.suggestedActions).toEqual(["a"]);
+    expect(apiErr.details).toEqual({ reason: "used" });
     expect(apiErr.raw).toBe(raw);
   });
 

@@ -40,8 +40,8 @@ test.describe("signed out", () => {
     await expect(h1(page)).toHaveText("登入管理介面");
     await expect(page).toHaveURL(/\/login$/);
     // The old session is gone: opening a page asks to sign in again.
-    await page.goto("/settings");
-    await expect(page).toHaveURL(/\/login\?next=%2Fsettings$/);
+    await page.goto("/backups");
+    await expect(page).toHaveURL(/\/login\?next=%2Fbackups$/);
     expect(errors).toEqual([]);
   });
 
@@ -56,7 +56,7 @@ test.describe("signed out", () => {
 
   test("second step with the authenticator: a wrong code, then the right one", async ({ page }) => {
     const user = await enrollTotp(await createUser("auditor"));
-    await page.goto("/settings");
+    await page.goto("/backups");
     await typePassword(page, user);
     await expect(h1(page)).toHaveText("驗證身分");
     await expect(page.getByText(`${user.username} · 第二步`)).toBeVisible();
@@ -68,7 +68,7 @@ test.describe("signed out", () => {
     await code.fill("000000");
     await expect(page.getByText("碼不對")).toBeVisible();
     await code.fill(await nextTotp(user.totpSecret!));
-    await expect(h1(page)).toHaveText("設定");
+    await expect(h1(page)).toHaveText("備份");
   });
 
   test("second step with a recovery code, which then cannot be used again", async ({ page, browser }) => {
@@ -107,7 +107,7 @@ test.describe("signed out", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
 
     // Other pages stay closed.
-    await page.goto("/settings");
+    await page.goto("/backups");
     await expect(h1(page)).toHaveText("先設定二次驗證");
 
     await page.getByText("無法掃描？顯示金鑰").click();
@@ -116,7 +116,7 @@ test.describe("signed out", () => {
     await expect(h1(page)).toHaveText("存好復原碼");
     await page.getByRole("checkbox", { name: "我已經存在安全的地方" }).click();
     await page.getByRole("button", { name: "繼續" }).click();
-    await expect(h1(page)).toHaveText("設定");
+    await expect(h1(page)).toHaveText("備份");
     expect(errors).toEqual([]);
   });
 
@@ -214,8 +214,8 @@ test.describe("account security", () => {
     const b = await signedInContext(browser, user);
     const pageA = await a.newPage();
     const pageB = await b.newPage();
-    await pageB.goto("/settings");
-    await expect(h1(pageB)).toHaveText("設定");
+    await pageB.goto("/backups");
+    await expect(h1(pageB)).toHaveText("備份");
 
     await pageA.goto("/account/security/devices");
     const devices = pageA.getByRole("region", { name: "登入中的裝置 · 2" });
@@ -240,7 +240,7 @@ test.describe("account security", () => {
     await devices.getByRole("button", { name: /^撤銷 / }).click();
     await expect(pageA.getByRole("region", { name: "登入中的裝置 · 1" })).toBeVisible();
     const pageB = await b.newPage();
-    await pageB.goto("/settings");
+    await pageB.goto("/backups");
     await expect(h1(pageB)).toHaveText("登入管理介面");
     await a.close();
     await b.close();

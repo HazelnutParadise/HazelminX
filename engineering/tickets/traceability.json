@@ -1360,7 +1360,7 @@
     },
     {
       "id": "047.2",
-      "file": "047.2-github-connection-screens.md",
+      "file": "done/047.2-github-connection-screens.md",
       "title": "使用者可以在畫面上連接 GitHub、管理多個連線並檢查回呼與 Webhook 可達性",
       "epic": "github",
       "milestone": "M2",
@@ -1414,7 +1414,7 @@
     },
     {
       "id": "048.2",
-      "file": "048.2-repo-picker-screens.md",
+      "file": "done/048.2-repo-picker-screens.md",
       "title": "使用者可以在共用來源選擇器搜尋 Repo、選授權、分支或 commit 與 Compose 檔案",
       "epic": "github",
       "milestone": "M2",

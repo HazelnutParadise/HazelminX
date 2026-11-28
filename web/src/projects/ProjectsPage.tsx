@@ -1,4 +1,4 @@
-import { Button } from "@cloudflare/kumo/components/button";
+import { Button, LinkButton } from "@cloudflare/kumo/components/button";
 import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { Input } from "@cloudflare/kumo/components/input";
 import { Table } from "@cloudflare/kumo/components/table";
@@ -6,6 +6,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
+import { PICK_REPO_PATH } from "../github/paths";
 import { PageHead } from "../shell/PageShell";
 import { PageSkeleton, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
@@ -25,14 +26,19 @@ export function ProjectsPage() {
   const list = useQuery({ queryKey: projectKeys.list, queryFn: ({ signal }) => projectsApi.list(signal) });
   const items = list.data?.items ?? [];
   const add = (
-    <GuardedButton
-      allowed={canWrite}
-      need={t("projects.needWrite")}
-      variant="primary"
-      onClick={() => setCreating(true)}
-    >
-      {t("projects.add")}
-    </GuardedButton>
+    <>
+      <LinkButton variant="secondary" href={PICK_REPO_PATH}>
+        {t("github.import.fromGitHub")}
+      </LinkButton>
+      <GuardedButton
+        allowed={canWrite}
+        need={t("projects.needWrite")}
+        variant="primary"
+        onClick={() => setCreating(true)}
+      >
+        {t("projects.add")}
+      </GuardedButton>
+    </>
   );
   return (
     <>
