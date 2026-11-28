@@ -9,6 +9,7 @@ package composedeploy
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -95,7 +96,7 @@ func TestInteropAFailedDeploymentRollsBackToTheLastHealthyRevision(t *testing.T)
 		if err != nil {
 			t.Fatal(err)
 		}
-		req.Requester = "usr_interop"
+		req.Requester, req.RequestID = "usr_interop", fmt.Sprintf("req_rb_%d", u.Version)
 		j, _, err := eng.Submit(ctx, req)
 		if err != nil {
 			t.Fatal(err)
@@ -179,7 +180,6 @@ func TestInteropAFailedDeploymentRollsBackToTheLastHealthyRevision(t *testing.T)
 
 	// 4. A restore grant is bound to one saved manifest: another digest is
 	// refused before anything runs.
-	u, _ = units.GetUnit(ctx, p.ID, env.ID, false)
 	fake := *dep1
 	fake.ManifestDigest = strings.Repeat("0", 64)
 	g, _ := d.Grants.IssueBound("usr_interop", []string{PermDeploy}, GrantLifetime, RestoreBinding(fake.ManifestDigest))
@@ -188,5 +188,4 @@ func TestInteropAFailedDeploymentRollsBackToTheLastHealthyRevision(t *testing.T)
 	if err == nil || !strings.Contains(err.Error(), "not the one this restore was granted for") {
 		t.Fatalf("a restore with another digest: %v", err)
 	}
-	_ = u
 }
