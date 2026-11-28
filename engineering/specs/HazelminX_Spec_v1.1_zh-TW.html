@@ -725,7 +725,7 @@ main{margin-left:var(--sidebar);min-width:0}.topbar{position:sticky;top:0;z-inde
 <a class="back-top" href="#top">回到開頭 ↑</a></section><section class="chapter" id="chapter-07" data-number="07"><div class="chapter-kicker">CHAPTER 07</div><h2>07｜介面與操作體驗</h2>
 <p>畫面必須先回答四件事：這是什麼、在哪裡、現在怎麼了、我接下來能做什麼。專業感來自一致、準確、易讀，而不是堆滿圖表或動畫。</p>
 <h3>7.1 主導覽</h3>
-<p>總覽；主機與節點；專案與服務；Docker／Podman；Kubernetes；應用商店；網站與入口；API 代理；資料庫；AI；檔案；儲存；備份與還原；計畫任務；安全防護；流量分析；事件與告警；身分與存取；平台設定。程式碼來源／GitHub 連線集中提供帳號與授權管理，專案與 Compose 頁共用同一 Repo 選擇器；它可作為專案導覽或設定的子頁，不重複保存憑證。</p>
+<p>側欄有九個入口：首頁；專案；網站；資料庫；主機（底下有容器、排程、更新三個子項）；備份；監控；安全；活動。側欄底部是擴充功能、設定、說明。Kubernetes、AI 模型、API 代理、物件儲存、主機服務是擴充功能，管理員開啟後才出現在側欄；沒開啟時仍可從擴充功能頁與搜尋找到。應用商店的範本是「新增專案」的來源之一，不另設入口。檔案、磁碟、系統、網路、終端機在主機詳細頁的分頁；流量分析在網站；告警在監控；工作進度、操作紀錄與待批准的變更在活動；身分與存取、平台設定、程式碼來源／GitHub 連線在設定。GitHub 連線集中提供帳號與授權管理，新增專案與專案設定共用同一 Repo 選擇器，不重複保存憑證。每一頁的內容與頁面之間的走法見 <code>design/redesign/ia.md</code>（決策 0037）。</p>
 <p>同一個資源使用同一個永久識別碼。應用頁、容器頁、磁碟頁和備份頁是同一資料的不同視角，不得各存一份會互相矛盾的狀態。</p>
 <div aria-label="可橫向捲動的資料表" class="table-wrap" role="region" tabindex="0"><table>
 <thead>

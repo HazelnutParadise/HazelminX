@@ -1,0 +1,708 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>HazelminX 新介面頁面清單</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&display=swap">
+<style>
+/* 版面：左側固定目錄（寬螢幕），右側一欄長文；頁面清單用「一頁一列」的卡片列 */
+:root{
+  --bg:#f7f8f6; --panel:#ffffff; --ink:#1b1f1c; --mute:#5c655f; --line:#dfe4df;
+  --accent:#1f6f54; --accent-soft:#e3f0ea; --warn:#9a5a12; --warn-soft:#f6ead8;
+  --font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141715; --panel:#1c201d; --ink:#e9ede9; --mute:#9ba59e; --line:#2f3631;
+  --accent:#6fcaa6; --accent-soft:#1d3229; --warn:#e6b672; --warn-soft:#3a2d18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141715; --panel:#1c201d; --ink:#e9ede9; --mute:#9ba59e; --line:#2f3631;
+  --accent:#6fcaa6; --accent-soft:#1d3229; --warn:#e6b672; --warn-soft:#3a2d18; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 80px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr);gap:40px}
+.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+.toc a{color:var(--mute);text-decoration:none;padding:4px 10px;border-radius:6px}
+.toc a:hover,.toc a:focus-visible{color:var(--ink);background:var(--accent-soft);outline:none}
+.toc b{font-size:12px;color:var(--mute);letter-spacing:.08em;padding:12px 10px 4px;font-weight:600}
+main{min-width:0;display:flex;flex-direction:column;gap:44px}
+h1{font-size:30px;line-height:1.3;margin:0;text-wrap:balance}
+h2{font-size:21px;margin:0 0 4px;line-height:1.4}
+h3{font-size:16px;margin:0}
+p{margin:0;max-width:68ch}
+.lead{color:var(--mute);font-size:16px}
+section{display:flex;flex-direction:column;gap:14px;scroll-margin-top:20px}
+.stats{display:flex;flex-wrap:wrap;gap:28px}
+.stats div{display:flex;flex-direction:column}
+.stats strong{font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stats span{color:var(--mute);font-size:13px}
+.decide{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.decide article{background:var(--warn-soft);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.decide h3{color:var(--warn)}
+.decide p{font-size:14px}
+ul.rules{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px;max-width:68ch}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 14px;border-bottom:1px solid var(--line)}
+th{font-size:12.5px;color:var(--mute);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td:first-child{white-space:nowrap;font-weight:600}
+/* 側欄示意 */
+.navmap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;align-items:start}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.side .it{padding:6px 10px;border-radius:7px;font-weight:600}
+.side .it.on{background:var(--accent-soft);color:var(--accent)}
+.side .sub{padding:4px 10px 4px 28px;color:var(--mute)}
+.side .sep{height:1px;background:var(--line);margin:8px 0}
+.side .cap{font-size:12px;color:var(--mute);padding:4px 10px}
+.side .ext{padding:4px 10px;color:var(--mute);border:1px dashed var(--line);border-radius:7px;margin-top:2px}
+.tree{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.tree article{display:flex;flex-direction:column;gap:4px}
+.tree h3{font-size:14px;color:var(--accent)}
+.tree ul{margin:0;padding:0;list-style:none;font-size:13.5px;color:var(--mute);display:flex;flex-direction:column;gap:1px}
+/* 流程 */
+.flow{display:flex;flex-direction:column;gap:8px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;counter-reset:s;list-style:none;margin:0;padding:0}
+.steps li{counter-increment:s;flex:1 1 170px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+.steps li::before{content:counter(s);font-size:12px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.steps b{font-size:13px}
+.steps span{color:var(--mute)}
+/* 頁面清單 */
+.area-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px}
+.chip{font-size:12.5px;background:var(--accent-soft);color:var(--accent);padding:2px 10px;border-radius:999px;white-space:nowrap}
+.pages{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.pg{display:grid;grid-template-columns:210px minmax(0,1.1fr) minmax(0,1fr);gap:8px 22px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.pg:last-child{border-bottom:0}
+.pg h3{font-size:15.5px}
+.pg .why{color:var(--mute);font-size:13.5px;margin-top:2px}
+.pg .lbl{font-size:12px;color:var(--mute);font-weight:600;margin-bottom:3px}
+.pg ul{margin:0;padding-left:1.1em;font-size:14px;display:flex;flex-direction:column;gap:1px}
+.pg .tk ul{color:var(--mute)}
+.pg .route{grid-column:2 / -1;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 18px}
+.pg .route b{color:var(--ink);font-weight:600}
+@media (max-width:900px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  .toc{position:static;flex-direction:row;flex-wrap:wrap}
+  .toc b{display:none}
+  .navmap{grid-template-columns:minmax(0,1fr)}
+  .pg{grid-template-columns:minmax(0,1fr)}
+  .pg .route{grid-column:1}
+}
+</style>
+<div class="wrap">
+<nav class="toc" aria-label="目錄">
+<b>先看這些</b>
+<a href="#decide">已確認的改變</a>
+<a href="#rules">設計規則</a>
+<a href="#map">站點地圖</a>
+<a href="#flows">主要流程</a>
+<b>每一頁</b>
+<a href="#a-shell">全站共用</a>
+<a href="#a-home">首頁</a>
+<a href="#a-projects">專案</a>
+<a href="#a-sites">網站</a>
+<a href="#a-db">資料庫</a>
+<a href="#a-hosts">主機</a>
+<a href="#a-backup">備份</a>
+<a href="#a-monitor">監控</a>
+<a href="#a-security">安全</a>
+<a href="#a-activity">活動</a>
+<a href="#a-ext">擴充功能</a>
+<a href="#a-settings">設定</a>
+<b>依據</b>
+<a href="#who">誰在用</a>
+<a href="#sort">功能分組</a>
+<a href="#ref">參考 ServerOS</a>
+<a href="#cover">規格對照</a>
+</nav>
+<main>
+<section>
+<h1>HazelminX 新介面：每一頁放什麼</h1>
+<p class="lead">這份清單先決定有哪些頁、每頁第一眼放什麼、哪些東西收起來、頁面之間怎麼走。已確認採用，畫面照它畫完了。</p>
+<div class="stats"><div><strong>9</strong><span>側欄入口（原本 19）</span></div><div><strong>69</strong><span>頁</span></div><div><strong>3～5</strong><span>每頁第一層放幾件事</span></div><div><strong>1</strong><span>每頁主按鈕數</span></div></div>
+</section>
+<section id="decide"><h2>已確認的改變</h2><p>這四件事和方向 B 的設計不一樣，已在 2026-11-28 確認採用。</p><div class="decide">
+<article><h3>側欄從 19 項縮成 9 項</h3><p>規格第 7.1 節原本列了 19 個導覽項目。新架構把它們收成 9 個入口加擴充功能，功能都還在。規格 7.1 和 DESIGN.md 的資訊架構已經同步修改。</p></article>
+<article><h3>應用商店併進「新增專案」</h3><p>不再有獨立的應用商店頁。裝範本和從 GitHub 部署走同一條路，裝好之後都是專案。</p></article>
+<article><h3>少用的功能先收進「擴充功能」</h3><p>Kubernetes、AI 模型、API 代理、物件儲存、主機服務預設不在側欄，開啟後才出現。</p></article>
+<article><h3>事件與工作中心重新分配</h3><p>告警放進「監控」，工作進度和操作紀錄放進「活動」。</p></article>
+</div></section>
+<section id="rules"><h2>設計規則</h2><ul class="rules">
+<li>每一頁只做一件事，頁面標題就是那件事。</li>
+<li>每一頁只有一個主按鈕，其他動作放進列尾的「⋯」。</li>
+<li>清單一律是表格，最多 6 欄，欄位文字不超過 8 個字。</li>
+<li>按鈕只寫 2～4 個字的動作，說明放在滑鼠移上去的提示。</li>
+<li>新增流程最多 4 步，每步最多 5 個欄位，其他放「進階」。</li>
+<li>還沒開啟的功能不出現在側欄。</li>
+<li>會影響服務或刪資料的動作，先顯示會改什麼、影響誰、能不能回復，再讓使用者確認。</li>
+<li>要等的操作一律變成工作，畫面右下角顯示進度，離開頁面也不會中斷。</li>
+</ul>
+<h3>東西放在第幾層</h3>
+<div class="tablebox"><table><thead><tr><th>層</th><th>位置</th><th>放什麼</th></tr></thead><tbody><tr><td>第一層</td><td>打開頁面就看到</td><td>現在的狀態、一張清單、一個主按鈕。最多 3～5 件事。</td></tr><tr><td>第二層</td><td>分頁</td><td>同一個東西的其他面向，例如專案的部署、變數、日誌。一頁最多 8 個分頁。</td></tr><tr><td>第三層</td><td>列尾的「⋯」和對話框</td><td>不常用的動作，例如改名、複製、移除。</td></tr><tr><td>第四層</td><td>「進階」收合區和原始檔編輯</td><td>給熟手用的細部設定。預設收著，值由系統先填好。</td></tr></tbody></table></div>
+</section>
+<section id="map"><h2>站點地圖</h2><p>左邊是新的側欄。虛線框的項目要先在「擴充功能」開啟才會出現。右邊是每個入口底下有哪些頁。</p>
+<div class="navmap"><div class="side" aria-label="側欄示意">
+<div class="it on">首頁</div>
+<div class="it">專案</div>
+<div class="it">網站</div>
+<div class="it">資料庫</div>
+<div class="it">主機</div>
+<div class="sub">容器</div>
+<div class="sub">排程</div>
+<div class="sub">更新</div>
+<div class="it">備份</div>
+<div class="it">監控</div>
+<div class="it">安全</div>
+<div class="it">活動</div>
+<div class="sep"></div><div class="cap">開啟後才出現</div>
+<div class="ext">Kubernetes</div>
+<div class="ext">AI 模型</div>
+<div class="ext">API 代理</div>
+<div class="ext">物件儲存</div>
+<div class="ext">主機服務</div>
+<div class="sep"></div>
+<div class="it">擴充功能</div>
+<div class="it">設定</div>
+<div class="it">說明</div>
+</div>
+<div class="tree">
+<article><h3>全站共用</h3><ul><li>登入</li><li>首次設定</li><li>頂列</li><li>搜尋</li><li>工作面板</li><li>變更確認</li><li>狀態畫面</li></ul></article>
+<article><h3>首頁</h3><ul><li>首頁</li></ul></article>
+<article><h3>專案</h3><ul><li>專案清單</li><li>新增專案</li><li>挑選 GitHub 倉庫</li><li>範本目錄</li><li>專案詳細 › 概況</li><li>專案詳細 › 部署</li><li>專案詳細 › 變數</li><li>專案詳細 › 日誌</li><li>專案詳細 › 設定</li><li>服務詳細</li></ul></article>
+<article><h3>網站</h3><ul><li>網站清單</li><li>新增網站</li><li>網站詳細</li><li>憑證（分頁）</li><li>執行環境（分頁）</li><li>流量（分頁）</li></ul></article>
+<article><h3>資料庫</h3><ul><li>資料庫清單</li><li>資料庫詳細</li><li>資料瀏覽</li><li>查詢</li></ul></article>
+<article><h3>主機</h3><ul><li>主機清單</li><li>新增主機</li><li>主機詳細 › 概況</li><li>主機詳細 › 容器</li><li>主機詳細 › 檔案</li><li>主機詳細 › 終端機</li><li>主機詳細 › 系統</li><li>主機詳細 › 磁碟</li><li>主機詳細 › 網路</li><li>主機詳細 › 設定</li><li>容器</li><li>容器詳細</li><li>排程</li><li>更新</li></ul></article>
+<article><h3>備份</h3><ul><li>備份 › 項目</li><li>備份 › 目的地</li><li>備份 › 紀錄</li><li>還原</li></ul></article>
+<article><h3>監控</h3><ul><li>監控 › 問題</li><li>監控 › 日誌</li><li>監控 › 規則</li><li>監控 › 通知</li></ul></article>
+<article><h3>安全</h3><ul><li>安全 › 對外開放</li><li>安全 › 網站防護</li><li>安全 › 登入防護</li><li>安全 › SSH 金鑰</li></ul></article>
+<article><h3>活動</h3><ul><li>活動 › 工作</li><li>活動 › 紀錄</li><li>活動 › 待批准</li></ul></article>
+<article><h3>擴充功能</h3><ul><li>擴充功能</li><li>Kubernetes</li><li>AI 模型</li><li>API 代理</li><li>物件儲存</li><li>主機服務</li></ul></article>
+<article><h3>設定</h3><ul><li>成員</li><li>連線</li><li>平台</li><li>開發者</li><li>搬家</li><li>我的帳號</li></ul></article>
+</div></div></section>
+<section id="flows"><h2>主要流程</h2><p>六件常做的事，各自要經過哪幾頁。粗體是所在的頁面，下面是在那頁做的事。</p>
+<div class="flow"><h3>加一台主機</h3><ol class="steps">
+<li><b>主機清單</b><span>按「新增主機」</span></li>
+<li><b>新增主機</b><span>複製安裝指令，貼到那台主機執行</span></li>
+<li><b>新增主機</b><span>畫面自動顯示「已連上」，取名字</span></li>
+<li><b>主機詳細 › 概況</b><span>看到這台的狀態，流程結束</span></li>
+</ol></div>
+<div class="flow"><h3>從 GitHub 部署專案</h3><ol class="steps">
+<li><b>專案清單</b><span>按「新增專案」</span></li>
+<li><b>新增專案</b><span>選 GitHub，挑倉庫和分支</span></li>
+<li><b>新增專案</b><span>選主機，貼上 .env</span></li>
+<li><b>新增專案</b><span>看檢查結果，按「部署」</span></li>
+<li><b>專案詳細 › 概況</b><span>右下角顯示進度，完成後出現網址</span></li>
+</ol></div>
+<div class="flow"><h3>處理告警</h3><ol class="steps">
+<li><b>頂列鈴鐺或首頁</b><span>點那一件事</span></li>
+<li><b>監控 › 問題詳細</b><span>看發生什麼、影響什麼、建議的下一步</span></li>
+<li><b>主機或專案詳細</b><span>照建議處理，例如重啟服務</span></li>
+<li><b>監控 › 問題</b><span>問題自動消失，或手動標成已知道</span></li>
+</ol></div>
+<div class="flow"><h3>還原備份</h3><ol class="steps">
+<li><b>備份 › 紀錄</b><span>找到要的那一份，按「還原」</span></li>
+<li><b>還原</b><span>選還原到原處或別台</span></li>
+<li><b>還原</b><span>看會被蓋掉的內容</span></li>
+<li><b>變更確認</b><span>輸入名稱確認</span></li>
+<li><b>工作面板</b><span>看進度，完成後連到還原好的專案</span></li>
+</ol></div>
+<div class="flow"><h3>關掉不該對外的 Port</h3><ol class="steps">
+<li><b>首頁或安全 › 對外開放</b><span>看到資料庫的 Port 對外開著</span></li>
+<li><b>安全 › 對外開放</b><span>按那一列的「封鎖」</span></li>
+<li><b>變更確認</b><span>看會影響哪些連線，確認</span></li>
+<li><b>安全 › 對外開放</b><span>那一列從清單消失</span></li>
+</ol></div>
+<div class="flow"><h3>套用安全更新</h3><ol class="steps">
+<li><b>首頁</b><span>點「更新」的數字</span></li>
+<li><b>主機 › 更新</b><span>按「套用安全更新」</span></li>
+<li><b>變更確認</b><span>看哪幾台要重開機，選現在或維護時段</span></li>
+<li><b>工作面板</b><span>逐台顯示結果</span></li>
+</ol></div>
+</section>
+<section id="a-shell">
+<div class="area-head"><h2>全站共用</h2><span class="chip">每一頁都有</span></div>
+<p>這些不是側欄項目，任何頁面都用得到。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>登入</h3><div class="why">進入 HazelminX。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>帳號密碼</li><li>用公司帳號登入</li><li>二次驗證</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>復原碼登入（連結）</li><li>忘記密碼的救援說明（連結）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　打開網址</span><span><b>會連到</b>　首頁、首次設定</span></div>
+</article>
+<article class="pg">
+<div><h3>首次設定</h3><div class="why">剛裝好時建立第一個管理員。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>建立管理員</li><li>開啟二次驗證</li><li>加第一台主機</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>外部位址與 HTTPS（進階）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　安裝後第一次打開</span><span><b>會連到</b>　首頁</span></div>
+</article>
+<article class="pg">
+<div><h3>頂列</h3><div class="why">每頁上方固定的一排。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>搜尋（⌘K）</li><li>進行中的工作數</li><li>告警鈴鐺</li><li>帳號選單</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>語言、深淺色（帳號選單內）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　每一頁</span><span><b>會連到</b>　搜尋、工作面板、監控 › 問題、我的帳號</span></div>
+</article>
+<article class="pg">
+<div><h3>搜尋</h3><div class="why">用名字找到任何主機、專案、網站、容器或設定頁。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>輸入框</li><li>結果清單</li><li>最近開過的</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>常用動作（輸入「部署」「重啟」）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　頂列、⌘K</span><span><b>會連到</b>　任何一頁</span></div>
+</article>
+<article class="pg">
+<div><h3>工作面板</h3><div class="why">看剛才按下去的操作做到哪。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>步驟與進度</li><li>輸出</li><li>取消</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>完整輸出（開新頁）</li><li>重試</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　頂列的工作數、操作後右下角的提示</span><span><b>會連到</b>　活動 › 工作</span></div>
+</article>
+<article class="pg">
+<div><h3>變更確認</h3><div class="why">動手前看清楚會改什麼。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>會改什麼</li><li>影響哪些服務</li><li>能不能回復</li><li>確認按鈕</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>前後差異（展開）</li><li>需要別人批准時改成「送出審核」</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　任何會影響服務或刪資料的按鈕</span><span><b>會連到</b>　工作面板、活動 › 待批准</span></div>
+</article>
+<article class="pg">
+<div><h3>狀態畫面</h3><div class="why">空的、載入中、出錯、主機離線、元件停止時要顯示什麼。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>發生什麼事</li><li>影響什麼</li><li>下一步按鈕</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>原始錯誤訊息（展開）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　各頁自動出現</span><span><b>會連到</b>　相關的修復頁</span></div>
+</article>
+</div></section>
+<section id="a-home">
+<div class="area-head"><h2>首頁</h2><span class="chip">側欄</span></div>
+<p>回答一個問題：現在有沒有事要我處理。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>首頁</h3><div class="why">一眼看出有沒有事要處理。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>一句話總結（幾件事要看）</li><li>要處理的事（最多 5 件）</li><li>四個數字：主機、專案、備份、更新</li><li>最忙的主機</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>最近的活動（頁尾 5 筆）</li><li>還沒有主機時改成三步開始：加主機、部署專案、設定備份</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　登入後、側欄</span><span><b>會連到</b>　監控 › 問題、主機詳細、專案詳細、備份、主機 › 更新</span></div>
+</article>
+</div></section>
+<section id="a-projects">
+<div class="area-head"><h2>專案</h2><span class="chip">側欄</span></div>
+<p>用 GitHub、Compose 檔、範本或映像部署的應用都叫專案。應用商店併進「新增專案」的範本來源。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>專案清單</h3><div class="why">看全部專案的狀態，挑一個進去。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>專案表格（名稱、狀態、主機、網址、上次部署）</li><li>篩選：全部、有問題、已停止</li><li>「新增專案」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>依主機或環境分組</li><li>批次重啟、停止（勾選後出現）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄「專案」</span><span><b>會連到</b>　專案詳細、新增專案</span></div>
+</article>
+<article class="pg">
+<div><h3>新增專案</h3><div class="why">把一個應用放到主機上。三步：來源、設定、檢查並部署。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>選來源：GitHub、範本、Compose 檔、映像</li><li>名稱、主機、環境</li><li>變數（上傳或貼上 .env）</li><li>「部署」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>網址與 HTTPS（可之後再設）</li><li>Port、資料位置、資源上限、網路（進階）</li><li>相容性檢查結果（有問題才展開）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　專案清單、首頁的開始步驟、搜尋</span><span><b>會連到</b>　挑選 GitHub 倉庫、範本目錄、專案詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>挑選 GitHub 倉庫</h3><div class="why">從已連結的帳號挑倉庫、分支和 Compose 檔。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>帳號切換</li><li>倉庫搜尋</li><li>分支</li><li>Compose 檔位置</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>手動貼網址（連結）</li><li>指定 tag 或 commit（進階）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　新增專案 › GitHub、專案 › 設定 › 來源</span><span><b>會連到</b>　設定 › GitHub（還沒連結時）</span></div>
+</article>
+<article class="pg">
+<div><h3>範本目錄</h3><div class="why">從現成的應用範本挑一個來裝。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>搜尋</li><li>分類</li><li>範本卡片</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>範本詳細：版本、需要的資源、支援的主機類型</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　新增專案 › 範本</span><span><b>會連到</b>　新增專案的設定步驟</span></div>
+</article>
+<article class="pg">
+<div><h3>專案詳細 › 概況</h3><div class="why">這個專案現在好不好。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>狀態與網址</li><li>服務清單（狀態、CPU、記憶體）</li><li>最近一次部署</li><li>「部署」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>環境切換（標題旁）</li><li>重啟、停止、複製到新環境（⋯）</li><li>服務關係圖（切換檢視）</li><li>有新版範本時的更新提示</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　專案清單、首頁、搜尋</span><span><b>會連到</b>　服務詳細、部署詳細、網站詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>專案詳細 › 部署</h3><div class="why">看每一次部署，壞了就回到上一版。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>部署紀錄（版本、誰、結果、花多久）</li><li>「回到這版」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>部署詳細頁：步驟、輸出、和上一版的差異</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　專案詳細分頁</span><span><b>會連到</b>　部署詳細、工作面板</span></div>
+</article>
+<article class="pg">
+<div><h3>專案詳細 › 變數</h3><div class="why">管理這個專案用的環境變數和 .env 檔。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>變數表格（名稱、值遮住、用在哪個服務）</li><li>「新增變數」</li><li>上傳 .env</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>共用變數與只給這個環境的變數（篩選）</li><li>套用前預覽會改到哪些服務</li><li>機密輪替（⋯）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　專案詳細分頁</span><span><b>會連到</b>　變更確認</span></div>
+</article>
+<article class="pg">
+<div><h3>專案詳細 › 日誌</h3><div class="why">看這個專案各服務印出的訊息。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>服務切換</li><li>即時日誌</li><li>搜尋</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>時間範圍</li><li>下載</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　專案詳細分頁</span><span><b>會連到</b>　服務詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>專案詳細 › 設定</h3><div class="why">改專案本身的設定。左側小選單一次看一類。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>一般（名稱、主機）</li><li>來源（倉庫、分支）</li><li>自動部署</li><li>部署方式</li><li>移除專案</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>Compose 檔編輯（圖形或原始檔）</li><li>不中斷部署的健康檢查與等待時間（進階）</li><li>正式環境要先批准才部署</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　專案詳細分頁</span><span><b>會連到</b>　挑選 GitHub 倉庫、變更確認</span></div>
+</article>
+<article class="pg">
+<div><h3>服務詳細</h3><div class="why">專案裡的一個服務（一個容器或一組）。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>狀態與用量</li><li>Port 與資料位置</li><li>分頁：概況、日誌、終端機、檔案、設定</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>完整設定內容（唯讀，展開）</li><li>資源上限、健康檢查（設定內）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　專案概況的服務列、容器清單</span><span><b>會連到</b>　主機詳細、網站詳細</span></div>
+</article>
+</div></section>
+<section id="a-sites">
+<div class="area-head"><h2>網站</h2><span class="chip">側欄</span></div>
+<p>網址、HTTPS 和流量轉送。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>網站清單</h3><div class="why">看全部網址指到哪、HTTPS 有沒有效。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>網站表格（網址、指到哪、HTTPS、防護）</li><li>「新增網站」</li><li>分頁：網站、憑證、執行環境、流量</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>依主機篩選</li><li>還沒安裝網站入口時，改顯示「安裝入口」</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄「網站」</span><span><b>會連到</b>　網站詳細、新增網站</span></div>
+</article>
+<article class="pg">
+<div><h3>新增網站</h3><div class="why">讓一個網址連到服務。三步：類型、網址、檢查。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>類型：轉到專案的服務、靜態檔案、語言環境、TCP／UDP 轉送</li><li>網址</li><li>HTTPS（預設自動申請）</li><li>DNS 檢查結果</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>自己上傳憑證</li><li>只給內網用</li><li>DNS 驗證（進階）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　網站清單、專案概況的「綁網址」</span><span><b>會連到</b>　網站詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>網站詳細</h3><div class="why">一個網站的全部設定，分頁各管一件事。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>狀態與指到哪</li><li>HTTPS 到期日</li><li>最近的流量與錯誤</li><li>分頁：概況、轉送規則、HTTPS、防護、流量、日誌、設定</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>多個後端與健康檢查（轉送規則內）</li><li>標頭、快取、壓縮、上傳上限、重新導向（設定內）</li><li>訪客 IP 來源：直接、Cloudflare、Tunnel（設定內）</li><li>回到上一版設定（設定內）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　網站清單、專案概況的網址</span><span><b>會連到</b>　專案詳細、安全 › 網站防護</span></div>
+</article>
+<article class="pg">
+<div><h3>憑證（分頁）</h3><div class="why">看哪些憑證快到期。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>憑證表格（網址、到期日、來源）</li><li>「新增憑證」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>憑證服務帳號與 DNS 供應商（移到設定 › 連線）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　網站清單分頁</span><span><b>會連到</b>　網站詳細 › HTTPS</span></div>
+</article>
+<article class="pg">
+<div><h3>執行環境（分頁）</h3><div class="why">PHP、Node 這類語言環境的版本與狀態。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>環境表格（語言、版本、用在哪些網站）</li><li>「新增環境」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>擴充套件、依賴、重新建置（環境詳細頁）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　網站清單分頁</span><span><b>會連到</b>　網站詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>流量（分頁）</h3><div class="why">全部網站的流量概況。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>時間範圍</li><li>請求量趨勢</li><li>各網站排行</li><li>錯誤比例</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>來源國家、熱門路徑、裝置（往下捲）</li><li>連結 Cloudflare 數據</li><li>資料不完整時的提示</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　網站清單分頁</span><span><b>會連到</b>　網站詳細 › 流量</span></div>
+</article>
+</div></section>
+<section id="a-db">
+<div class="area-head"><h2>資料庫</h2><span class="chip">側欄</span></div>
+<p>安裝、連線和看資料。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>資料庫清單</h3><div class="why">看全部資料庫在哪台、好不好。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>資料庫表格（名稱、種類、主機、大小、連線數）</li><li>「新增資料庫」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>新增時三選一：裝新的、連接已在跑的、連遠端的</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄「資料庫」</span><span><b>會連到</b>　資料庫詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>資料庫詳細</h3><div class="why">管理一個資料庫。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>狀態與容量</li><li>連線資訊（可複製）</li><li>上次備份</li><li>分頁：概況、資料、查詢、帳號、備份、設定</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>要不要對外開放（設定內，預設關）</li><li>版本升級（設定內）</li><li>慢查詢與連線清單（概況往下）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　資料庫清單、專案概況</span><span><b>會連到</b>　資料瀏覽、備份、安全 › 對外開放</span></div>
+</article>
+<article class="pg">
+<div><h3>資料瀏覽</h3><div class="why">看和改裡面的資料。整頁工具：左邊是樹，右邊是表格。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>資料表或鍵的清單</li><li>資料列表格</li><li>篩選</li><li>「新增一列」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>改結構、索引（⋯）</li><li>匯入、匯出（⋯）</li><li>別人同時改到時的提示</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　資料庫詳細 › 資料</span><span><b>會連到</b>　查詢</span></div>
+</article>
+<article class="pg">
+<div><h3>查詢</h3><div class="why">直接下 SQL 或指令。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>輸入區</li><li>「執行」</li><li>結果表格</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>歷史查詢</li><li>匯出結果</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　資料庫詳細 › 查詢</span><span><b>會連到</b>　資料瀏覽</span></div>
+</article>
+</div></section>
+<section id="a-hosts">
+<div class="area-head"><h2>主機</h2><span class="chip">側欄（子項：容器、排程、更新）</span></div>
+<p>先選一台，再做那台的事。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>主機清單</h3><div class="why">看全部主機的狀態。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>主機表格（名稱、狀態、CPU、記憶體、磁碟、專案數）</li><li>篩選與群組</li><li>「新增主機」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>批次加標籤、進維護（勾選後出現）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄「主機」</span><span><b>會連到</b>　主機詳細、新增主機</span></div>
+</article>
+<article class="pg">
+<div><h3>新增主機</h3><div class="why">把一台主機接進來。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>一行安裝指令</li><li>「複製」</li><li>等待連上的進度</li><li>幫它取名</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>離線安裝包</li><li>出站代理與自訂憑證（進階）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　主機清單、首頁的開始步驟</span><span><b>會連到</b>　主機詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>主機詳細 › 概況</h3><div class="why">這台主機現在好不好。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>狀態與基本資料</li><li>CPU、記憶體、磁碟、網路四個量表</li><li>要處理的事</li><li>這台上的專案</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>歷史圖表（1 小時到 30 天）</li><li>GPU（有才出現）</li><li>最吃資源的程序（往下捲）</li><li>重新開機、關機（⋯）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　主機清單、首頁、告警</span><span><b>會連到</b>　專案詳細、監控 › 問題</span></div>
+</article>
+<article class="pg">
+<div><h3>主機詳細 › 容器</h3><div class="why">這台上的容器。內容同「容器」頁，只是先篩好這台。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>容器表格</li><li>啟動、停止、重啟</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>映像、網路、儲存卷（分頁切換）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　主機詳細分頁</span><span><b>會連到</b>　容器詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>主機詳細 › 檔案</h3><div class="why">瀏覽和編輯這台上的檔案。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>路徑列</li><li>檔案表格</li><li>上傳</li><li>「新增」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>編輯器（開新頁）</li><li>權限與擁有者（⋯）</li><li>壓縮、解壓縮（⋯）</li><li>分享連結、回收桶、歷史版本（⋯）</li><li>複製到另一台主機（⋯）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　主機詳細分頁、容器的資料位置連結</span><span><b>會連到</b>　檔案編輯器</span></div>
+</article>
+<article class="pg">
+<div><h3>主機詳細 › 終端機</h3><div class="why">在網頁上開這台的命令列。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>終端機</li><li>目前登入的身分</li><li>新分頁</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>常用指令（側邊收合）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　主機詳細分頁、搜尋</span><span><b>會連到</b>　無</span></div>
+</article>
+<article class="pg">
+<div><h3>主機詳細 › 系統</h3><div class="why">作業系統層的管理。左側小選單一次看一類。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>左側小選單：套件、系統服務、程序、使用者、SSH、時間與名稱、日誌</li><li>選到的那一類的表格</li><li>那一類的主按鈕</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>改設定檔（⋯）</li><li>套件來源與簽章（套件內的第二個小分頁）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　主機詳細分頁</span><span><b>會連到</b>　主機 › 更新、安全 › SSH 金鑰</span></div>
+</article>
+<article class="pg">
+<div><h3>主機詳細 › 磁碟</h3><div class="why">看空間夠不夠、磁碟健不健康。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>磁碟與分割區表格（容量、已用、健康）</li><li>誰佔了空間</li><li>「新增掛載」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>格式化、建立 RAID／LVM／加密（精靈，另開頁）</li><li>網路磁碟 SMB／NFS</li><li>搬移應用資料（精靈）</li><li>快照</li><li>應用資料預設位置</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　主機詳細分頁、磁碟告警</span><span><b>會連到</b>　磁碟操作精靈、備份</span></div>
+</article>
+<article class="pg">
+<div><h3>主機詳細 › 網路</h3><div class="why">防火牆和網路設定。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>防火牆規則表格</li><li>對外開放的 Port</li><li>「新增規則」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>網卡、IP、DNS、路由（第二個小分頁）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　主機詳細分頁、安全 › 對外開放</span><span><b>會連到</b>　變更確認</span></div>
+</article>
+<article class="pg">
+<div><h3>主機詳細 › 設定</h3><div class="why">這台主機在 HazelminX 裡的設定。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>名稱與標籤</li><li>維護模式</li><li>容器引擎（Docker／Podman）</li><li>移除主機</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>引擎設定與資料位置</li><li>重新註冊、換憑證</li><li>這台被改過什麼（變更紀錄）</li><li>移除時三選一：只移除管理、連同安裝的東西、完全還原</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　主機詳細分頁</span><span><b>會連到</b>　變更確認</span></div>
+</article>
+<article class="pg">
+<div><h3>容器</h3><div class="why">跨主機看全部容器。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>容器表格（名稱、狀態、主機、所屬專案、用量）</li><li>分頁：容器、映像、網路、儲存卷</li><li>「新增容器」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>接管不是 HazelminX 建的容器（列上的「接管」）</li><li>清理沒用到的映像（映像分頁）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄「主機 › 容器」</span><span><b>會連到</b>　容器詳細、專案詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>容器詳細</h3><div class="why">一個容器的狀況。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>狀態與用量</li><li>Port 與資料位置</li><li>分頁：概況、日誌、終端機、檔案、設定</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>屬於專案的容器，改設定要回專案改（顯示連結）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　容器清單、主機 › 容器、服務詳細</span><span><b>會連到</b>　專案詳細、主機詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>排程</h3><div class="why">定時要跑的工作。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>排程表格（名稱、主機、多久一次、上次結果、下次時間）</li><li>「新增排程」</li><li>分頁：排程、腳本</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>新增時三步：做什麼、何時、失敗怎麼辦</li><li>執行紀錄與輸出（排程詳細頁）</li><li>重疊、錯過、重試的處理（進階）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄「主機 › 排程」</span><span><b>會連到</b>　排程詳細、備份</span></div>
+</article>
+<article class="pg">
+<div><h3>更新</h3><div class="why">看哪些東西有新版，一次套用。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>待更新表格</li><li>分頁：系統套件、容器映像、HazelminX</li><li>「套用安全更新」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>依主機或依套件檢視</li><li>維護時段</li><li>暫不更新某個套件（⋯）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄「主機 › 更新」、首頁</span><span><b>會連到</b>　變更確認、工作面板</span></div>
+</article>
+</div></section>
+<section id="a-backup">
+<div class="area-head"><h2>備份</h2><span class="chip">側欄</span></div>
+<p>備了什麼、存在哪、能不能還原。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>備份 › 項目</h3><div class="why">看每樣東西有沒有備份到。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>備份表格（備什麼、多久一次、上次結果、存在哪）</li><li>篩選：全部、沒備份、失敗</li><li>「新增備份」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>新增時三步：備什麼、存哪裡、多久一次留幾份</li><li>加密、壓縮、限速、資料一致性（進階）</li><li>立刻備份一次（⋯）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄「備份」、首頁</span><span><b>會連到</b>　備份詳細、目的地</span></div>
+</article>
+<article class="pg">
+<div><h3>備份 › 目的地</h3><div class="why">備份要存到哪。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>目的地表格（名稱、種類、剩餘空間、上次測試）</li><li>「新增目的地」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>測試連線</li><li>換密碼或金鑰</li><li>限制哪些主機能用（進階）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　備份分頁</span><span><b>會連到</b>　備份 › 項目</span></div>
+</article>
+<article class="pg">
+<div><h3>備份 › 紀錄</h3><div class="why">每一次備份的結果。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>紀錄表格（時間、項目、大小、結果）</li><li>「還原」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>下載</li><li>驗證完整性</li><li>還原演練（⋯）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　備份分頁</span><span><b>會連到</b>　還原</span></div>
+</article>
+<article class="pg">
+<div><h3>還原</h3><div class="why">把一份備份放回去。四步：選哪份、還原到哪、看會蓋掉什麼、確認。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>選備份</li><li>還原到原處或別台</li><li>會被蓋掉的內容</li><li>「開始還原」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>只還原部分檔案</li><li>還原到別的磁碟（進階）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　備份 › 紀錄、資料庫詳細 › 備份</span><span><b>會連到</b>　工作面板</span></div>
+</article>
+</div></section>
+<section id="a-monitor">
+<div class="area-head"><h2>監控</h2><span class="chip">側欄</span></div>
+<p>出事時從這裡處理。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>監控 › 問題</h3><div class="why">現在有哪些事不對。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>問題表格（什麼事、哪裡、多久了）</li><li>篩選：未處理、已知道、全部</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>問題詳細頁：發生什麼、影響什麼、證據、下一步</li><li>先靜音一段時間（⋯）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄「監控」、告警鈴鐺、首頁</span><span><b>會連到</b>　主機詳細、專案詳細、網站詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>監控 › 日誌</h3><div class="why">跨主機、跨服務搜尋日誌。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>搜尋框</li><li>來源篩選</li><li>時間範圍</li><li>日誌清單</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>下載</li><li>存成常用搜尋</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　監控分頁、搜尋</span><span><b>會連到</b>　服務詳細、主機詳細</span></div>
+</article>
+<article class="pg">
+<div><h3>監控 › 規則</h3><div class="why">什麼情況要通知我。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>規則表格（看什麼、門檻、通知誰）</li><li>「新增規則」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>預設規則已建好，可直接改門檻</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　監控分頁</span><span><b>會連到</b>　監控 › 通知</span></div>
+</article>
+<article class="pg">
+<div><h3>監控 › 通知</h3><div class="why">告警要送到哪。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>通知管道表格（Email、Webhook 等）</li><li>「新增管道」</li><li>「送測試」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>靜音時段</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　監控分頁</span><span><b>會連到</b>　無</span></div>
+</article>
+</div></section>
+<section id="a-security">
+<div class="area-head"><h2>安全</h2><span class="chip">側欄</span></div>
+<p>跨主機看哪裡有風險。細部規則回到各主機、各網站去改。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>安全 › 對外開放</h3><div class="why">哪些 Port 正對著網路開放。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>Port 表格（Port、哪台、誰開的、對誰開放）</li><li>「封鎖」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>已允許的例外</li><li>只看資料庫類的 Port（篩選）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄「安全」、首頁</span><span><b>會連到</b>　主機 › 網路、變更確認</span></div>
+</article>
+<article class="pg">
+<div><h3>安全 › 網站防護</h3><div class="why">各網站的防護開了沒、擋了什麼。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>網站表格（網站、模式、今天擋下幾次）</li><li>最近被擋的請求</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>規則更新</li><li>可信的代理來源（Cloudflare 等）</li><li>把誤擋的加入例外（列上）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　安全分頁</span><span><b>會連到</b>　網站詳細 › 防護</span></div>
+</article>
+<article class="pg">
+<div><h3>安全 › 登入防護</h3><div class="why">擋掉一直亂試密碼的來源。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>封鎖名單（來源、原因、何時解除）</li><li>「解除封鎖」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>防護規則：看哪些服務、試幾次就擋（第二個小分頁）</li><li>永遠不擋的來源</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　安全分頁</span><span><b>會連到</b>　主機 › 系統 › SSH</span></div>
+</article>
+<article class="pg">
+<div><h3>安全 › SSH 金鑰</h3><div class="why">誰的金鑰能登入哪些主機。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>金鑰表格（名稱、誰的、能進哪些主機）</li><li>「新增金鑰」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>一次授權或撤銷多台</li><li>主機指紋（⋯）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　安全分頁</span><span><b>會連到</b>　主機 › 系統 › SSH</span></div>
+</article>
+</div></section>
+<section id="a-activity">
+<div class="area-head"><h2>活動</h2><span class="chip">側欄</span></div>
+<p>做過什麼、正在做什麼、等誰點頭。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>活動 › 工作</h3><div class="why">所有要等的操作。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>工作表格（做什麼、對象、狀態、誰按的）</li><li>篩選：進行中、失敗、全部</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>工作詳細頁：步驟、輸出、取消、重試</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄「活動」、頂列工作數</span><span><b>會連到</b>　相關的專案、主機</span></div>
+</article>
+<article class="pg">
+<div><h3>活動 › 紀錄</h3><div class="why">誰在什麼時候改了什麼。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>紀錄表格（時間、誰、做了什麼、對象）</li><li>搜尋與篩選</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>匯出</li><li>前後差異（列展開）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　活動分頁</span><span><b>會連到</b>　相關頁面</span></div>
+</article>
+<article class="pg">
+<div><h3>活動 › 待批准</h3><div class="why">需要你點頭才能執行的變更。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>待批准清單</li><li>「批准」</li><li>「退回」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>變更內容與影響（點進去看）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　活動分頁、通知</span><span><b>會連到</b>　變更確認</span></div>
+</article>
+</div></section>
+<section id="a-ext">
+<div class="area-head"><h2>擴充功能</h2><span class="chip">側欄底部，開啟後各自出現在側欄</span></div>
+<p>不是每個人都用得到的功能。在這頁開啟後，側欄才多出那一項。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>擴充功能</h3><div class="why">看有哪些功能可以開。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>功能卡片（一句話說明、狀態）</li><li>「開啟」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>需要的元件會一起安裝，先顯示會裝什麼</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　側欄底部</span><span><b>會連到</b>　各擴充功能</span></div>
+</article>
+<article class="pg">
+<div><h3>Kubernetes</h3><div class="why">管理叢集。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>叢集表格</li><li>「新增叢集」（連接現有或建立 K3s）</li><li>叢集詳細分頁：概況、應用、網路、儲存、節點、Helm、設定</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>YAML 編輯（⋯）</li><li>升級、備份叢集（設定內）</li><li>排程失敗診斷（應用詳細內）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　開啟後的側欄</span><span><b>會連到</b>　主機詳細、備份</span></div>
+</article>
+<article class="pg">
+<div><h3>AI 模型</h3><div class="why">下載模型、試用、開成服務。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>分頁：模型、試聊、推論服務</li><li>模型表格（名稱、大小、在哪台）</li><li>「下載模型」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>模型庫搜尋（Ollama、Hugging Face）</li><li>用 CPU 或哪張 GPU（服務設定內）</li><li>磁碟配額</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　開啟後的側欄</span><span><b>會連到</b>　主機詳細、API 代理</span></div>
+</article>
+<article class="pg">
+<div><h3>API 代理</h3><div class="why">把內部服務用 Token 開給別人用。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>分頁：服務、使用者與 Token、用量、失敗</li><li>服務表格</li><li>「新增服務」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>限速、用量上限、允許的路徑（服務詳細內）</li><li>匯入既有的服務與 Token</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　開啟後的側欄</span><span><b>會連到</b>　網站、流量</span></div>
+</article>
+<article class="pg">
+<div><h3>物件儲存</h3><div class="why">自己架的 S3 相容儲存。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>儲存桶表格（名稱、大小、物件數）</li><li>「新增儲存桶」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>桶詳細分頁：檔案、存取金鑰、設定</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　開啟後的側欄</span><span><b>會連到</b>　備份 › 目的地</span></div>
+</article>
+<article class="pg">
+<div><h3>主機服務</h3><div class="why">在主機上直接跑的服務：DNS、DHCP、郵件、檔案分享、FTP 等。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>服務 × 主機表格（裝了沒、狀態）</li><li>「安裝」</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>每種服務有自己的詳細頁（例如 DNS 的網域與紀錄）</li><li>設定檔版本與回復</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　開啟後的側欄</span><span><b>會連到</b>　主機詳細</span></div>
+</article>
+</div></section>
+<section id="a-settings">
+<div class="area-head"><h2>設定</h2><span class="chip">側欄底部，進去後有自己的左側選單</span></div>
+<p>設定一次就好的東西。左側選單分五組，一頁只放一類設定。</p>
+<div class="pages">
+<article class="pg">
+<div><h3>成員</h3><div class="why">誰能進來、能做什麼。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>成員表格（名字、角色、上次登入）</li><li>「邀請」</li><li>小分頁：成員、角色、公司帳號登入、登入規則</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>角色用白話命名：只能看、可以部署、管理主機、查帳、擁有者</li><li>限定只能管哪些主機或專案（邀請時的進階）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　設定選單</span><span><b>會連到</b>　我的帳號</span></div>
+</article>
+<article class="pg">
+<div><h3>連線</h3><div class="why">HazelminX 連到外面的帳號。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>GitHub</li><li>映像倉庫</li><li>範本來源</li><li>憑證服務與 DNS 供應商</li><li>Cloudflare</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>每一種是一張表格加「新增」</li><li>哪些專案在用這個連線（移除前顯示）</li><li>出站代理與自訂憑證</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　設定選單、新增專案時</span><span><b>會連到</b>　挑選 GitHub 倉庫</span></div>
+</article>
+<article class="pg">
+<div><h3>平台</h3><div class="why">HazelminX 伺服器本身。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>一般（名稱、語言、時區）</li><li>管理入口（網址、HTTPS）</li><li>更新</li><li>備份與復原</li><li>關於</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>資料保留多久</li><li>診斷包</li><li>要不要回傳使用資訊（預設關）</li><li>移除 HazelminX</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　設定選單</span><span><b>會連到</b>　主機 › 更新</span></div>
+</article>
+<article class="pg">
+<div><h3>開發者</h3><div class="why">給程式和 AI 用的入口。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>API Token</li><li>Webhook</li><li>AI 工具連線（MCP）</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>匯出設定</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　設定選單</span><span><b>會連到</b>　活動 › 紀錄</span></div>
+</article>
+<article class="pg">
+<div><h3>搬家</h3><div class="why">從別的工具搬進來。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>從 1Panel 匯入</li><li>搬 OpenResty 網站</li><li>接管現有容器</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>每一項是一個精靈：掃描、挑要搬的、預覽、執行</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　設定選單、首次設定</span><span><b>會連到</b>　專案、網站</span></div>
+</article>
+<article class="pg">
+<div><h3>我的帳號</h3><div class="why">自己的登入與外觀。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>個人資料</li><li>密碼</li><li>二次驗證與 Passkey</li><li>登入中的裝置</li><li>外觀（語言、深淺色）</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>復原碼（二次驗證內）</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　頂列帳號選單</span><span><b>會連到</b>　無</span></div>
+</article>
+</div></section>
+<section id="who"><h2>誰在用、常做什麼</h2>
+<div class="tablebox"><table><thead><tr><th>使用者</th><th>背景</th><th>主要任務</th></tr></thead><tbody><tr><td>自己架站的人</td><td>一到三台主機，沒有專職維運。想把網站或服務放上去，放好就不想再管。</td><td>部署、綁網址、看有沒有壞、備份</td></tr><tr><td>寫程式的人</td><td>會用 Git 和 Docker，不熟 Linux 管理。</td><td>從 GitHub 部署、改變數、看日誌、回到上一版</td></tr><tr><td>管主機的人</td><td>管很多台主機，熟命令列，只在面板比較快時才用。</td><td>加主機、更新、防火牆、磁碟、找出誰佔資源</td></tr><tr><td>只能看的人</td><td>主管或查帳的人。</td><td>看狀態、看誰改了什麼</td></tr></tbody></table></div>
+<p>使用者分類依規格第 5.1 節的角色和先前的五種身分審查整理。下表的頻率是設計時的假設，還沒有實際使用數據。</p>
+<div class="tablebox"><table><thead><tr><th>多常做</th><th>任務</th><th>在新架構的位置</th></tr></thead><tbody><tr><td>每天</td><td>看有沒有事要處理</td><td>首頁</td></tr><tr><td>每天</td><td>部署新版、部署壞了回到上一版</td><td>專案 › 部署</td></tr><tr><td>每天</td><td>看日誌、重啟一個服務</td><td>專案 › 日誌</td></tr><tr><td>每週</td><td>套用安全更新</td><td>主機 › 更新</td></tr><tr><td>每週</td><td>確認備份有成功</td><td>備份</td></tr><tr><td>每週</td><td>處理告警</td><td>監控 › 問題</td></tr><tr><td>偶爾</td><td>加一台主機</td><td>主機 › 新增主機</td></tr><tr><td>偶爾</td><td>新增網站、綁網址和 HTTPS</td><td>網站 › 新增網站</td></tr><tr><td>偶爾</td><td>還原備份</td><td>備份 › 紀錄 › 還原</td></tr><tr><td>偶爾</td><td>關掉不該對外的 Port</td><td>安全 › 對外開放</td></tr><tr><td>偶爾</td><td>加同事、改權限</td><td>設定 › 成員</td></tr><tr><td>很少</td><td>格式化磁碟、搬資料、建叢集、改平台設定</td><td>主機 › 磁碟、擴充功能、設定</td></tr></tbody></table></div>
+</section>
+<section id="sort"><h2>功能怎麼分組</h2><p>把規格的 449 條需求和十份增補當成卡片，照使用者會怎麼稱呼它們來分堆，得到六組。</p>
+<div class="tablebox"><table><thead><tr><th>組</th><th>裡面有什麼</th><th>放在哪</th></tr></thead><tbody><tr><td>我放上去的東西</td><td>專案、網站、資料庫</td><td>使用者最常回來看的三樣，各有一個側欄入口。</td></tr><tr><td>跑這些東西的機器</td><td>主機，以及主機底下的容器、排程、更新</td><td>先選哪一台，再做那台的事。跨主機要看的三樣放在主機的子項。</td></tr><tr><td>保護它們</td><td>備份、監控、安全</td><td>平常不用進來，出事時要一步就到。</td></tr><tr><td>發生過什麼</td><td>活動（工作進度、操作紀錄、待批准）</td><td>所有要等的操作和誰改了什麼都在這裡。</td></tr><tr><td>不一定用得到</td><td>Kubernetes、AI 模型、API 代理、物件儲存、主機服務</td><td>在「擴充功能」開啟後才出現在側欄。</td></tr><tr><td>設定一次就好</td><td>成員、連線、平台、開發者、搬家</td><td>集中在「設定」，有自己的左側選單。</td></tr></tbody></table></div>
+</section>
+<section id="ref"><h2>參考 ServerOS 的地方</h2><p>只參考頁面結構和互動方式，依據是 ServerOS panel 原始碼的側欄定義、頁面清單和專案慣例。沒有使用它的程式碼和品牌素材。</p>
+<div class="tablebox"><table><thead><tr><th>做法</th><th>ServerOS 怎麼做</th><th>我們怎麼用</th></tr></thead><tbody><tr><td>側欄短</td><td>ServerOS 的側欄是首頁、專案、主機、監控、流程、活動、整合，主機底下掛服務、更新、備份三個子項。</td><td>我們照這個長度：9 個入口，主機底下掛容器、排程、更新。</td></tr><tr><td>首頁只講要處理的事</td><td>ServerOS 首頁第一句是「有幾件事要看」，下面是四個數字和要處理的清單。</td><td>首頁照做，圖表移到主機和專案的概況。</td></tr><tr><td>清單都是表格</td><td>ServerOS 的專案慣例寫明：集合用表格加篩選，不用卡片牆。</td><td>所有清單頁用同一種表格。</td></tr><tr><td>詳細頁用分頁</td><td>ServerOS 的主機頁分成概況、服務、更新、備份、防火牆、存取、終端機等分頁，服務頁分成概況、部署、日誌、流量、檔案、資料庫、設定。</td><td>主機、專案、網站、資料庫的詳細頁都照這個做法，一個分頁管一件事。</td></tr><tr><td>新增用對話框或短精靈</td><td>ServerOS 部署服務時先選來源（自己的程式、Compose、現成映像、範本），加主機是一行指令。</td><td>新增專案三步，範本併進來源。加主機一行指令。</td></tr><tr><td>設定自成一區</td><td>ServerOS 的設定有自己的左側選單，分成工作區、主機、開發者、個人帳號。</td><td>設定分成成員、連線、平台、開發者、搬家五組。</td></tr></tbody></table></div>
+</section>
+<section id="cover"><h2>規格的功能都放在哪</h2>
+<div class="tablebox"><table><thead><tr><th>規格的功能（需求代號）</th><th>新架構的位置</th></tr></thead><tbody><tr><td>帳號、角色、登入（IAM、增補 10）</td><td>登入、設定 › 成員、我的帳號、活動 › 待批准</td></tr><tr><td>介面與平台設定（UI、SET）</td><td>全站共用、設定 › 平台</td></tr><tr><td>安裝、更新、移除（INS、PKG、UN、REL、增補 07）</td><td>首次設定、主機 › 更新、設定 › 平台、主機詳細 › 設定</td></tr><tr><td>主機加入與多主機（NOD、SEC）</td><td>主機清單、新增主機、主機詳細 › 設定</td></tr><tr><td>主機系統管理（SYS、SSH）</td><td>主機詳細 › 系統、網路、終端機，安全 › SSH 金鑰</td></tr><tr><td>檔案（FIL）</td><td>主機詳細 › 檔案</td></tr><tr><td>磁碟與儲存（STO）</td><td>主機詳細 › 磁碟</td></tr><tr><td>容器、映像、引擎（CTR、增補 02）</td><td>容器、容器詳細、主機詳細 › 設定、設定 › 連線</td></tr><tr><td>Compose、GitHub、變數（CMP、GIT、增補 04、08）</td><td>新增專案、挑選 GitHub 倉庫、專案詳細各分頁、設定 › 連線</td></tr><tr><td>應用範本（APP、增補 06）</td><td>新增專案 › 範本、專案詳細</td></tr><tr><td>不中斷部署與回復（DEP）</td><td>專案詳細 › 部署、設定</td></tr><tr><td>Kubernetes（KUB）</td><td>擴充功能 › Kubernetes</td></tr><tr><td>網站、憑證、執行環境（WEB、RUN）</td><td>網站清單、新增網站、網站詳細</td></tr><tr><td>網站防護與訪客 IP（WAF、IP）</td><td>網站詳細 › 防護與設定、安全 › 網站防護</td></tr><tr><td>登入防護（增補 09）</td><td>安全 › 登入防護</td></tr><tr><td>流量分析（ANA）</td><td>網站 › 流量、網站詳細 › 流量、API 代理 › 用量</td></tr><tr><td>API 代理（API）</td><td>擴充功能 › API 代理</td></tr><tr><td>資料庫（DB、PG、RED、MDB）</td><td>資料庫清單、資料庫詳細、資料瀏覽、查詢</td></tr><tr><td>AI 與模型（AI、增補 05）</td><td>擴充功能 › AI 模型</td></tr><tr><td>備份與還原（BAK、BKR）</td><td>備份三個分頁、還原</td></tr><tr><td>物件儲存（增補 08）</td><td>擴充功能 › 物件儲存</td></tr><tr><td>排程（JOB）</td><td>主機 › 排程</td></tr><tr><td>監控與告警（MON）</td><td>監控四個分頁、主機與專案的概況</td></tr><tr><td>工作與變更計畫（ENG、ROB）</td><td>工作面板、變更確認、活動、狀態畫面</td></tr><tr><td>整合（INT）</td><td>設定 › 開發者</td></tr><tr><td>主機服務（增補 01）</td><td>擴充功能 › 主機服務</td></tr><tr><td>從 1Panel 搬家（PAR、票 091）</td><td>設定 › 搬家</td></tr><tr><td>Windows 主機（WIN）</td><td>還沒核定，這一版不畫</td></tr></tbody></table></div>
+</section>
+</main></div>

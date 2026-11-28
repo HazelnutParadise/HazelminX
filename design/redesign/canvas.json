@@ -1,0 +1,970 @@
+{
+ "page": {
+  "id": "redesign",
+  "name": "方向 E 重新設計"
+ },
+ "boards": {
+  "E-Home.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "首頁",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "E-HomeEmpty.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "首頁 · 還沒有主機",
+   "w": 1440,
+   "x": 1960,
+   "y": 0
+  },
+  "E-Search.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "搜尋",
+   "w": 1440,
+   "x": 3920,
+   "y": 0
+  },
+  "E-Confirm.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "變更確認",
+   "w": 1440,
+   "x": 5880,
+   "y": 0
+  },
+  "E-Job.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "工作面板",
+   "w": 1440,
+   "x": 7840,
+   "y": 0
+  },
+  "E-Projects.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "專案清單",
+   "w": 1440,
+   "x": 0,
+   "y": 1060
+  },
+  "E-ProjectNew1.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "新增專案 · 來源",
+   "w": 1440,
+   "x": 1960,
+   "y": 1060
+  },
+  "E-RepoPicker.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "挑選 GitHub 倉庫",
+   "w": 1440,
+   "x": 3920,
+   "y": 1060
+  },
+  "E-ProjectNew2.dc.html": {
+   "expand": "fill",
+   "h": 929,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "新增專案 · 設定",
+   "w": 1440,
+   "x": 5880,
+   "y": 1060
+  },
+  "E-ProjectNew3.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "新增專案 · 檢查並部署",
+   "w": 1440,
+   "x": 7840,
+   "y": 1060
+  },
+  "E-Project.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "專案 · 概況",
+   "w": 1440,
+   "x": 0,
+   "y": 2149
+  },
+  "E-ProjectDeploys.dc.html": {
+   "expand": "fill",
+   "h": 953,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "專案 · 部署",
+   "w": 1440,
+   "x": 1960,
+   "y": 2149
+  },
+  "E-ProjectVars.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "專案 · 變數",
+   "w": 1440,
+   "x": 3920,
+   "y": 2149
+  },
+  "E-ProjectLogs.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "專案 · 日誌",
+   "w": 1440,
+   "x": 5880,
+   "y": 2149
+  },
+  "E-ProjectSettings.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "專案 · 設定",
+   "w": 1440,
+   "x": 7840,
+   "y": 2149
+  },
+  "E-Hosts.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機清單",
+   "w": 1440,
+   "x": 0,
+   "y": 3262
+  },
+  "E-HostNew.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "新增主機",
+   "w": 1440,
+   "x": 1960,
+   "y": 3262
+  },
+  "E-Host.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機 · 概況",
+   "w": 1440,
+   "x": 3920,
+   "y": 3262
+  },
+  "E-HostOffline.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機沒有回應",
+   "w": 1440,
+   "x": 5880,
+   "y": 3262
+  },
+  "E-Containers.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "容器",
+   "w": 1440,
+   "x": 7840,
+   "y": 3262
+  },
+  "E-HostFiles.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機 · 檔案",
+   "w": 1440,
+   "x": 0,
+   "y": 4322
+  },
+  "E-HostSystem.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機 · 系統",
+   "w": 1440,
+   "x": 1960,
+   "y": 4322
+  },
+  "E-HostDisks.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機 · 磁碟",
+   "w": 1440,
+   "x": 3920,
+   "y": 4322
+  },
+  "E-HostNetwork.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機 · 網路",
+   "w": 1440,
+   "x": 5880,
+   "y": 4322
+  },
+  "E-Updates.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "更新",
+   "w": 1440,
+   "x": 7840,
+   "y": 4322
+  },
+  "E-Backups.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "備份 · 項目",
+   "w": 1440,
+   "x": 0,
+   "y": 5382
+  },
+  "E-BackupNew.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "新增備份",
+   "w": 1440,
+   "x": 1960,
+   "y": 5382
+  },
+  "E-BackupDest.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "備份 · 目的地",
+   "w": 1440,
+   "x": 3920,
+   "y": 5382
+  },
+  "E-BackupHistory.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "備份 · 紀錄",
+   "w": 1440,
+   "x": 5880,
+   "y": 5382
+  },
+  "E-Restore.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "還原",
+   "w": 1440,
+   "x": 7840,
+   "y": 5382
+  },
+  "E-Problems.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "監控 · 問題",
+   "w": 1440,
+   "x": 0,
+   "y": 6442
+  },
+  "E-Problem.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "問題詳細",
+   "w": 1440,
+   "x": 1960,
+   "y": 6442
+  },
+  "E-Login.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "登入",
+   "w": 1440,
+   "x": 0,
+   "y": 7502
+  },
+  "E-Setup.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "首次設定",
+   "w": 1440,
+   "x": 1960,
+   "y": 7502
+  },
+  "E-StateEmpty.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "狀態 · 還沒安裝",
+   "w": 1440,
+   "x": 3920,
+   "y": 7502
+  },
+  "E-StateError.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "狀態 · 讀取失敗",
+   "w": 1440,
+   "x": 5880,
+   "y": 7502
+  },
+  "E-Templates.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "範本目錄",
+   "w": 1440,
+   "x": 0,
+   "y": 8562
+  },
+  "E-Service.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "服務詳細",
+   "w": 1440,
+   "x": 1960,
+   "y": 8562
+  },
+  "E-Sites.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "網站清單",
+   "w": 1440,
+   "x": 0,
+   "y": 9622
+  },
+  "E-SiteNew.dc.html": {
+   "expand": "fill",
+   "h": 997,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "新增網站",
+   "w": 1440,
+   "x": 1960,
+   "y": 9622
+  },
+  "E-Site.dc.html": {
+   "expand": "fill",
+   "h": 902,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "網站詳細",
+   "w": 1440,
+   "x": 3920,
+   "y": 9622
+  },
+  "E-Certs.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "網站 · 憑證",
+   "w": 1440,
+   "x": 5880,
+   "y": 9622
+  },
+  "E-Runtimes.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "網站 · 執行環境",
+   "w": 1440,
+   "x": 7840,
+   "y": 9622
+  },
+  "E-Traffic.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "網站 · 流量",
+   "w": 1440,
+   "x": 9800,
+   "y": 9622
+  },
+  "E-Databases.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "資料庫清單",
+   "w": 1440,
+   "x": 0,
+   "y": 10779
+  },
+  "E-Database.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "資料庫 · 概況",
+   "w": 1440,
+   "x": 1960,
+   "y": 10779
+  },
+  "E-DbData.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "資料庫 · 資料",
+   "w": 1440,
+   "x": 3920,
+   "y": 10779
+  },
+  "E-DbQuery.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "資料庫 · 查詢",
+   "w": 1440,
+   "x": 5880,
+   "y": 10779
+  },
+  "E-HostTerminal.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機 · 終端機",
+   "w": 1440,
+   "x": 0,
+   "y": 11839
+  },
+  "E-HostSettings.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機 · 設定",
+   "w": 1440,
+   "x": 1960,
+   "y": 11839
+  },
+  "E-Container.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "容器詳細",
+   "w": 1440,
+   "x": 3920,
+   "y": 11839
+  },
+  "E-Cron.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "排程",
+   "w": 1440,
+   "x": 5880,
+   "y": 11839
+  },
+  "E-MonLogs.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "監控 · 日誌",
+   "w": 1440,
+   "x": 0,
+   "y": 12899
+  },
+  "E-MonRules.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "監控 · 規則",
+   "w": 1440,
+   "x": 1960,
+   "y": 12899
+  },
+  "E-MonNotify.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "監控 · 通知",
+   "w": 1440,
+   "x": 3920,
+   "y": 12899
+  },
+  "E-Exposed.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "安全 · 對外開放",
+   "w": 1440,
+   "x": 0,
+   "y": 13959
+  },
+  "E-Waf.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "安全 · 網站防護",
+   "w": 1440,
+   "x": 1960,
+   "y": 13959
+  },
+  "E-LoginGuard.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "安全 · 登入防護",
+   "w": 1440,
+   "x": 3920,
+   "y": 13959
+  },
+  "E-SshKeys.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "安全 · SSH 金鑰",
+   "w": 1440,
+   "x": 5880,
+   "y": 13959
+  },
+  "E-Jobs.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "活動 · 工作",
+   "w": 1440,
+   "x": 0,
+   "y": 15019
+  },
+  "E-Audit.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "活動 · 紀錄",
+   "w": 1440,
+   "x": 1960,
+   "y": 15019
+  },
+  "E-Approvals.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "活動 · 待批准",
+   "w": 1440,
+   "x": 3920,
+   "y": 15019
+  },
+  "E-Extensions.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "擴充功能",
+   "w": 1440,
+   "x": 0,
+   "y": 16079
+  },
+  "E-K8s.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "Kubernetes",
+   "w": 1440,
+   "x": 1960,
+   "y": 16079
+  },
+  "E-AI.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "AI 模型",
+   "w": 1440,
+   "x": 3920,
+   "y": 16079
+  },
+  "E-ApiProxy.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "API 代理",
+   "w": 1440,
+   "x": 5880,
+   "y": 16079
+  },
+  "E-Buckets.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "物件儲存",
+   "w": 1440,
+   "x": 7840,
+   "y": 16079
+  },
+  "E-HostServices.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機服務",
+   "w": 1440,
+   "x": 9800,
+   "y": 16079
+  },
+  "E-Members.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "設定 · 成員",
+   "w": 1440,
+   "x": 0,
+   "y": 17139
+  },
+  "E-Connections.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "設定 · 連線",
+   "w": 1440,
+   "x": 1960,
+   "y": 17139
+  },
+  "E-Platform.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "設定 · 平台",
+   "w": 1440,
+   "x": 3920,
+   "y": 17139
+  },
+  "E-Developer.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "設定 · 開發者",
+   "w": 1440,
+   "x": 5880,
+   "y": 17139
+  },
+  "E-Migrate.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "設定 · 搬家",
+   "w": 1440,
+   "x": 7840,
+   "y": 17139
+  },
+  "E-Account.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "我的帳號",
+   "w": 1440,
+   "x": 9800,
+   "y": 17139
+  }
+ },
+ "notes": {
+  "e-row-0": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "首頁與共用",
+   "w": 360,
+   "x": -480,
+   "y": 0
+  },
+  "e-row-1": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "專案",
+   "w": 360,
+   "x": -480,
+   "y": 1060
+  },
+  "e-row-2": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "專案詳細",
+   "w": 360,
+   "x": -480,
+   "y": 2149
+  },
+  "e-row-3": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "主機",
+   "w": 360,
+   "x": -480,
+   "y": 3262
+  },
+  "e-row-4": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "主機詳細",
+   "w": 360,
+   "x": -480,
+   "y": 4322
+  },
+  "e-row-5": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "備份",
+   "w": 360,
+   "x": -480,
+   "y": 5382
+  },
+  "e-row-6": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "監控",
+   "w": 360,
+   "x": -480,
+   "y": 6442
+  },
+  "e-row-7": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "登入與狀態",
+   "w": 360,
+   "x": -480,
+   "y": 7502
+  },
+  "e-row-8": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "專案補充",
+   "w": 360,
+   "x": -480,
+   "y": 8562
+  },
+  "e-row-9": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "網站",
+   "w": 360,
+   "x": -480,
+   "y": 9622
+  },
+  "e-row-10": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "資料庫",
+   "w": 360,
+   "x": -480,
+   "y": 10779
+  },
+  "e-row-11": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "主機補充",
+   "w": 360,
+   "x": -480,
+   "y": 11839
+  },
+  "e-row-12": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "監控補充",
+   "w": 360,
+   "x": -480,
+   "y": 12899
+  },
+  "e-row-13": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "安全",
+   "w": 360,
+   "x": -480,
+   "y": 13959
+  },
+  "e-row-14": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "活動",
+   "w": 360,
+   "x": -480,
+   "y": 15019
+  },
+  "e-row-15": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "擴充功能",
+   "w": 360,
+   "x": -480,
+   "y": 16079
+  },
+  "e-row-16": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "設定",
+   "w": 360,
+   "x": -480,
+   "y": 17139
+  },
+  "e-intro": {
+   "fill": "yellow",
+   "page": "redesign",
+   "w": 520,
+   "x": 0,
+   "y": -300,
+   "text": "方向 E：照 design/redesign/ia.md 從頭畫的版面。側欄 9 個入口，一頁只做一件事、只有一個主按鈕。清單裡的頁面都畫了，共 74 張。擴充功能的畫板假設那一項已經開啟。主機、專案和數字都是示例資料。"
+  }
+ },
+ "order": [
+  "E-Home.dc.html",
+  "E-HomeEmpty.dc.html",
+  "E-Search.dc.html",
+  "E-Confirm.dc.html",
+  "E-Job.dc.html",
+  "E-Projects.dc.html",
+  "E-ProjectNew1.dc.html",
+  "E-RepoPicker.dc.html",
+  "E-ProjectNew2.dc.html",
+  "E-ProjectNew3.dc.html",
+  "E-Project.dc.html",
+  "E-ProjectDeploys.dc.html",
+  "E-ProjectVars.dc.html",
+  "E-ProjectLogs.dc.html",
+  "E-ProjectSettings.dc.html",
+  "E-Hosts.dc.html",
+  "E-HostNew.dc.html",
+  "E-Host.dc.html",
+  "E-HostOffline.dc.html",
+  "E-Containers.dc.html",
+  "E-HostFiles.dc.html",
+  "E-HostSystem.dc.html",
+  "E-HostDisks.dc.html",
+  "E-HostNetwork.dc.html",
+  "E-Updates.dc.html",
+  "E-Backups.dc.html",
+  "E-BackupNew.dc.html",
+  "E-BackupDest.dc.html",
+  "E-BackupHistory.dc.html",
+  "E-Restore.dc.html",
+  "E-Problems.dc.html",
+  "E-Problem.dc.html",
+  "E-Login.dc.html",
+  "E-Setup.dc.html",
+  "E-StateEmpty.dc.html",
+  "E-StateError.dc.html",
+  "E-Templates.dc.html",
+  "E-Service.dc.html",
+  "E-Sites.dc.html",
+  "E-SiteNew.dc.html",
+  "E-Site.dc.html",
+  "E-Certs.dc.html",
+  "E-Runtimes.dc.html",
+  "E-Traffic.dc.html",
+  "E-Databases.dc.html",
+  "E-Database.dc.html",
+  "E-DbData.dc.html",
+  "E-DbQuery.dc.html",
+  "E-HostTerminal.dc.html",
+  "E-HostSettings.dc.html",
+  "E-Container.dc.html",
+  "E-Cron.dc.html",
+  "E-MonLogs.dc.html",
+  "E-MonRules.dc.html",
+  "E-MonNotify.dc.html",
+  "E-Exposed.dc.html",
+  "E-Waf.dc.html",
+  "E-LoginGuard.dc.html",
+  "E-SshKeys.dc.html",
+  "E-Jobs.dc.html",
+  "E-Audit.dc.html",
+  "E-Approvals.dc.html",
+  "E-Extensions.dc.html",
+  "E-K8s.dc.html",
+  "E-AI.dc.html",
+  "E-ApiProxy.dc.html",
+  "E-Buckets.dc.html",
+  "E-HostServices.dc.html",
+  "E-Members.dc.html",
+  "E-Connections.dc.html",
+  "E-Platform.dc.html",
+  "E-Developer.dc.html",
+  "E-Migrate.dc.html",
+  "E-Account.dc.html"
+ ]
+}
