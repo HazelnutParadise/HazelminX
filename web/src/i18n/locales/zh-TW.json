@@ -1368,5 +1368,375 @@
       "overview": "概況",
       "deploys": "部署"
     }
+  },
+  "settings": {
+    "menu": "設定選單",
+    "section": {
+      "members": "成員",
+      "connections": "連線",
+      "platform": "平台",
+      "developer": "開發者",
+      "migrate": "搬家"
+    },
+    "lead": {
+      "members": "誰可以登入，各自能做什麼。",
+      "connections": "HazelminX 連到外面的帳號。",
+      "platform": "這台 HazelminX 本身的設定。",
+      "developer": "API Token 與整合。",
+      "migrate": "從其他面板搬過來。"
+    }
+  },
+  "github": {
+    "kinds": "連線種類",
+    "connect": "連結 GitHub",
+    "need": "需要 {{action}} 權限",
+    "noAccess": {
+      "title": "你的角色不能使用 GitHub 連線",
+      "detail": "需要任一範圍的 projects:deploy，或全域的 platform:write。"
+    },
+    "connections": {
+      "title": "GitHub 連線",
+      "none": "還沒有連線。按「連結 GitHub」用網頁授權或貼上 PAT。"
+    },
+    "col": {
+      "account": "帳號",
+      "status": "狀態",
+      "access": "方式與範圍",
+      "actions": "動作"
+    },
+    "accountId": "ID {{id}}",
+    "accountType": {
+      "User": "個人",
+      "Organization": "組織",
+      "Bot": "機器人"
+    },
+    "expires": "到期",
+    "expired": "已在這時到期",
+    "kind": {
+      "pat": "PAT",
+      "app-user": "App 個人授權",
+      "app-installation": "App 安裝"
+    },
+    "action": {
+      "details": "詳細",
+      "rename": "改名",
+      "check": "重新檢查",
+      "rotate": "輪替 PAT",
+      "reauthorize": "重新授權",
+      "enable": "啟用",
+      "disable": "停用",
+      "delete": "刪除"
+    },
+    "more": "更多動作",
+    "moreFor": "{{name}} 的更多動作",
+    "access": {
+      "allRepos": "全部倉庫",
+      "someRepos_other": "選定的 {{count}} 個倉庫",
+      "none": "沒有回報任何權限"
+    },
+    "status": {
+      "active": "可用",
+      "expiring": "快到期",
+      "expired": "已到期",
+      "disabled": "已停用",
+      "needsReauth": "需要重新授權"
+    },
+    "stateReason": {
+      "tokenExpired": "PAT 已到期，請輪替。",
+      "authorizationExpired": "授權已到期，請重新授權。",
+      "refreshRefused": "GitHub 拒絕更新授權，請重新授權。",
+      "renewNotSaved": "新的授權存不進去，請重新授權。",
+      "installationGone": "App 已在 GitHub 上被移除或停權。",
+      "installationNotFound": "GitHub 上找不到這個安裝。",
+      "installationMoved": "這個安裝現在屬於另一個帳號。",
+      "installationSuspended": "App 安裝在 GitHub 上被停權。",
+      "credentialRefused": "GitHub 不再接受這份憑證。",
+      "otherAccount": "這份憑證現在屬於另一個 GitHub 帳號。"
+    },
+    "detail": {
+      "account": "GitHub 帳號",
+      "kind": "方式",
+      "installation": "安裝 ID",
+      "grants": "授權範圍",
+      "expires": "到期",
+      "checked": "上次檢查",
+      "capabilities": "能做的事"
+    },
+    "capability": {
+      "repoRead": "讀取倉庫",
+      "webhook": "接收 Webhook",
+      "statusWrite": "回寫部署狀態",
+      "contentsWrite": "寫入內容",
+      "orgAdmin": "管理組織",
+      "polling": "定期檢查新版本"
+    },
+    "answer": {
+      "yes": "可以",
+      "no": "不行",
+      "unknown": "不確定"
+    },
+    "permission": {
+      "contents": "讀取程式碼與 Compose 檔",
+      "metadata": "列出倉庫與分支",
+      "statuses": "在 commit 上標示部署結果",
+      "deployments": "在 GitHub 記錄部署",
+      "pull_requests": "讀取 Pull Request"
+    },
+    "close": "關閉",
+    "cancel": "取消",
+    "save": "儲存",
+    "done": "完成",
+    "justNow": "剛剛",
+    "rename": {
+      "title": "改名",
+      "label": "名稱",
+      "hint": "只改 HazelminX 裡的名稱，GitHub 帳號仍是 @{{login}}。"
+    },
+    "rotate": {
+      "title": "輪替 {{name}} 的 PAT",
+      "detail": "新的 PAT 必須屬於 @{{login}}。其他連線不受影響，送出後畫面不會再顯示它。",
+      "submit": "換新 PAT"
+    },
+    "pat": {
+      "token": "Personal access token",
+      "tokenHint": "送出後畫面就清掉，之後只存在 Core 的加密儲存。",
+      "needs": "至少要能讀取倉庫內容（Contents: Read、Metadata: Read）。HazelminX 會向 GitHub 確認帳號、到期日和能不能列出倉庫。",
+      "submit": "驗證並儲存",
+      "saved": "已連結 @{{login}}",
+      "savedDetail": "PAT 已加密保存，不會再顯示。GitHub 回報的授權範圍："
+    },
+    "delete": {
+      "title": "刪除 {{name}}？",
+      "detail": "只刪掉 HazelminX 裡的連線與保存的憑證，GitHub 上的授權不會被撤銷，需要的話請到 GitHub 自己撤銷。",
+      "submit": "刪除"
+    },
+    "add": {
+      "title": "連結 GitHub",
+      "way": "連結方式",
+      "browser": "GitHub 網頁授權",
+      "pat": "貼上 PAT",
+      "owner": "這份連線只屬於你（{{username}}），其他帳號看不到也用不了。",
+      "noApps": "還沒有可用的 GitHub App。請管理員在下方「GitHub App」新增一個，或先改用 PAT。",
+      "app": "用哪個 App 授權",
+      "mode": "授權方式",
+      "mode_authorize": "授權我的帳號",
+      "mode_install": "安裝到帳號或組織",
+      "modeHint_authorize": "用你在 GitHub 上看得到的倉庫。",
+      "modeHint_install": "安裝到個人帳號或組織，選要開放的倉庫。",
+      "asks": "GitHub 會要求這些權限：",
+      "name": "連線名稱（選填）",
+      "nameHint": "空著就用 GitHub 帳號名稱。",
+      "toGitHub": "前往 GitHub"
+    },
+    "errors": {
+      "rejected": "GitHub 拒絕了這個要求。",
+      "unavailable": "暫時連不上 GitHub，或被 GitHub 限流。沒有任何變更。",
+      "reauth": "這份連線需要重新授權，不會改用其他連線。",
+      "empty": "這個倉庫還沒有任何 commit。",
+      "notAvailable": "這台 HazelminX 沒有設定公開位址，不能用網頁授權。可以改貼 PAT，並用定期檢查取得新版本。",
+      "versionMismatch": "連線在你開啟後被改過，重新整理再試一次。",
+      "validation": "有欄位不符合要求。",
+      "referenced": "還有連線在用這個 App，先刪掉那些連線。",
+      "forbidden": "你的角色沒有這個操作的權限。",
+      "retryAfter": "約 {{seconds}} 秒後再試。",
+      "toConnections": "到連線頁處理"
+    },
+    "apps": {
+      "title": "GitHub App",
+      "add": "新增 App",
+      "detail": "網頁授權要透過這台 HazelminX 自己的 GitHub App。秘密只存在這裡，不經過其他服務。",
+      "col": {
+        "app": "App",
+        "permissions": "權限",
+        "added": "加入時間"
+      },
+      "none": "還沒有 App。",
+      "source": {
+        "manifest": "引導建立",
+        "manual": "手動輸入"
+      },
+      "reach": "可達性",
+      "addTitle": "新增 GitHub App",
+      "way": "建立方式",
+      "guided": "引導建立",
+      "manual": "手動輸入",
+      "guidedDetail": "會帶你到 GitHub 建立 App，預設只要求讀取倉庫內容。",
+      "name": "App 名稱",
+      "org": "建在組織底下（選填）",
+      "orgHint": "空著就建在你自己的 GitHub 帳號。",
+      "extra": "額外能力",
+      "readOnly": "都不選也能部署：HazelminX 會定期檢查有沒有新的 commit。",
+      "cap": {
+        "webhook": "接收推送通知（Webhook）",
+        "status-write": "回寫部署狀態"
+      },
+      "capWhy": {
+        "webhook": "推送後立刻部署，不用等定期檢查。需要 GitHub 連得到的公開網址。",
+        "status-write": "在 commit 旁邊顯示部署成功或失敗（statuses: write）。"
+      },
+      "webhookUrl": "Webhook 網址",
+      "webhookUrlHint": "GitHub 送事件的公開網址。管理頁本身不必公開。",
+      "toGitHub": "前往 GitHub 建立",
+      "manualDetail": "填入 GitHub App 頁面上的設定。HazelminX 會用私鑰向 GitHub 確認它屬於這個 App，不符合就拒絕。",
+      "appId": "App ID",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "privateKey": "私鑰（PEM）",
+      "privateKeyHint": "整段貼上 -----BEGIN … KEY----- 到結尾。",
+      "webhookSecret": "Webhook secret（選填）",
+      "webhookSecretHint": "沒有開 Webhook 就留空。",
+      "check": "確認並新增",
+      "removeTitle": "移除 {{name}}？",
+      "removeDetail": "只移除這裡的設定與秘密，GitHub 上的 App 不會被刪掉。還有連線在用時不能移除。"
+    },
+    "reach": {
+      "title": "{{name}} 的可達性",
+      "callback": "瀏覽器回呼",
+      "cb": {
+        "configured": "已設定回呼位址",
+        "not-configured": "沒有公開位址"
+      },
+      "otherHost": "你現在不是從這個位址開管理頁的，授權完 GitHub 會把瀏覽器送回上面的位址。",
+      "noPublic": "沒有公開位址時，可以改用 PAT，並用定期檢查取得新版本。HazelminX 不會替你公開管理頁。",
+      "webhook": "Webhook 送達",
+      "wh": {
+        "not-configured": "沒有設定 Webhook",
+        "no-deliveries": "還沒有送達紀錄",
+        "delivered": "最近一次送達成功",
+        "failing": "最近一次送達失敗",
+        "unknown": "GitHub 沒有回應"
+      },
+      "last": "{{event}} · HTTP {{status}}",
+      "polling": "定期檢查可用：不靠回呼和 Webhook 也能取得新版本。"
+    },
+    "callback": {
+      "title": "GitHub 授權",
+      "working": "正在向 GitHub 確認…",
+      "connected_other": "已連結 {{count}} 份 GitHub 連線",
+      "appCreated": "已建立 GitHub App「{{name}}」",
+      "cancelled": "已在 GitHub 取消授權",
+      "unchanged": "原有的連線都沒有改變。",
+      "missing": "網址裡沒有授權資料",
+      "failed": "授權沒有完成",
+      "back": "回到連線"
+    },
+    "authReason": {
+      "unknown": "找不到這次授權，可能已被取消。請重新開始。",
+      "used": "這個授權連結已經用過了。",
+      "session-mismatch": "授權要在開始它的同一個瀏覽器完成。",
+      "expired": "授權超過 10 分鐘，已失效。",
+      "cancelled-by-github": "已在 GitHub 取消授權。",
+      "installation-mismatch": "安裝不屬於這個 App，或你看不到這個安裝。",
+      "app-mismatch": "回來的授權不是這個 App 發出的。",
+      "wrong-account": "登入的 GitHub 帳號和原連線不同。",
+      "other": "GitHub 授權沒有被接受，請重新開始。"
+    },
+    "picker": {
+      "title": "挑選倉庫",
+      "versionTitle": "選版本與 Compose 檔",
+      "noConnections": "還沒有 GitHub 連線。先連結一個帳號再回來挑倉庫。",
+      "connection": "連線",
+      "allConnections": "全部連線",
+      "search": "搜尋倉庫",
+      "owner": "擁有者",
+      "any": "全部",
+      "visibility": "公開範圍",
+      "withArchived": "包含封存",
+      "col": {
+        "repo": "倉庫",
+        "via": "經由連線",
+        "flags": "標示"
+      },
+      "pushed": "{{when}}更新",
+      "neverPushed": "沒有推送紀錄",
+      "archived": "已封存",
+      "fork": "Fork",
+      "stale": "授權已變更",
+      "pick": "選這個",
+      "pickFor": "經 {{via}} 選 {{name}}",
+      "fixConnection": "處理連線",
+      "more": "載入更多",
+      "noMatch": "沒有符合條件的倉庫",
+      "noRepos": "還沒有載入任何倉庫",
+      "notFoundHelp": "找不到要的倉庫時：",
+      "help": {
+        "sync": "按上面的「重新同步」讀取最新清單。",
+        "check_other": "確認 {{count}} 份連線的授權範圍有包含它。"
+      },
+      "checkAuth": "檢查授權",
+      "addAuth": "新增授權",
+      "manual": "改用網址手動輸入",
+      "manualLabel": "倉庫網址",
+      "manualHint": "公開倉庫可以直接用網址；私人倉庫需要有授權的連線。",
+      "manualInvalid": "格式是 https://github.com/擁有者/名稱",
+      "useManual": "用這個網址",
+      "back": "換一個倉庫",
+      "via": "經由 {{name}} 讀取",
+      "use": "用這個"
+    },
+    "visibility": {
+      "all": "全部",
+      "public": "公開",
+      "private": "私人",
+      "internal": "內部"
+    },
+    "sync": {
+      "never": "還沒同步",
+      "syncing": "同步中",
+      "complete": "已完整同步",
+      "partial": "部分完成",
+      "rateLimited": "被 GitHub 限流",
+      "stale": "授權已變更，顯示舊結果",
+      "loaded_other": "目前已載入 {{count}} 個",
+      "retryAt": "再試時間",
+      "run": "重新同步",
+      "source": {
+        "user": "個人倉庫",
+        "org": "組織",
+        "installation": "App 安裝"
+      },
+      "connection_disabled": "連線已停用",
+      "connection_needs-reauth": "連線需要重新授權"
+    },
+    "version": {
+      "title": "來源版本",
+      "kind": "版本種類",
+      "branch": "分支",
+      "tag": "標籤",
+      "commit": "指定 commit",
+      "noTags": "這個倉庫沒有標籤。",
+      "pickTag": "選一個標籤",
+      "sha": "Commit SHA",
+      "shaInvalid": "SHA 是 7 到 40 個十六進位字元",
+      "pinned": "固定在",
+      "movesLater": "之後分支或標籤移動，已固定的 commit 不會跟著變。"
+    },
+    "compose": {
+      "title": "Compose 檔",
+      "empty": "這個倉庫還沒有任何 commit，推送程式碼之後再回來。",
+      "none": "這個版本找不到 Compose 檔（compose.yaml、docker-compose.yml 等），目前不能從這裡部署。",
+      "several_other": "找到 {{count}} 個放 Compose 檔的目錄，選要部署的那一個。",
+      "directory": "工作目錄",
+      "directoryIs": "工作目錄",
+      "order": "docker compose 依上面的順序讀取，後面的覆蓋前面的。",
+      "ignored": "會被忽略：",
+      "truncated": "倉庫太大，只掃描了一部分目錄。"
+    },
+    "browse": {
+      "title": "瀏覽檔案"
+    },
+    "import": {
+      "title": "從 GitHub 匯入",
+      "fromGitHub": "從 GitHub 匯入",
+      "source": "來源",
+      "none": "還沒選倉庫。",
+      "repo": "倉庫",
+      "via": "連線",
+      "manual": "手動輸入的網址",
+      "version": "版本",
+      "pick": "挑選倉庫",
+      "change": "換一個",
+      "next": "來源已選好。設定與部署會在之後的版本加入，這頁先保留你的選擇。"
+    }
   }
 }

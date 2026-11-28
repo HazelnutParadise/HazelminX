@@ -88,18 +88,18 @@ describe("sign-in", () => {
       state.signedIn = true;
       return signedIn();
     });
-    const router = renderAt("/settings?tab=https");
+    const router = renderAt("/backups?tab=https");
     await heading("登入管理介面");
     expect(router.state.location.pathname).toBe("/login");
-    expect(router.state.location.search).toBe("?next=%2Fsettings%3Ftab%3Dhttps");
+    expect(router.state.location.search).toBe("?next=%2Fbackups%3Ftab%3Dhttps");
 
     const u = userEvent.setup();
     await u.type(screen.getByLabelText("帳號"), "tim");
     await u.type(screen.getByLabelText("密碼"), "correct horse battery");
     await u.click(screen.getByRole("button", { name: "繼續" }));
 
-    await heading("設定");
-    expect(router.state.location.pathname + router.state.location.search).toBe("/settings?tab=https");
+    await heading("備份");
+    expect(router.state.location.pathname + router.state.location.search).toBe("/backups?tab=https");
     expect(core.callsTo("POST /management/v1/auth/login")[0]!.body).toEqual({
       username: "tim",
       password: "correct horse battery",
@@ -399,8 +399,8 @@ describe("first run and enrolment", () => {
 describe("shell", () => {
   it("shows the signed-in user and signs out to the login page", async () => {
     const { core } = coreWithSession({ signedIn: true });
-    const router = renderAt("/settings");
-    await heading("設定");
+    const router = renderAt("/backups");
+    await heading("備份");
     const u = userEvent.setup();
     await u.click(screen.getByRole("button", { name: "tim · 擁有者" }));
     await u.click(await screen.findByRole("menuitem", { name: "登出" }));
@@ -424,8 +424,8 @@ describe("shell", () => {
     signOutRetry.delaysMs = [150, 150];
     const { core, state } = coreWithSession({ signedIn: true });
     core.on("POST /management/v1/auth/logout", apiError(502, "PLATFORM_DEGRADED"));
-    renderAt("/settings");
-    await heading("設定");
+    renderAt("/backups");
+    await heading("備份");
     const u = userEvent.setup();
     await u.click(screen.getByRole("button", { name: "tim · 擁有者" }));
     await u.click(await screen.findByRole("menuitem", { name: "登出" }));
@@ -445,8 +445,8 @@ describe("shell", () => {
     signOutRetry.delaysMs = [10, 10];
     const { core, state } = coreWithSession({ signedIn: true });
     core.on("POST /management/v1/auth/logout", apiError(502, "PLATFORM_DEGRADED"));
-    renderAt("/settings");
-    await heading("設定");
+    renderAt("/backups");
+    await heading("備份");
     const u = userEvent.setup();
     await u.click(screen.getByRole("button", { name: "tim · 擁有者" }));
     await u.click(await screen.findByRole("menuitem", { name: "登出" }));

@@ -17,6 +17,8 @@ export interface ApiErrorBody {
   retryable?: boolean;
   retryAfterSeconds?: number;
   suggestedActions?: string[];
+  /** Machine-readable detail of some codes, e.g. `reason` of GITHUB_AUTHORIZATION_INVALID. */
+  details?: Record<string, unknown>;
 }
 
 /** Every failed call surfaces as this error; `raw` keeps the original response text for display. */
@@ -28,6 +30,7 @@ export class ApiError extends Error {
   readonly retryable: boolean;
   readonly retryAfterSeconds?: number;
   readonly suggestedActions: string[];
+  readonly details: Record<string, unknown>;
   readonly raw: string;
 
   constructor(init: {
@@ -40,6 +43,7 @@ export class ApiError extends Error {
     retryable?: boolean;
     retryAfterSeconds?: number;
     suggestedActions?: string[];
+    details?: Record<string, unknown>;
   }) {
     super(init.message);
     this.name = "ApiError";
@@ -51,6 +55,7 @@ export class ApiError extends Error {
     this.retryable = init.retryable ?? false;
     this.retryAfterSeconds = init.retryAfterSeconds;
     this.suggestedActions = init.suggestedActions ?? [];
+    this.details = init.details ?? {};
   }
 }
 
@@ -171,5 +176,6 @@ export async function apiFetch<T>(
     retryable: body?.retryable,
     retryAfterSeconds: body?.retryAfterSeconds,
     suggestedActions: body?.suggestedActions,
+    details: body?.details && typeof body.details === "object" ? body.details : undefined,
   });
 }

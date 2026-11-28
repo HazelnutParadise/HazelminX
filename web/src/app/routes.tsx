@@ -11,6 +11,10 @@ import { NodePage } from "../nodes/NodePage";
 import { NodesPage } from "../nodes/NodesPage";
 import { ProjectPage } from "../projects/ProjectPage";
 import { ProjectsPage } from "../projects/ProjectsPage";
+import { CallbackPage } from "../github/CallbackPage";
+import { NewFromGitHubPage } from "../github/NewFromGitHubPage";
+import { CALLBACK_PATH, PICK_REPO_PATH } from "../github/paths";
+import { SettingsPage } from "../settings/SettingsPage";
 import { AppShell } from "../shell/AppShell";
 import { SessionFallback } from "../shell/SessionFallback";
 import { NotFound } from "../shell/NotFound";
@@ -42,7 +46,9 @@ export const routes: RouteObject[] = [
         errorElement: <RouteError />,
         children: [
           ...Object.values(PAGES)
-            .filter((p) => p.key !== "accountSecurity" && p.key !== "nodes" && p.key !== "projects")
+            .filter(
+              (p) => p.key !== "accountSecurity" && p.key !== "nodes" && p.key !== "projects" && p.key !== "settings",
+            )
             .map((p) =>
               p.path === "/"
                 ? { index: true, element: <PageShell page={p.key} /> }
@@ -53,7 +59,10 @@ export const routes: RouteObject[] = [
           { path: `${PAGES.nodes.path.slice(1)}/new`, element: <AddNodePage /> },
           { path: `${PAGES.nodes.path.slice(1)}/:id/*`, element: <NodePage /> },
           { path: PAGES.projects.path.slice(1), element: <ProjectsPage /> },
+          { path: PICK_REPO_PATH.slice(1), element: <NewFromGitHubPage /> },
           { path: `${PAGES.projects.path.slice(1)}/:id/*`, element: <ProjectPage /> },
+          { path: PAGES.settings.path.slice(1) + "/*", element: <SettingsPage /> },
+          { path: CALLBACK_PATH.slice(1), element: <CallbackPage /> },
           ...(import.meta.env.DEV
             ? [
                 {
