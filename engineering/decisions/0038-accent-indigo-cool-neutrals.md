@@ -21,7 +21,7 @@
 ## Consequences
 - 這份紀錄取代 0006 的配色。0006 只剩字體（Geist、Geist Mono）還有效。
 - 靛藍和「進行中」的藍色色相接近，分辨要靠形狀與文字，所以強調色不拿來表示數值或狀態。
-- 前端還是榛果色，要另外改，還沒有開票：`web/src/styles/theme-hazelminx.css`、`web/src/shell/shell.css`、`web/src/nodes/nodes.css`、`web/public/favicon.svg`。
-- 決策 0013 對 Kumo 按鈕的覆寫是照榛果色調的對比，換色後要重新量。
+- 前端還是榛果色，由票 129 改：`web/src/styles/theme-hazelminx.css`、`web/src/shell/shell.css`、`web/src/nodes/nodes.css`、`web/public/favicon.svg`。
+- 決策 0013 對 Kumo 按鈕的覆寫是照榛果色調的對比，換色後要重新量（票 129）。
 - `design/screens/`（方向 B）的畫板留作紀錄，不改色。
 - 單色序列的中間三階是手挑的，只確認了由淺到深，沒有跑過配色驗證器。
