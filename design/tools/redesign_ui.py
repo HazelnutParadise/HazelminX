@@ -10,12 +10,12 @@ FONT_LINK = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?fam
 
 CSS = """
 body{margin:0}
-.hb{--bg:#0B0C11;--panel:#13141B;--raised:#1B1D27;--line:#262935;--hair:#1D1F29;--ink:#F3F4F6;--muted:#A2A8B4;--faint:#7C8392;
+.hb{--bg:#0B0C11;--panel:#13141B;--raised:#1B1D27;--line:#262935;--hair:#1D1F29;--ink:#F3F4F6;--muted:#A2A8B4;--faint:#8A91A0;
  --acc:#8B8DF8;--accbg:#5558E8;--accink:#FFFFFF;--accsoft:#1D1F3D;--ok:#34D399;--warn:#FBBF24;--dng:#F87171;--dngbg:#B93838;--info:#60A5FA;--scrim:rgba(0,0,0,.6);
  font-family:"Geist","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:14px;line-height:1.55;color:var(--ink);background:var(--bg);color-scheme:dark;
  position:relative;display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh;box-sizing:border-box}
-.hb.theme-light{--bg:#F6F7F9;--panel:#FFFFFF;--raised:#EEF0F4;--line:#DDE1E8;--hair:#EBEEF2;--ink:#12151C;--muted:#566070;--faint:#6B7586;
- --acc:#4338CA;--accbg:#4F46E5;--accink:#FFFFFF;--accsoft:#E8E9FD;--ok:#047857;--warn:#A16207;--dng:#B91C1C;--dngbg:#B91C1C;--info:#1D4ED8;--scrim:rgba(15,20,30,.4);color-scheme:light}
+.hb.theme-light{--bg:#F6F7F9;--panel:#FFFFFF;--raised:#EEF0F4;--line:#DDE1E8;--hair:#EBEEF2;--ink:#12151C;--muted:#566070;--faint:#5E6878;
+ --acc:#4338CA;--accbg:#4F46E5;--accink:#FFFFFF;--accsoft:#E8E9FD;--ok:#047857;--warn:#955A06;--dng:#B91C1C;--dngbg:#B91C1C;--info:#1D4ED8;--scrim:rgba(15,20,30,.4);color-scheme:light}
 .hb *{box-sizing:border-box}
 .hb a{color:inherit;text-decoration:none}
 .hb h1,.hb h2,.hb h3,.hb p{margin:0}
