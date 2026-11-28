@@ -8,7 +8,7 @@ test.describe("preferences", () => {
     await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("總覽");
     const bg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-    expect(bg).toBe("rgb(22, 20, 18)");
+    expect(bg).toBe("rgb(11, 12, 17)");
   });
 
   test("theme toggle switches mode, keeps it across reloads", async ({ page }) => {
@@ -16,7 +16,7 @@ test.describe("preferences", () => {
     await page.getByRole("button", { name: "切換成淺色" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe(
-      "rgb(246, 242, 234)",
+      "rgb(246, 247, 249)",
     );
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-mode", "light");

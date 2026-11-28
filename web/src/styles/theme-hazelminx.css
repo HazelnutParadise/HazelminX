@@ -5,65 +5,69 @@
  */
 html[data-theme="hazelminx"] {
   /* Surfaces: neutral → panel → raised */
-  --color-kumo-canvas: light-dark(#f6f2ea, #161412);
-  --color-kumo-base: light-dark(#fffdf8, #1d1b18);
-  --color-kumo-elevated: light-dark(#efe9de, #262320);
-  --color-kumo-recessed: light-dark(#efe9de, #262320);
-  --color-kumo-control: light-dark(#efe9de, #262320);
-  --color-kumo-overlay: light-dark(#efe9de, #262320);
-  --color-kumo-tint: light-dark(#efe9de, #262320);
-  --color-kumo-fill: light-dark(#efe9de, #262320);
-  --color-kumo-fill-hover: light-dark(#e6dfd2, #2e2a26);
-  --color-kumo-interact: light-dark(#d9d1c2, #35312b);
-  --color-kumo-contrast: light-dark(#1b1814, #ece6da);
+  --color-kumo-canvas: light-dark(#f6f7f9, #0b0c11);
+  --color-kumo-base: light-dark(#ffffff, #13141b);
+  --color-kumo-elevated: light-dark(#eef0f4, #1b1d27);
+  --color-kumo-recessed: light-dark(#eef0f4, #1b1d27);
+  --color-kumo-control: light-dark(#eef0f4, #1b1d27);
+  --color-kumo-overlay: light-dark(#eef0f4, #1b1d27);
+  --color-kumo-tint: light-dark(#eef0f4, #1b1d27);
+  --color-kumo-fill: light-dark(#eef0f4, #1b1d27);
+  --color-kumo-fill-hover: light-dark(#e6e9ef, #21232f);
+  --color-kumo-interact: light-dark(#dde1e8, #262935);
+  --color-kumo-contrast: light-dark(#12151c, #f3f4f6);
 
   /* Lines */
-  --color-kumo-line: light-dark(#d9d1c2, #35312b);
-  --color-kumo-hairline: light-dark(#ece6da, #2b2825);
+  --color-kumo-line: light-dark(#dde1e8, #262935);
+  --color-kumo-hairline: light-dark(#ebeef2, #1d1f29);
 
-  /* Hazel is the only accent */
-  --color-kumo-brand: light-dark(#8f5b23, #d9a066);
-  --color-kumo-brand-hover: light-dark(#7a4d1d, #e2b17d);
-  --color-kumo-focus: light-dark(#8f5b23, #d9a066);
+  /* Indigo is the only accent: tertiary for text and lines, accent-fill for button fills */
+  --color-kumo-brand: light-dark(#4338ca, #8b8df8);
+  --color-kumo-brand-hover: light-dark(#3730a3, #a5a7fa);
+  --color-kumo-focus: light-dark(#4338ca, #8b8df8);
 
   /* Status */
-  --color-kumo-success: light-dark(#2f6b3c, #9bd3a4);
-  --color-kumo-warning: light-dark(#9a5a0b, #f0b35b);
-  --color-kumo-danger: light-dark(#b4382e, #f28b82);
-  --color-kumo-info: light-dark(#2e5fa8, #8db4f2);
-  --color-kumo-success-tint: light-dark(#efe9de, color-mix(in srgb, #9bd3a4 13%, #1d1b18));
-  --color-kumo-warning-tint: light-dark(#efe9de, color-mix(in srgb, #f0b35b 13%, #1d1b18));
-  --color-kumo-danger-tint: light-dark(#efe9de, color-mix(in srgb, #f28b82 13%, #1d1b18));
-  --color-kumo-info-tint: light-dark(#efe9de, color-mix(in srgb, #8db4f2 13%, #1d1b18));
+  --color-kumo-success: light-dark(#047857, #34d399);
+  --color-kumo-warning: light-dark(#955a06, #fbbf24);
+  --color-kumo-danger: light-dark(#b91c1c, #f87171);
+  --color-kumo-info: light-dark(#1d4ed8, #60a5fa);
+  --color-kumo-success-tint: light-dark(#eef0f4, color-mix(in srgb, #34d399 13%, #13141b));
+  --color-kumo-warning-tint: light-dark(#eef0f4, color-mix(in srgb, #fbbf24 13%, #13141b));
+  --color-kumo-danger-tint: light-dark(#eef0f4, color-mix(in srgb, #f87171 13%, #13141b));
+  --color-kumo-info-tint: light-dark(#eef0f4, color-mix(in srgb, #60a5fa 13%, #13141b));
 
   /* Text */
-  --text-color-kumo-default: light-dark(#1b1814, #ece6da);
-  --text-color-kumo-strong: light-dark(#1b1814, #ece6da);
-  --text-color-kumo-subtle: light-dark(#5e574c, #a79e8e);
-  --text-color-kumo-placeholder: light-dark(#6b6457, #9a917f);
-  --text-color-kumo-inactive: light-dark(#6b6457, #9a917f);
-  --text-color-kumo-inverse: light-dark(#fffdf8, #1a1410);
-  --text-color-kumo-brand: light-dark(#8f5b23, #d9a066);
-  --text-color-kumo-link: light-dark(#8f5b23, #d9a066);
-  --text-color-kumo-success: light-dark(#2f6b3c, #9bd3a4);
-  --text-color-kumo-warning: light-dark(#9a5a0b, #f0b35b);
-  --text-color-kumo-danger: light-dark(#b4382e, #f28b82);
-  --text-color-kumo-info: light-dark(#2e5fa8, #8db4f2);
+  --text-color-kumo-default: light-dark(#12151c, #f3f4f6);
+  --text-color-kumo-strong: light-dark(#12151c, #f3f4f6);
+  --text-color-kumo-subtle: light-dark(#566070, #a2a8b4);
+  --text-color-kumo-placeholder: light-dark(#5e6878, #8a91a0);
+  --text-color-kumo-inactive: light-dark(#5e6878, #8a91a0);
+  --text-color-kumo-inverse: light-dark(#ffffff, #13141b);
+  --text-color-kumo-brand: light-dark(#4338ca, #8b8df8);
+  --text-color-kumo-link: light-dark(#4338ca, #8b8df8);
+  --text-color-kumo-success: light-dark(#047857, #34d399);
+  --text-color-kumo-warning: light-dark(#955a06, #fbbf24);
+  --text-color-kumo-danger: light-dark(#b91c1c, #f87171);
+  --text-color-kumo-info: light-dark(#1d4ed8, #60a5fa);
 
   /* HazelminX tokens Kumo has no slot for (DESIGN.md colors, series, single-hue scale) */
-  --hx-faint: light-dark(#6b6457, #9a917f);
-  --hx-hazel-ink: light-dark(#ffffff, #1a1410);
-  --hx-use: light-dark(#857c6f, #a39b8e);
+  --hx-faint: light-dark(#5e6878, #8a91a0);
+  --hx-accent-fill: light-dark(#4f46e5, #5558e8);
+  --hx-accent-soft: light-dark(#e8e9fd, #1d1f3d);
+  --hx-accent-ink: light-dark(#ffffff, #ffffff);
+  --hx-danger-fill: light-dark(#b91c1c, #b93838);
+  --hx-use: light-dark(#7d8696, #8a91a0);
+  --hx-os: light-dark(#3b362f, #c4bdb0);
   --hx-scrim: light-dark(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.45));
   --hx-series-1: light-dark(#7c4b02, #af711f);
   --hx-series-2: light-dark(#2e598f, #5682bb);
   --hx-series-3: light-dark(#218a45, #47aa62);
   --hx-series-4: light-dark(#883170, #b55b9a);
-  --hx-q1: light-dark(#f3e6d3, #2a241c);
-  --hx-q2: light-dark(#e3c9a4, #4a3a22);
-  --hx-q3: light-dark(#cfa772, #6e5228);
-  --hx-q4: light-dark(#b38347, #9a6f33);
-  --hx-q5: light-dark(#8f5b23, #d9a066);
+  --hx-q1: light-dark(#e8e9fd, #1d1f3d);
+  --hx-q2: light-dark(#c7c9fa, #2c2f66);
+  --hx-q3: light-dark(#a1a4f5, #3f43a0);
+  --hx-q4: light-dark(#6f72ec, #5558e8);
+  --hx-q5: light-dark(#4338ca, #8b8df8);
 
   /* Typography */
   --font-sans:
@@ -86,24 +90,24 @@ html[data-theme="hazelminx"] {
 
 /*
  * Kumo emphasis buttons (primary, destructive) lighten the fill 30% through an inline style and force
- * white text with a layered !important utility, which fails contrast on hazel. DESIGN.md wants the solid
- * token with hazel-ink text. Important declarations in an earlier layer beat both the utility and the inline style.
+ * white text with a layered !important utility, which fails contrast. DESIGN.md wants the solid accent-fill
+ * or danger-fill with white accent-ink text. Important declarations in an earlier layer beat both the utility and the inline style.
  */
 @layer base {
   html[data-theme="hazelminx"] [class*="kumo-button-emphasis-bg"][style*="--color-kumo-brand"] {
-    --kumo-button-emphasis-bg: var(--color-kumo-brand) !important;
-    --kumo-button-emphasis-gradient-start: var(--color-kumo-brand) !important;
-    --kumo-button-emphasis-gradient-end: var(--color-kumo-brand) !important;
+    --kumo-button-emphasis-bg: var(--hx-accent-fill) !important;
+    --kumo-button-emphasis-gradient-start: var(--hx-accent-fill) !important;
+    --kumo-button-emphasis-gradient-end: var(--hx-accent-fill) !important;
     --kumo-button-emphasis-ring: var(--color-kumo-brand) !important;
-    color: var(--hx-hazel-ink) !important;
+    color: var(--hx-accent-ink) !important;
     font-weight: 600;
   }
   html[data-theme="hazelminx"] [class*="kumo-button-emphasis-bg"][style*="--color-kumo-danger"] {
-    --kumo-button-emphasis-bg: var(--color-kumo-danger) !important;
-    --kumo-button-emphasis-gradient-start: var(--color-kumo-danger) !important;
-    --kumo-button-emphasis-gradient-end: var(--color-kumo-danger) !important;
+    --kumo-button-emphasis-bg: var(--hx-danger-fill) !important;
+    --kumo-button-emphasis-gradient-start: var(--hx-danger-fill) !important;
+    --kumo-button-emphasis-gradient-end: var(--hx-danger-fill) !important;
     --kumo-button-emphasis-ring: var(--color-kumo-danger) !important;
-    color: var(--hx-hazel-ink) !important;
+    color: var(--hx-accent-ink) !important;
     font-weight: 600;
   }
 }

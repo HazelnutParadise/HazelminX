@@ -37,9 +37,9 @@
   border-color: var(--color-kumo-brand);
 }
 .hx-btn-link--primary {
-  background: var(--color-kumo-brand);
-  border-color: var(--color-kumo-brand);
-  color: var(--hx-hazel-ink, #1a1410);
+  background: var(--hx-accent-fill);
+  border-color: var(--hx-accent-fill);
+  color: var(--hx-accent-ink);
   font-weight: 600;
 }
 
@@ -126,7 +126,7 @@
 }
 .hx-chip[aria-pressed="true"] {
   border-color: var(--color-kumo-brand);
-  background: color-mix(in srgb, var(--color-kumo-brand) 18%, var(--color-kumo-elevated));
+  background: var(--hx-accent-soft);
   font-weight: 600;
 }
 .hx-panel-note {

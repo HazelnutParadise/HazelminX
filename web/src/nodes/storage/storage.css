@@ -144,7 +144,7 @@
   background: var(--hx-series-4);
 }
 .hx-cat-os {
-  background: light-dark(#3b362f, #c4bdb0);
+  background: var(--hx-os);
 }
 .hx-cat-other {
   background: repeating-linear-gradient(135deg, var(--hx-faint) 0 2px, transparent 2px 5px);

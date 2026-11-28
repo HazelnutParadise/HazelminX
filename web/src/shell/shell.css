@@ -19,8 +19,8 @@
   z-index: 100;
   padding: 8px 12px;
   border-radius: 6px;
-  background: var(--color-kumo-brand);
-  color: var(--hx-hazel-ink);
+  background: var(--hx-accent-fill);
+  color: var(--hx-accent-ink);
   font-weight: 600;
 }
 .hx-skip:focus {
@@ -157,13 +157,13 @@
   font-weight: 600;
   line-height: 16px;
   text-align: center;
-  color: var(--hx-hazel-ink);
+  color: var(--hx-accent-ink);
 }
 .hx-badge--danger {
-  background: var(--color-kumo-danger);
+  background: var(--hx-danger-fill);
 }
-.hx-badge--hazel {
-  background: var(--color-kumo-brand);
+.hx-badge--accent {
+  background: var(--hx-accent-fill);
 }
 
 /* ── Body: sidebar + main ────────────────────────────────── */
@@ -231,14 +231,14 @@
   padding: 0 4px;
   font-size: 10px;
   line-height: 15px;
-  color: var(--hx-hazel-ink);
+  color: var(--hx-accent-ink);
   justify-content: center;
 }
 .hx-side[data-state="collapsed"] .hx-count--jobs {
-  background: var(--color-kumo-brand);
+  background: var(--hx-accent-fill);
 }
 .hx-side[data-state="collapsed"] .hx-count--attention {
-  background: var(--color-kumo-danger);
+  background: var(--hx-danger-fill);
 }
 .hx-nav-label {
   flex: 1;
