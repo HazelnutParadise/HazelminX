@@ -237,6 +237,9 @@
 }
 .hx-side [data-sidebar="footer"] {
   flex: none;
+  height: auto;
+  max-height: none;
+  overflow: visible;
 }
 /* 主機's children (容器、排程、更新): indented under the parent's label, no icon (DESIGN.md 資訊架構). */
 .hx-side .hx-nav-child [data-sidebar="menu-button"] {
