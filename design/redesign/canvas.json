@@ -743,6 +743,156 @@
    "w": 1440,
    "x": 9800,
    "y": 17139
+  },
+  "E-StateStopped.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "狀態 · 元件停止",
+   "w": 1440,
+   "x": 0,
+   "y": 18199
+  },
+  "E-StateLoading.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "狀態 · 載入中",
+   "w": 1440,
+   "x": 1960,
+   "y": 18199
+  },
+  "E-Deploy.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "部署詳細",
+   "w": 1440,
+   "x": 0,
+   "y": 19259
+  },
+  "E-SiteRoutes.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "網站 · 轉送規則",
+   "w": 1440,
+   "x": 0,
+   "y": 20319
+  },
+  "E-SiteHttps.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "網站 · HTTPS",
+   "w": 1440,
+   "x": 1960,
+   "y": 20319
+  },
+  "E-SiteSettings.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "網站 · 設定",
+   "w": 1440,
+   "x": 3920,
+   "y": 20319
+  },
+  "E-DbUsers.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "資料庫 · 帳號",
+   "w": 1440,
+   "x": 0,
+   "y": 21379
+  },
+  "E-DbBackup.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "資料庫 · 備份",
+   "w": 1440,
+   "x": 1960,
+   "y": 21379
+  },
+  "E-DbSettings.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "資料庫 · 設定",
+   "w": 1440,
+   "x": 3920,
+   "y": 21379
+  },
+  "E-HostContainers.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機 · 容器",
+   "w": 1440,
+   "x": 0,
+   "y": 22439
+  },
+  "E-FileEdit.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "檔案編輯器",
+   "w": 1440,
+   "x": 1960,
+   "y": 22439
+  },
+  "E-DiskWizard.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "磁碟精靈",
+   "w": 1440,
+   "x": 3920,
+   "y": 22439
+  },
+  "E-Images.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "容器 · 映像",
+   "w": 1440,
+   "x": 5880,
+   "y": 22439
+  },
+  "E-CronRun.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "排程詳細",
+   "w": 1440,
+   "x": 7840,
+   "y": 22439
+  },
+  "E-BackupItem.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "備份詳細",
+   "w": 1440,
+   "x": 0,
+   "y": 23499
   }
  },
  "notes": {
@@ -882,13 +1032,61 @@
    "x": -480,
    "y": 17139
   },
+  "e-row-17": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "登入與狀態",
+   "w": 360,
+   "x": -480,
+   "y": 18199
+  },
+  "e-row-18": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "專案補充",
+   "w": 360,
+   "x": -480,
+   "y": 19259
+  },
+  "e-row-19": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "網站",
+   "w": 360,
+   "x": -480,
+   "y": 20319
+  },
+  "e-row-20": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "資料庫",
+   "w": 360,
+   "x": -480,
+   "y": 21379
+  },
+  "e-row-21": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "主機補充",
+   "w": 360,
+   "x": -480,
+   "y": 22439
+  },
+  "e-row-22": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "備份",
+   "w": 360,
+   "x": -480,
+   "y": 23499
+  },
   "e-intro": {
    "fill": "yellow",
    "page": "redesign",
    "w": 520,
    "x": 0,
    "y": -300,
-   "text": "方向 E：照 design/redesign/ia.md 從頭畫的版面。側欄 9 個入口，一頁只做一件事、只有一個主按鈕。清單裡的頁面都畫了，共 74 張。擴充功能的畫板假設那一項已經開啟。主機、專案和數字都是示例資料。"
+   "text": "方向 E：照 design/redesign/ia.md 從頭畫的版面。側欄 9 個入口，一頁只做一件事、只有一個主按鈕。清單裡的頁面都畫了，共 89 張。擴充功能的畫板假設那一項已經開啟。主機、專案和數字都是示例資料。"
   }
  },
  "order": [
@@ -965,6 +1163,21 @@
   "E-Platform.dc.html",
   "E-Developer.dc.html",
   "E-Migrate.dc.html",
-  "E-Account.dc.html"
+  "E-Account.dc.html",
+  "E-StateStopped.dc.html",
+  "E-StateLoading.dc.html",
+  "E-Deploy.dc.html",
+  "E-SiteRoutes.dc.html",
+  "E-SiteHttps.dc.html",
+  "E-SiteSettings.dc.html",
+  "E-DbUsers.dc.html",
+  "E-DbBackup.dc.html",
+  "E-DbSettings.dc.html",
+  "E-HostContainers.dc.html",
+  "E-FileEdit.dc.html",
+  "E-DiskWizard.dc.html",
+  "E-Images.dc.html",
+  "E-CronRun.dc.html",
+  "E-BackupItem.dc.html"
  ]
 }

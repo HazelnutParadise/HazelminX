@@ -109,7 +109,7 @@ def service():
     ])
     body = head("web", [("專案", link("E-Projects")), ("shop", link("E-Project")), ("web", "")], badge=st("ok", "運作中"),
                 actions=btn("重啟", "pri", "一次重啟一個副本，網站不中斷", href=link("E-Confirm")) + more("停止、調整副本數")) + \
-        tabs([("概況", "#"), ("日誌", link("E-ProjectLogs")), ("終端機", "#"), ("檔案", "#"), ("設定", "#")], 0) + \
+        tabs([("概況", link("E-Service")), ("日誌", link("E-ProjectLogs")), ("終端機", link("E-HostTerminal")), ("檔案", link("E-HostFiles")), ("設定", link("E-ProjectSettings"))], 0) + \
         '<div class="grid2"><div class="stack">%s</div><div class="stack">%s</div></div>' % (
             panel("副本", reps, pad=False),
             panel("基本資料", kv([("映像", M("hazelnut/shop:a41c9e2")), ("Port", "3000，只給專案內部"),
@@ -161,9 +161,9 @@ def site():
         li(st("warn", ""), "GET /wp-login.php", "已擋下 · 212 次", "今天"))
     body = head("shop.hazelnut.tw", [("網站", link("E-Sites")), ("shop.hazelnut.tw", "")], badge=st("ok", "正常"),
                 actions=btn("打開網站", "pri", icon="globe") + more("停用、移除")) + \
-        tabs([("概況", "#"), ("轉送規則", "#"), ("HTTPS", "#"), ("防護", "#"), ("流量", "#"), ("日誌", "#"), ("設定", "#")], 0) + \
-        stats([("今天請求", "124,300", "比昨天多 8%", "#"), ("錯誤", "0.3<small>%</small>", "366 次", "#"),
-               ("回應時間", "84<small> 毫秒</small>", "中位數", "#"), ("HTTPS", "62<small> 天後到期</small>", "會自動換新", "#")]) + \
+        tabs([("概況", link("E-Site")), ("轉送規則", link("E-SiteRoutes")), ("HTTPS", link("E-SiteHttps")), ("防護", link("E-Waf")), ("流量", link("E-Traffic")), ("日誌", link("E-MonLogs")), ("設定", link("E-SiteSettings"))], 0) + \
+        stats([("今天請求", "124,300", "比昨天多 8%", link("E-Traffic")), ("錯誤", "0.3<small>%</small>", "366 次", link("E-MonLogs")),
+               ("回應時間", "84<small> 毫秒</small>", "中位數", link("E-Traffic")), ("HTTPS", "62<small> 天後到期</small>", "會自動換新", link("E-SiteHttps"))]) + \
         '<div class="grid2"><div class="stack">%s</div><div class="stack">%s%s</div></div>' % (
             panel("請求量", chart([4, 3, 2, 3, 6, 9, 12, 11, 13, 12, 10, 8], 16, " 千", ["00:00", "06:00", "12:00", "18:00", "現在"]),
                   pills(chip("今天", True), chip("7 天"), chip("30 天"))),
@@ -211,7 +211,7 @@ def traffic():
 
 # ================================================================ 資料庫
 
-DB_TABS = [("概況", link("E-Database")), ("資料", link("E-DbData")), ("查詢", link("E-DbQuery")), ("帳號", "#"), ("備份", "#"), ("設定", "#")]
+DB_TABS = [("概況", link("E-Database")), ("資料", link("E-DbData")), ("查詢", link("E-DbQuery")), ("帳號", link("E-DbUsers")), ("備份", link("E-DbBackup")), ("設定", link("E-DbSettings"))]
 
 
 def db_head(on, actions=""):
@@ -300,7 +300,7 @@ def host_settings(host_head):
 def container():
     body = head("shop-web-1", [("容器", link("E-Containers")), ("shop-web-1", "")], badge=st("ok", "運作中"),
                 actions=btn("重啟", "pri", href=link("E-Confirm")) + more("停止、暫停、移除")) + \
-        tabs([("概況", "#"), ("日誌", "#"), ("終端機", "#"), ("檔案", "#"), ("設定", "#")], 0) + \
+        tabs([("概況", link("E-Container")), ("日誌", link("E-ProjectLogs")), ("終端機", link("E-HostTerminal")), ("檔案", link("E-HostFiles")), ("設定", link("E-Project"))], 0) + \
         note("", "這個容器屬於 shop 專案。要改設定請到專案改，這裡改了下次部署會被蓋掉。%s" % a("打開 shop", "E-Project")) + \
         '<div class="grid2"><div class="stack">%s%s</div><div class="stack">%s</div></div>' % (
             panel("用量", meter("CPU", 41, "41% · 上限 2 核") + meter("記憶體", 55, "560 MB / 1 GB") + meter("網路", 12, "↓ 0.8 ↑ 0.3 MB/s")),
@@ -314,7 +314,7 @@ def cron():
     rows = [
         [nm("清掉舊的暫存檔", "腳本 · clean-tmp.sh"), "hazel-tw-01", "每天 02:00", st("ok", "成功"), "明天 02:00", more("立刻執行、修改、停用")],
         [nm("重建搜尋索引", "在 shop › worker 裡執行"), "hazel-tw-01", "每小時", st("ok", "成功"), "15:00", more("立刻執行、修改、停用")],
-        [nm("同步報表", "腳本 · sync-report.sh"), "hazel-us-03", "每週一 06:00", st("dng", "失敗"), "下週一", btn("看原因", "sm")],
+        [nm("同步報表", "腳本 · sync-report.sh"), "hazel-us-03", "每週一 06:00", st("dng", "失敗"), "下週一", btn("看原因", "sm", href=link("E-CronRun"))],
         [nm("更新憑證", "系統原有的排程"), "hazel-us-03", "每天兩次", st("ok", "成功"), "今天 23:14", more("立刻執行、修改、停用")],
         [nm("寄出週報", "打一個網址"), "hazel-us-03", "每週五 17:00", st("off", "已停用"), DASH, more("立刻執行、修改、啟用")],
     ]
