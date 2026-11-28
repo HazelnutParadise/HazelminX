@@ -108,7 +108,7 @@ test("projects: create, add environments, import a unit, read findings, edit wit
   const errors = watchPageErrors(page);
   const name = uniq("shop");
   await page.goto("/projects");
-  await expect(page.getByRole("heading", { level: 1, name: "專案與服務" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "專案" })).toBeVisible();
   await createProject(page, name);
   await expect(page.getByText("這個專案還沒有環境")).toBeVisible();
   await scanScreen(page, errors, "project without environments", "project-empty");
@@ -129,10 +129,12 @@ test("projects: create, add environments, import a unit, read findings, edit wit
   await expect(
     page.getByRole("region", { name: "Compose 檢查" }).getByText("擋下", { exact: true }).first(),
   ).toBeVisible();
+  await scanScreen(page, errors, "unit with findings", "unit");
+  await page.getByRole("navigation", { name: "專案分頁" }).getByRole("link", { name: "部署" }).click();
   const preview = page.getByRole("region", { name: "部署預檢" });
   await expect(preview.getByText("還沒選主機").first()).toBeVisible();
   await expect(preview.getByRole("button", { name: "建立部署計畫" })).toBeDisabled();
-  await scanScreen(page, errors, "unit with findings", "unit");
+  await scanScreen(page, errors, "unit deploy tab", "unit-deploys");
 
   // Fix the missing variable in the raw editor; the comment and the x- key stay as written.
   await page.getByRole("link", { name: "編輯 Compose" }).click();
@@ -309,6 +311,7 @@ test.describe("with a real host running Docker", () => {
     await page.getByRole("combobox", { name: "引擎環境" }).click();
     await page.getByRole("option", { name: /env:(\/var)?\/run\/docker\.sock/ }).click();
     await page.getByRole("button", { name: "匯入", exact: true }).click();
+    await page.getByRole("navigation", { name: "專案分頁" }).getByRole("link", { name: "部署" }).click();
 
     const preview = page.getByRole("region", { name: "部署預檢" });
     await expect(preview.getByText("就緒")).toBeVisible({ timeout: 30_000 });

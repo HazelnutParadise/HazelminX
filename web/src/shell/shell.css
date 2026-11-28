@@ -112,15 +112,6 @@
   gap: 4px;
   margin-left: auto;
 }
-.hx-obs {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--text-color-kumo-subtle);
-  margin-right: 8px;
-  white-space: nowrap;
-}
 
 .hx-ib {
   position: relative;
@@ -240,6 +231,20 @@
 .hx-side[data-state="collapsed"] .hx-count--attention {
   background: var(--hx-danger-fill);
 }
+/* The footer holds 擴充功能、設定、說明 and 收合: it keeps its height and the entries above scroll instead. */
+.hx-side [data-sidebar="content"] {
+  min-height: 0;
+}
+.hx-side [data-sidebar="footer"] {
+  flex: none;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+/* 主機's children (容器、排程、更新): indented under the parent's label, no icon (DESIGN.md 資訊架構). */
+.hx-side .hx-nav-child [data-sidebar="menu-button"] {
+  padding-left: 36px;
+}
 .hx-nav-label {
   flex: 1;
   min-width: 0;
@@ -269,9 +274,22 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px 24px 40px;
+  gap: 20px;
+  padding: 28px 32px 56px;
   outline: none;
+}
+/* Single column, at most 1180px wide and centred (DESIGN.md Layout). */
+.hx-main > * {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+}
+/* Wizards (新增、還原) use the narrow 760px column, laid out like the main column. */
+.hx-main > .hx-narrow {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 /* ── Page head and panels ────────────────────────────────── */
@@ -415,9 +433,6 @@
     flex: 1 1 100%;
     max-width: none;
   }
-  .hx-obs {
-    display: none;
-  }
   .hx-side {
     top: 0;
     height: 100vh;
@@ -427,10 +442,6 @@
 @media (max-width: 767px) {
   .hx-brand {
     min-height: 44px;
-  }
-  /* Phones: terminal lives in the account menu (DESIGN.md 手機頂列). */
-  .hx-terminal {
-    display: none;
   }
   /* The logo and aria-label stay; the name would push the icon buttons onto a second row at 360px. */
   .hx-brand-name {
@@ -451,6 +462,6 @@
     display: none;
   }
   .hx-main {
-    padding: 14px 16px 32px;
+    padding: 16px 16px 32px;
   }
 }

@@ -6,7 +6,7 @@ test.describe("preferences", () => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant-TW");
     await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("總覽");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("首頁");
     const bg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
     expect(bg).toBe("rgb(11, 12, 17)");
   });
@@ -31,26 +31,25 @@ test.describe("preferences", () => {
     await page.getByRole("menuitem", { name: "語言 · 繁體中文" }).click();
     await page.getByRole("menuitemradio", { name: "English" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Platform settings");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
     await expect(
       page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Hosts" }),
     ).toBeVisible();
-    await expect(page).toHaveTitle("Platform settings · HazelminX");
+    await expect(page).toHaveTitle("Settings · HazelminX");
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Platform settings");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
   });
 
-  test("unknown counts and observation time are not shown as zero", async ({ page }) => {
+  test("unknown counts are not shown as zero", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await expect(page.locator(".hx-obs")).toHaveText("觀測 —");
     await expect(page.locator(".hx-badge, .hx-count")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/\b0 (個工作|件)/);
   });
 });
 
 test.describe("navigation", () => {
-  test("sidebar groups follow DESIGN.md information architecture", async ({ page }) => {
+  test("sidebar has the nine entries of decision 0037", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "主導覽" });
@@ -58,28 +57,24 @@ test.describe("navigation", () => {
     await nav.getByRole("link").first().waitFor();
     const names = await nav.getByRole("link").allInnerTexts();
     expect(names.map((n) => n.trim())).toEqual([
-      "總覽",
-      "工作中心",
-      "事件與告警",
-      "專案與服務",
-      "應用商店",
-      "網站與入口",
+      "首頁",
+      "專案",
+      "網站",
       "資料庫",
-      "AI",
-      "API 代理",
       "主機",
       "容器",
-      "Kubernetes",
-      "儲存與備份",
-      "計畫任務",
-      "安全防護",
-      "流量分析",
-      "日誌",
-      "身分與存取",
-      "平台設定",
+      "排程",
+      "更新",
+      "備份",
+      "監控",
+      "安全",
+      "活動",
+      "擴充功能",
+      "設定",
+      "說明",
     ]);
-    for (const g of ["應用", "基礎設施", "安全與紀錄", "管理"])
-      await expect(nav.getByText(g, { exact: true })).toBeVisible();
+    for (const gone of ["Kubernetes", "AI", "API 代理", "物件儲存", "主機服務"])
+      await expect(nav.getByRole("link", { name: gone, exact: true })).toHaveCount(0);
   });
 
   test("current page is marked and nested paths keep their section", async ({ page }) => {
@@ -100,7 +95,7 @@ test.describe("navigation", () => {
     await expect(page.getByRole("button", { name: "展開側欄" })).toBeVisible();
     await expect.poll(async () => (await nav.boundingBox())!.width).toBeLessThan(80);
     expect(before).toBeGreaterThan(200);
-    await expect(nav.getByRole("link", { name: "容器" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "主機" })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("button", { name: "展開側欄" })).toBeVisible();
   });
@@ -109,7 +104,7 @@ test.describe("navigation", () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/settings");
     const row = page.locator(".hx-chiprow");
-    const chip = page.getByRole("navigation", { name: "主導覽" }).getByRole("link", { name: "平台設定" });
+    const chip = page.getByRole("navigation", { name: "主導覽" }).getByRole("link", { name: "設定" });
     await expect(chip).toHaveAttribute("aria-current", "page");
     const r = (await row.boundingBox())!;
     const c = (await chip.boundingBox())!;
@@ -117,42 +112,62 @@ test.describe("navigation", () => {
     expect(c.x + c.width).toBeLessThanOrEqual(r.x + r.width + 1);
   });
 
+  test("old direction-B addresses land on their new page", async ({ page }) => {
+    for (const [from, to, h1] of [
+      ["/events", "/monitoring", "監控"],
+      ["/jobs", "/activity", "活動"],
+      ["/iam", "/settings/members", "設定"],
+      ["/app-store", "/projects", "專案"],
+      ["/storage", "/backups", "備份"],
+      ["/terminal", "/nodes", "主機"],
+      ["/logs", "/monitoring/logs", "監控"],
+      ["/analytics", "/websites", "網站"],
+    ] as const) {
+      await page.goto(from);
+      await expect(page, from).toHaveURL(new RegExp(`${to}$`));
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
+    }
+  });
+
+  test("an entry that is not built yet says so instead of a blank or error page", async ({ page }) => {
+    await page.goto("/backups");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("備份");
+    await expect(page.getByText("備份還沒有這個功能")).toBeVisible();
+  });
+
   test("unknown path shows the 404 page inside the shell", async ({ page }) => {
     await page.goto("/no-such-page");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("找不到這個頁面");
     await expect(page.getByText("/no-such-page")).toBeVisible();
     await expect(page.getByRole("main").getByRole("button", { name: "搜尋", exact: true })).toBeVisible();
-    await page.getByRole("link", { name: "回總覽" }).click();
+    await page.getByRole("link", { name: "回首頁" }).click();
     await expect(page).toHaveURL(/\/$/);
   });
 });
 
 test.describe("top bar layout", () => {
-  test("desktop: 48px high, no jobs button, terminal visible", async ({ page }) => {
+  test("desktop: 48px high, jobs and bell, no global terminal", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await page.getByRole("heading", { level: 1 }).waitFor();
     const top = page.locator("header.hx-top");
     expect((await top.boundingBox())!.height).toBe(48);
-    await expect(top.getByRole("link", { name: "終端機" })).toBeVisible();
-    await expect(top.getByRole("link", { name: /進行中的工作/ })).toHaveCount(0);
+    await expect(top.getByRole("link", { name: /^進行中的工作/ })).toHaveAttribute("href", "/activity");
+    await expect(top.getByRole("link", { name: /^要處理的事/ })).toHaveAttribute("href", "/monitoring");
+    await expect(top.getByRole("link", { name: "終端機" })).toHaveCount(0);
   });
 
-  test("phone: logo, bell, theme and account on row one, search on row two, terminal in the menu", async ({ page }) => {
+  test("phone: logo, bell, theme and account on row one, search on row two", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/");
     await page.getByRole("heading", { level: 1 }).waitFor();
     const top = page.locator("header.hx-top");
     const row = async (name: RegExp | string) =>
       (await top.getByRole("button", { name }).or(top.getByRole("link", { name })).first().boundingBox())!.y;
-    const logoY = (await top.getByRole("link", { name: "HazelminX 總覽" }).boundingBox())!.y;
-    for (const name of [/事件與告警/, "切換成淺色", /· 擁有者$/])
+    const logoY = (await top.getByRole("link", { name: "HazelminX 首頁" }).boundingBox())!.y;
+    for (const name of [/^要處理的事/, "切換成淺色", /· 擁有者$/])
       expect(Math.abs((await row(name)) - logoY)).toBeLessThan(8);
     expect((await top.getByRole("button", { name: "搜尋或下指令" }).boundingBox())!.y).toBeGreaterThan(logoY + 30);
-    await expect(top.getByRole("link", { name: "終端機" })).toBeHidden();
-    await top.getByRole("button", { name: /· 擁有者$/ }).click();
-    await page.getByRole("menuitem", { name: "終端機" }).click();
-    await expect(page).toHaveURL(/\/terminal$/);
   });
 });
 
@@ -167,6 +182,20 @@ test.describe("keyboard", () => {
     await expect(page.locator("main#main")).toBeFocused();
   });
 
+  test("Tab walks every sidebar entry in order, then the collapse button", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "主導覽" });
+    await nav.getByRole("link").first().waitFor();
+    const names = (await nav.getByRole("link").allInnerTexts()).map((n) => n.trim());
+    await nav.getByRole("link").first().focus();
+    for (const name of names) {
+      await expect(page.locator(":focus")).toHaveText(name);
+      await page.keyboard.press("Tab");
+    }
+    await expect(page.getByRole("button", { name: "收合側欄" })).toBeFocused();
+  });
+
   test("Ctrl/⌘K opens search; Enter goes to the page", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
@@ -175,10 +204,10 @@ test.describe("keyboard", () => {
     await page.keyboard.press("ControlOrMeta+k");
     const input = page.getByRole("combobox", { name: "搜尋或下指令" });
     await expect(input).toBeFocused();
-    await input.fill("平台");
+    await input.fill("設定");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/settings$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("平台設定");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("設定");
   });
 });
 

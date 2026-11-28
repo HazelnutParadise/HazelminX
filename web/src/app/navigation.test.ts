@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vite-plus/test";
 import en from "../i18n/locales/en.json";
 import zhTW from "../i18n/locales/zh-TW.json";
-import { NAV_GROUPS, NAV_ORDER, PAGES, pageForPath } from "./navigation";
+import { LEGACY_REDIRECTS, NAV_FOOT, NAV_MAIN, NAV_ORDER, PAGES, pageForPath } from "./navigation";
 
 function pick(tree: unknown, key: string): unknown {
   if (typeof tree !== "object" || tree === null) return undefined;
@@ -14,10 +14,10 @@ function isNonEmptyString(value: unknown): boolean {
 
 describe("pageForPath", () => {
   it.each([
-    ["/", "overview"],
+    ["/", "home"],
     ["/nodes", "nodes"],
     ["/nodes/abc/files", "nodes"],
-    ["/terminal", "terminal"],
+    ["/settings/members", "settings"],
     ["/nodesx", undefined],
     ["/unknown", undefined],
   ] as const)("maps %j to %s", (path, expected) => {
@@ -30,11 +30,39 @@ describe("NAV_ORDER", () => {
     expect(new Set(NAV_ORDER).size).toBe(NAV_ORDER.length);
   });
 
-  it("contains every page except the top-bar ones (terminal, account security)", () => {
+  it("contains every page except account security, which lives in the account menu", () => {
     const expected = Object.keys(PAGES)
-      .filter((key) => key !== "terminal" && key !== "accountSecurity")
+      .filter((key) => key !== "accountSecurity")
       .sort();
     expect([...NAV_ORDER].sort()).toEqual(expected);
+  });
+
+  it("has the nine entries of decision 0037, with 主機's three children, and the footer", () => {
+    expect(NAV_MAIN.map((e) => e.page)).toEqual([
+      "home",
+      "projects",
+      "websites",
+      "databases",
+      "nodes",
+      "backups",
+      "monitoring",
+      "security",
+      "activity",
+    ]);
+    expect(NAV_MAIN.find((e) => e.page === "nodes")?.children).toEqual(["containers", "cron", "updates"]);
+    expect(NAV_MAIN.filter((e) => e.children && e.page !== "nodes")).toEqual([]);
+    expect(NAV_FOOT).toEqual(["extensions", "settings", "help"]);
+  });
+});
+
+describe("LEGACY_REDIRECTS", () => {
+  it("sends every old direction-B address to a page the sidebar owns", () => {
+    for (const old of ["/events", "/jobs", "/iam", "/app-store", "/storage", "/terminal", "/logs", "/analytics"])
+      expect(LEGACY_REDIRECTS[old], old).toBeDefined();
+    for (const [old, to] of Object.entries(LEGACY_REDIRECTS)) {
+      expect(pageForPath(old), old).toBeUndefined();
+      expect(pageForPath(to), to).toBeDefined();
+    }
   });
 });
 
@@ -43,11 +71,5 @@ describe("navigation labels", () => {
     const keys = Object.keys(PAGES);
     expect(keys.filter((k) => !isNonEmptyString(pick(pick(zhTW, "nav"), k)))).toEqual([]);
     expect(keys.filter((k) => !isNonEmptyString(pick(pick(en, "nav"), k)))).toEqual([]);
-  });
-
-  it("has a non-empty navGroup label for every nav group in zh-TW and en", () => {
-    const keys = NAV_GROUPS.map((g) => g.key);
-    expect(keys.filter((k) => !isNonEmptyString(pick(pick(zhTW, "navGroup"), k)))).toEqual([]);
-    expect(keys.filter((k) => !isNonEmptyString(pick(pick(en, "navGroup"), k)))).toEqual([]);
   });
 });

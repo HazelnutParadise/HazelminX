@@ -73,8 +73,8 @@ test("first run: setup creates the owner, enrols an authenticator and saves the 
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("開始使用");
   await scanScreen(page, errors);
-  await page.getByRole("button", { name: "先到總覽，之後再說" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("總覽");
+  await page.getByRole("button", { name: "先到首頁，之後再說" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("首頁");
   await expect(page.getByRole("button", { name: "owner · 擁有者" })).toBeVisible();
 
   // Setup is one-time: the setup screen now sends people to login, which sends a signed-in owner home.

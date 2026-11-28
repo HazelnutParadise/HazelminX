@@ -1,10 +1,9 @@
 import { LinkButton } from "@cloudflare/kumo/components/button";
 import { Button } from "@cloudflare/kumo/components/button";
-import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
 import { Input } from "@cloudflare/kumo/components/input";
 import { Select } from "@cloudflare/kumo/components/select";
 import { Table } from "@cloudflare/kumo/components/table";
-import { DotsThreeIcon, LockIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -18,13 +17,11 @@ import type { Node } from "./api";
 import { useNodeList, useWritePermission } from "./hooks";
 import { Enrollments } from "./Enrollments";
 import { NodeActionDialog } from "./NodeActions";
-import { CertificatePill, HostStatusPill, LastContact, PendingSync, WriteButton } from "./parts";
+import { CertificatePill, HostStatusPill, LastContact, NodeActionsMenu, PendingSync, WriteButton } from "./parts";
 import {
   availableActions,
   apiState,
-  certificateStatus,
   hasFilters,
-  isUnreachable,
   matchesStatus,
   readFilters,
   STATUS_FILTERS,
@@ -82,7 +79,6 @@ export function NodesPage() {
         />
       ) : (
         <>
-          <Summary nodes={all.data.items} />
           <section className="hx-panel" aria-labelledby="hx-hosts-title">
             <div className="hx-panel-head">
               <h2 id="hx-hosts-title">{t("nodes.listTitle", { count: rows.length })}</h2>
@@ -146,35 +142,6 @@ function describeFilters(f: HostFilters, t: TFunction): string {
   if (f.tag) parts.push(t("nodes.filter.describeTag", { tag: f.tag }));
   if (f.group) parts.push(t("nodes.filter.describeGroup", { group: f.group }));
   return t("nodes.noMatch.detail", { conditions: parts.join(t("nodes.listSeparator")) });
-}
-
-/** Stat strip (DESIGN.md stat strip): hosts by state, certificates that need attention, changes not delivered. */
-function Summary({ nodes }: { nodes: Node[] }) {
-  const { t } = useTranslation();
-  const unreachable = nodes.filter(isUnreachable).length;
-  const maintenance = nodes.filter((n) => n.state === "active" && n.maintenance.enabled).length;
-  const trust = nodes.filter((n) => n.state === "revoked" || n.state === "identity_conflict").length;
-  const certs = nodes.filter((n) => n.state === "active" && certificateStatus(n).tone !== "ok").length;
-  const pending = nodes.filter((n) => (n.pendingSync ?? []).length > 0).length;
-  return (
-    <dl className="hx-panel hx-strip">
-      <div className="hx-strip-cell">
-        <dt>{t("nodes.summary.hosts")}</dt>
-        <dd className="hx-strip-value">{nodes.length}</dd>
-        <dd className="hx-strip-detail">{t("nodes.summary.hostsDetail", { unreachable, maintenance, trust })}</dd>
-      </div>
-      <div className="hx-strip-cell">
-        <dt>{t("nodes.summary.certificates")}</dt>
-        <dd className="hx-strip-value">{certs}</dd>
-        <dd className="hx-strip-detail">{t("nodes.summary.certificatesDetail")}</dd>
-      </div>
-      <div className="hx-strip-cell">
-        <dt>{t("nodes.summary.pending")}</dt>
-        <dd className="hx-strip-value">{pending}</dd>
-        <dd className="hx-strip-detail">{t("nodes.summary.pendingDetail")}</dd>
-      </div>
-    </dl>
-  );
 }
 
 function Filters({
@@ -267,7 +234,7 @@ function HostTable({
           <Table.Row>
             <Table.Head>{t("nodes.col.host")}</Table.Head>
             <Table.Head>{t("nodes.col.status")}</Table.Head>
-            <Table.Head>{t("nodes.col.lastContact")}</Table.Head>
+            <Table.Head className="c4">{t("nodes.col.lastContact")}</Table.Head>
             <Table.Head className="c5">{t("nodes.col.certificate")}</Table.Head>
             <Table.Head className="c5">{t("nodes.col.pending")}</Table.Head>
             <Table.Head>
@@ -300,7 +267,7 @@ function HostTable({
                   <HostStatusPill node={n} />
                   {note && <div className="hx-sub">{note}</div>}
                 </Table.Cell>
-                <Table.Cell className="hx-nowrap">
+                <Table.Cell className="hx-nowrap c4">
                   <LastContact node={n} />
                 </Table.Cell>
                 <Table.Cell className="c5">
@@ -310,35 +277,7 @@ function HostTable({
                   <PendingSync node={n} />
                 </Table.Cell>
                 <Table.Cell className="hx-acts">
-                  {actions.length > 0 && (
-                    <DropdownMenu>
-                      <DropdownMenu.Trigger
-                        render={
-                          <button
-                            type="button"
-                            className="hx-ib hx-ib--line"
-                            aria-label={t("nodes.moreFor", { name })}
-                            title={t("nodes.more")}
-                          >
-                            <DotsThreeIcon size={18} aria-hidden="true" />
-                          </button>
-                        }
-                      />
-                      <DropdownMenu.Content align="end">
-                        {actions.map((a) => (
-                          <DropdownMenu.Item key={a} disabled={allowed !== true} onClick={() => onAction(n, a)}>
-                            {allowed === false && <LockIcon size={14} aria-hidden="true" />}
-                            {t(`nodes.action.${a}`)}
-                          </DropdownMenu.Item>
-                        ))}
-                        {allowed === false && (
-                          <div className="hx-menu-note" role="note">
-                            {t("nodes.needWrite")}
-                          </div>
-                        )}
-                      </DropdownMenu.Content>
-                    </DropdownMenu>
-                  )}
+                  <NodeActionsMenu name={name} actions={actions} allowed={allowed} onAction={(a) => onAction(n, a)} />
                 </Table.Cell>
               </Table.Row>
             );

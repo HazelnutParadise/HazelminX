@@ -15,7 +15,16 @@ import { NodeActionDialog } from "./NodeActions";
 import { HostOverview } from "./monitor/HostOverview";
 import { NodeDisks } from "./storage/NodeDisks";
 import { NODES_PATH, nodeHref } from "./paths";
-import { CertificatePill, Field, HostStatusPill, LastContact, NodeError, PendingSync, WriteButton } from "./parts";
+import {
+  CertificatePill,
+  Field,
+  HostStatusPill,
+  LastContact,
+  NodeActionsMenu,
+  NodeError,
+  PendingSync,
+  WriteButton,
+} from "./parts";
 import { at, availableActions, hostStatusNote, type NodeAction } from "./status";
 import "./nodes.css";
 
@@ -66,10 +75,11 @@ export function NodePage() {
   );
 }
 
+/** Board E-Host tab order; containers, files, terminal, system and network come with their own tickets. */
 const TABS = [
   { key: "overview", path: "" },
-  { key: "system", path: "system" },
   { key: "disks", path: "disks" },
+  { key: "settings", path: "settings" },
 ] as const;
 
 function NodeDetail({ node: n, tab }: { node: Node; tab: string }) {
@@ -83,16 +93,7 @@ function NodeDetail({ node: n, tab }: { node: Node; tab: string }) {
     <>
       <PageHead
         title={name}
-        actions={actions.map((a) => (
-          <WriteButton
-            key={a}
-            allowed={canWrite}
-            variant={a === "revoke" || a === "remove" ? "secondary-destructive" : "secondary"}
-            onClick={() => setOpen(a)}
-          >
-            {t(`nodes.action.${a}`)}
-          </WriteButton>
-        ))}
+        actions={<NodeActionsMenu name={name} actions={actions} allowed={canWrite} onAction={setOpen} />}
       />
       <div className="hx-node-status">
         <HostStatusPill node={n} />
@@ -124,7 +125,7 @@ function NodeDetail({ node: n, tab }: { node: Node; tab: string }) {
         <HostOverview node={n} />
       ) : tab === "disks" ? (
         <NodeDisks node={n} />
-      ) : tab === "system" ? (
+      ) : tab === "settings" || tab === "system" ? (
         <SystemTab node={n} canWrite={canWrite} />
       ) : (
         <StateBlock title={t("nodes.monitor.tabs.notFound")} />

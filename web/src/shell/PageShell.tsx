@@ -21,7 +21,10 @@ export function PageShell({ page }: { page: PageKey }) {
   return (
     <>
       <PageHead title={name} />
-      <StateBlock title={t("page.emptyTitle", { name })} />
+      <StateBlock
+        title={t("page.emptyTitle", { name })}
+        detail={<span className="hx-note">{t("page.emptyHint")}</span>}
+      />
     </>
   );
 }

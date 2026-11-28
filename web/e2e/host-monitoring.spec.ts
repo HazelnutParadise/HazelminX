@@ -83,7 +83,7 @@ test("a host that never reported: the overview says so in every block, without z
   }
   await expect(page).toHaveURL(/range=30d/);
 
-  await tabs.getByRole("link", { name: "系統" }).click();
+  await tabs.getByRole("link", { name: "設定" }).click();
   await expect(page.getByRole("region", { name: "主機憑證" })).toBeVisible();
   await scanScreen(page, errors, "system tab");
 });

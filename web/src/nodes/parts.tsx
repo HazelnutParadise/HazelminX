@@ -1,6 +1,7 @@
 import { Button } from "@cloudflare/kumo/components/button";
+import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
 import { Tooltip } from "@cloudflare/kumo/components/tooltip";
-import { LockIcon } from "@phosphor-icons/react";
+import { DotsThreeIcon, LockIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isApiError } from "../auth/api";
@@ -12,7 +13,7 @@ import { activeLocale } from "../i18n";
 import { formatRelative } from "../lib/time";
 import { useNow } from "../shell/useNow";
 import type { Node } from "./api";
-import { at, certificateStatus, hostStatus, pendingSync } from "./status";
+import { at, certificateStatus, hostStatus, pendingSync, type NodeAction } from "./status";
 
 /** Host status pill (connection or trust state); offline and stale also say the channel is what failed. */
 export function HostStatusPill({ node }: { node: Node }) {
@@ -134,4 +135,52 @@ export function NodeError({ error }: { error: unknown }) {
     );
   }
   return <Notice tone="danger">{error instanceof Error ? error.message : JSON.stringify(error)}</Notice>;
+}
+
+/**
+ * The 「⋯」 menu of a host: rename, maintenance, rotate, revoke, remove. Used at the end of each list row and in
+ * the host page heading, so each page keeps a single primary button (DESIGN.md 每頁一個主按鈕).
+ */
+export function NodeActionsMenu({
+  name,
+  actions,
+  allowed,
+  onAction,
+}: {
+  name: string;
+  actions: NodeAction[];
+  allowed: boolean | undefined;
+  onAction: (a: NodeAction) => void;
+}) {
+  const { t } = useTranslation();
+  if (actions.length === 0) return null;
+  return (
+    <DropdownMenu>
+      <DropdownMenu.Trigger
+        render={
+          <button
+            type="button"
+            className="hx-ib hx-ib--line"
+            aria-label={t("nodes.moreFor", { name })}
+            title={t("nodes.more")}
+          >
+            <DotsThreeIcon size={18} aria-hidden="true" />
+          </button>
+        }
+      />
+      <DropdownMenu.Content align="end">
+        {actions.map((a) => (
+          <DropdownMenu.Item key={a} disabled={allowed !== true} onClick={() => onAction(a)}>
+            {allowed === false && <LockIcon size={14} aria-hidden="true" />}
+            {t(`nodes.action.${a}`)}
+          </DropdownMenu.Item>
+        ))}
+        {allowed === false && (
+          <div className="hx-menu-note" role="note">
+            {t("nodes.needWrite")}
+          </div>
+        )}
+      </DropdownMenu.Content>
+    </DropdownMenu>
+  );
 }

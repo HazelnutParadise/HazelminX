@@ -98,7 +98,7 @@ describe("sign-in", () => {
     await u.type(screen.getByLabelText("密碼"), "correct horse battery");
     await u.click(screen.getByRole("button", { name: "繼續" }));
 
-    await heading("平台設定");
+    await heading("設定");
     expect(router.state.location.pathname + router.state.location.search).toBe("/settings?tab=https");
     expect(core.callsTo("POST /management/v1/auth/login")[0]!.body).toEqual({
       username: "tim",
@@ -195,7 +195,7 @@ describe("sign-in", () => {
     await u.click(await screen.findByRole("button", { name: "使用復原碼" }));
     await u.type(screen.getByLabelText("復原碼"), " 7KQ2-9MXD ");
     await u.click(screen.getByRole("button", { name: "確認" }));
-    await heading("總覽");
+    await heading("首頁");
     expect(core.callsTo("POST /management/v1/auth/login/second-factor")[0]!.body).toEqual({
       challengeToken: "ch-2",
       method: "recovery-code",
@@ -271,7 +271,7 @@ describe("sign-in edge cases", () => {
     await new Promise((r) => setTimeout(r, 1200));
     expect(screen.queryByText("這次登入已逾時 · 請重新輸入密碼")).toBeNull();
     await u.type(screen.getByRole("textbox", { name: "輸入驗證器上的 6 位數" }), "123456");
-    await heading("總覽");
+    await heading("首頁");
   });
 
   it("explains a passkey that cannot be used on this page, and an account with no usable method", async () => {
@@ -359,8 +359,8 @@ describe("first run and enrolment", () => {
     await u.click(cont);
 
     await heading("開始使用");
-    await u.click(screen.getByRole("button", { name: "先到總覽，之後再說" }));
-    await heading("總覽");
+    await u.click(screen.getByRole("button", { name: "先到首頁，之後再說" }));
+    await heading("首頁");
     expect(core.callsTo("POST /management/v1/setup")[0]!.body).toEqual({
       setupCode: "HZX-SETUP-4KQ2",
       username: "tim",
@@ -400,7 +400,7 @@ describe("shell", () => {
   it("shows the signed-in user and signs out to the login page", async () => {
     const { core } = coreWithSession({ signedIn: true });
     const router = renderAt("/settings");
-    await heading("平台設定");
+    await heading("設定");
     const u = userEvent.setup();
     await u.click(screen.getByRole("button", { name: "tim · 擁有者" }));
     await u.click(await screen.findByRole("menuitem", { name: "登出" }));
@@ -425,7 +425,7 @@ describe("shell", () => {
     const { core, state } = coreWithSession({ signedIn: true });
     core.on("POST /management/v1/auth/logout", apiError(502, "PLATFORM_DEGRADED"));
     renderAt("/settings");
-    await heading("平台設定");
+    await heading("設定");
     const u = userEvent.setup();
     await u.click(screen.getByRole("button", { name: "tim · 擁有者" }));
     await u.click(await screen.findByRole("menuitem", { name: "登出" }));
@@ -446,7 +446,7 @@ describe("shell", () => {
     const { core, state } = coreWithSession({ signedIn: true });
     core.on("POST /management/v1/auth/logout", apiError(502, "PLATFORM_DEGRADED"));
     renderAt("/settings");
-    await heading("平台設定");
+    await heading("設定");
     const u = userEvent.setup();
     await u.click(screen.getByRole("button", { name: "tim · 擁有者" }));
     await u.click(await screen.findByRole("menuitem", { name: "登出" }));
@@ -534,7 +534,7 @@ describe("account security", () => {
     return core;
   }
 
-  it("lists second factors, recovery codes, devices and the idle timeout", async () => {
+  it("lists second factors and recovery codes, then devices and the idle timeout in their own section", async () => {
     accountCore();
     renderAt("/account/security");
     await heading("帳號安全 · tim");
@@ -548,7 +548,12 @@ describe("account security", () => {
 
     expect(screen.getByText("剩 3 / 10 個")).toBeInTheDocument();
     expect(screen.getByText("已用 7 個")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /登入中的裝置/ })).toBeNull();
 
+    // Devices and the idle timeout are the second section of the account menu.
+    await userEvent
+      .setup()
+      .click(within(screen.getByRole("navigation", { name: "帳號選單" })).getByRole("link", { name: "登入中的裝置" }));
     const d = await screen.findByRole("region", { name: "登入中的裝置 · 2" });
     expect(within(d).getByText("Safari · macOS")).toBeInTheDocument();
     expect(within(d).getByText("目前這一個")).toBeInTheDocument();
@@ -562,7 +567,7 @@ describe("account security", () => {
     const core = accountCore();
     core.on("DELETE /management/v1/me/sessions/s2", { status: 204 });
     core.on("POST /management/v1/me/sessions/revoke-others", { status: 200, body: { revoked: 1 } });
-    renderAt("/account/security");
+    renderAt("/account/security/devices");
     const u = userEvent.setup();
     await u.click(await screen.findByRole("button", { name: "撤銷 Chrome · Windows（198.51.100.20）" }));
     await waitFor(() => expect(core.callsTo("DELETE /management/v1/me/sessions/s2")).toHaveLength(1));
