@@ -153,6 +153,7 @@ test.describe("signed out", () => {
 
     await page.goto("/account/security");
     await expect(page.getByRole("region", { name: "二次驗證 · 1" }).getByText("剛剛")).toBeVisible();
+    await page.getByRole("navigation", { name: "帳號選單" }).getByRole("link", { name: "登入中的裝置" }).click();
     await expect(page.getByRole("region", { name: /登入中的裝置/ }).getByText("目前這一個")).toBeVisible();
   });
 
@@ -177,19 +178,24 @@ test.describe("account security", () => {
     await expect(h1(page)).toHaveText("帳號安全 · owner");
     await expect(page.getByRole("region", { name: "二次驗證 · 1" }).getByText("驗證器 App")).toBeVisible();
     await expect(page.getByText(/^剩 \d+ \/ 10 個$/)).toBeVisible();
+    await page.goto("/account/security/devices");
     await expect(page.getByRole("region", { name: /^登入中的裝置 · \d+$/ }).getByText("目前這一個")).toBeVisible();
     await expect(page.getByText("12 小時（預設）")).toBeVisible();
-    for (const [width, mode] of [
-      [1440, "dark"],
-      [1024, "dark"],
-      [768, "dark"],
-      [360, "dark"],
-      [1440, "light"],
-      [360, "light"],
-    ] as const) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.evaluate((m) => document.documentElement.setAttribute("data-mode", m), mode);
-      expect(await scanIssues(page), `@${width} ${mode}`).toEqual([]);
+    for (const section of ["/account/security/devices", "/account/security"]) {
+      await page.goto(section);
+      await h1(page).waitFor();
+      for (const [width, mode] of [
+        [1440, "dark"],
+        [1024, "dark"],
+        [768, "dark"],
+        [360, "dark"],
+        [1440, "light"],
+        [360, "light"],
+      ] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate((m) => document.documentElement.setAttribute("data-mode", m), mode);
+        expect(await scanIssues(page), `${section} @${width} ${mode}`).toEqual([]);
+      }
     }
     // The last factor of an owner cannot be removed.
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -211,7 +217,7 @@ test.describe("account security", () => {
     await pageB.goto("/settings");
     await expect(h1(pageB)).toHaveText("設定");
 
-    await pageA.goto("/account/security");
+    await pageA.goto("/account/security/devices");
     const devices = pageA.getByRole("region", { name: "登入中的裝置 · 2" });
     await expect(devices).toBeVisible();
     await pageA.getByRole("button", { name: "登出其他所有裝置" }).click();
@@ -229,7 +235,7 @@ test.describe("account security", () => {
     const a = await signedInContext(browser, user);
     const b = await signedInContext(browser, user);
     const pageA = await a.newPage();
-    await pageA.goto("/account/security");
+    await pageA.goto("/account/security/devices");
     const devices = pageA.getByRole("region", { name: "登入中的裝置 · 2" });
     await devices.getByRole("button", { name: /^撤銷 / }).click();
     await expect(pageA.getByRole("region", { name: "登入中的裝置 · 1" })).toBeVisible();
@@ -244,7 +250,7 @@ test.describe("account security", () => {
     const user = await enrollTotp(await createUser("auditor"));
     const ctx = await signedInContext(browser, user);
     const page = await ctx.newPage();
-    await page.goto("/account/security");
+    await page.goto("/account/security/devices");
     await page.getByRole("combobox", { name: "閒置多久自動登出" }).click();
     await page.getByRole("option", { name: "30 分鐘" }).click();
     await expect(page.getByRole("combobox", { name: "閒置多久自動登出" })).toHaveText(/30 分鐘/);

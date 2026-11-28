@@ -534,7 +534,7 @@ describe("account security", () => {
     return core;
   }
 
-  it("lists second factors, recovery codes, devices and the idle timeout", async () => {
+  it("lists second factors and recovery codes, then devices and the idle timeout in their own section", async () => {
     accountCore();
     renderAt("/account/security");
     await heading("帳號安全 · tim");
@@ -548,7 +548,12 @@ describe("account security", () => {
 
     expect(screen.getByText("剩 3 / 10 個")).toBeInTheDocument();
     expect(screen.getByText("已用 7 個")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /登入中的裝置/ })).toBeNull();
 
+    // Devices and the idle timeout are the second section of the account menu.
+    await userEvent
+      .setup()
+      .click(within(screen.getByRole("navigation", { name: "帳號選單" })).getByRole("link", { name: "登入中的裝置" }));
     const d = await screen.findByRole("region", { name: "登入中的裝置 · 2" });
     expect(within(d).getByText("Safari · macOS")).toBeInTheDocument();
     expect(within(d).getByText("目前這一個")).toBeInTheDocument();
@@ -562,7 +567,7 @@ describe("account security", () => {
     const core = accountCore();
     core.on("DELETE /management/v1/me/sessions/s2", { status: 204 });
     core.on("POST /management/v1/me/sessions/revoke-others", { status: 200, body: { revoked: 1 } });
-    renderAt("/account/security");
+    renderAt("/account/security/devices");
     const u = userEvent.setup();
     await u.click(await screen.findByRole("button", { name: "撤銷 Chrome · Windows（198.51.100.20）" }));
     await waitFor(() => expect(core.callsTo("DELETE /management/v1/me/sessions/s2")).toHaveLength(1));

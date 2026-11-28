@@ -7,6 +7,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { NavLink, useParams } from "react-router";
+import { PAGES } from "../app/navigation";
 import {
   authApi,
   authKeys,
@@ -65,24 +67,51 @@ function factorRows(f: FactorSummary, t: TFunction): FactorRow[] {
   return rows;
 }
 
+const SECTIONS = [
+  { key: "factors", path: "" },
+  { key: "devices", path: "devices" },
+] as const;
+
 /**
- * The signed-in user's own security (board AccountSecurity, ticket 014 API): second factors, recovery codes,
- * signed-in devices and the idle timeout.
+ * The signed-in user's own security (board E-Account, ticket 014 API). A settings-style page: a small menu on the
+ * left picks one section, 二次驗證 (factors and recovery codes) or 登入中的裝置 (devices and the idle timeout).
  */
 export function AccountSecurityPage() {
   const { t } = useTranslation();
   const session = useSession();
+  const { "*": rest = "" } = useParams();
+  const section = rest === "devices" ? "devices" : "factors";
   const username = session.status === "signed-in" ? session.session.user.username : "";
   const title = username ? t("account.title", { username }) : t("nav.accountSecurity");
   useDocumentTitle(t("nav.accountSecurity"));
   return (
     <>
       <PageHead title={title} />
-      <div className="hx-account">
-        <FactorsPanel />
-        <RecoveryPanel />
-        <SessionsPanel />
-        <IdlePanel />
+      <div className="hx-settings">
+        <nav className="hx-settings-menu hx-scroll" aria-label={t("account.menu")}>
+          {SECTIONS.map((x) => (
+            <NavLink
+              key={x.key}
+              to={x.path ? `${PAGES.accountSecurity.path}/${x.path}` : PAGES.accountSecurity.path}
+              end
+            >
+              {t(`account.section.${x.key}`)}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="hx-settings-body">
+          {section === "factors" ? (
+            <>
+              <FactorsPanel />
+              <RecoveryPanel />
+            </>
+          ) : (
+            <>
+              <SessionsPanel />
+              <IdlePanel />
+            </>
+          )}
+        </div>
       </div>
     </>
   );

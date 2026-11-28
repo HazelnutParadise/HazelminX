@@ -321,6 +321,11 @@
       "minutes_other": "{{count}} minutes",
       "hours_one": "{{count}} hour",
       "hours_other": "{{count}} hours"
+    },
+    "menu": "Account menu",
+    "section": {
+      "factors": "Second factors",
+      "devices": "Signed-in devices"
     }
   },
   "kumo": {
@@ -388,14 +393,6 @@
       "removal": "Removal",
       "certificate-rotation": "New certificate",
       "maintenance-recheck": "Post-maintenance check"
-    },
-    "summary": {
-      "hosts": "Hosts",
-      "hostsDetail": "{{unreachable}} not responding · {{maintenance}} in maintenance · {{trust}} revoked or in conflict",
-      "certificates": "Certificates to handle",
-      "certificatesDetail": "Expiring, expired or rotating",
-      "pending": "With changes not delivered",
-      "pendingDetail": "Sent when the host connects next"
     },
     "filter": {
       "search": "Search",

@@ -21,9 +21,7 @@ import { CertificatePill, HostStatusPill, LastContact, NodeActionsMenu, PendingS
 import {
   availableActions,
   apiState,
-  certificateStatus,
   hasFilters,
-  isUnreachable,
   matchesStatus,
   readFilters,
   STATUS_FILTERS,
@@ -81,7 +79,6 @@ export function NodesPage() {
         />
       ) : (
         <>
-          <Summary nodes={all.data.items} />
           <section className="hx-panel" aria-labelledby="hx-hosts-title">
             <div className="hx-panel-head">
               <h2 id="hx-hosts-title">{t("nodes.listTitle", { count: rows.length })}</h2>
@@ -145,35 +142,6 @@ function describeFilters(f: HostFilters, t: TFunction): string {
   if (f.tag) parts.push(t("nodes.filter.describeTag", { tag: f.tag }));
   if (f.group) parts.push(t("nodes.filter.describeGroup", { group: f.group }));
   return t("nodes.noMatch.detail", { conditions: parts.join(t("nodes.listSeparator")) });
-}
-
-/** Stat strip (DESIGN.md stat strip): hosts by state, certificates that need attention, changes not delivered. */
-function Summary({ nodes }: { nodes: Node[] }) {
-  const { t } = useTranslation();
-  const unreachable = nodes.filter(isUnreachable).length;
-  const maintenance = nodes.filter((n) => n.state === "active" && n.maintenance.enabled).length;
-  const trust = nodes.filter((n) => n.state === "revoked" || n.state === "identity_conflict").length;
-  const certs = nodes.filter((n) => n.state === "active" && certificateStatus(n).tone !== "ok").length;
-  const pending = nodes.filter((n) => (n.pendingSync ?? []).length > 0).length;
-  return (
-    <dl className="hx-panel hx-strip">
-      <div className="hx-strip-cell">
-        <dt>{t("nodes.summary.hosts")}</dt>
-        <dd className="hx-strip-value">{nodes.length}</dd>
-        <dd className="hx-strip-detail">{t("nodes.summary.hostsDetail", { unreachable, maintenance, trust })}</dd>
-      </div>
-      <div className="hx-strip-cell">
-        <dt>{t("nodes.summary.certificates")}</dt>
-        <dd className="hx-strip-value">{certs}</dd>
-        <dd className="hx-strip-detail">{t("nodes.summary.certificatesDetail")}</dd>
-      </div>
-      <div className="hx-strip-cell">
-        <dt>{t("nodes.summary.pending")}</dt>
-        <dd className="hx-strip-value">{pending}</dd>
-        <dd className="hx-strip-detail">{t("nodes.summary.pendingDetail")}</dd>
-      </div>
-    </dl>
-  );
 }
 
 function Filters({
@@ -266,7 +234,7 @@ function HostTable({
           <Table.Row>
             <Table.Head>{t("nodes.col.host")}</Table.Head>
             <Table.Head>{t("nodes.col.status")}</Table.Head>
-            <Table.Head>{t("nodes.col.lastContact")}</Table.Head>
+            <Table.Head className="c4">{t("nodes.col.lastContact")}</Table.Head>
             <Table.Head className="c5">{t("nodes.col.certificate")}</Table.Head>
             <Table.Head className="c5">{t("nodes.col.pending")}</Table.Head>
             <Table.Head>
@@ -299,7 +267,7 @@ function HostTable({
                   <HostStatusPill node={n} />
                   {note && <div className="hx-sub">{note}</div>}
                 </Table.Cell>
-                <Table.Cell className="hx-nowrap">
+                <Table.Cell className="hx-nowrap c4">
                   <LastContact node={n} />
                 </Table.Cell>
                 <Table.Cell className="c5">

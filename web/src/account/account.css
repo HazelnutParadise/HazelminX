@@ -1,13 +1,40 @@
-/* Account security (board AccountSecurity): stacked panels with a 40px title row. */
+/* Settings-style page (DESIGN.md Layout): a 190px menu on the left and one section of stacked panels. */
 
-.hx-account {
+.hx-settings {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
 }
-.hx-account > .hx-panel:nth-child(-n + 3) {
-  grid-column: 1 / -1;
+.hx-settings-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hx-settings-menu a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--text-color-kumo-default);
+  text-decoration: none;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.hx-settings-menu a:hover {
+  background: var(--color-kumo-elevated);
+}
+.hx-settings-menu a[aria-current="page"] {
+  background: var(--hx-accent-soft);
+  color: var(--text-color-kumo-brand);
+  font-weight: 600;
+}
+.hx-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 
 .hx-panel-head {
@@ -86,14 +113,23 @@
   min-width: 220px;
 }
 
+/* Below 900px the menu becomes one horizontally scrolling row. */
 @media (max-width: 900px) {
-  .hx-account {
+  .hx-settings {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .hx-settings-menu {
+    flex-direction: row;
+    overflow-x: auto;
   }
 }
 
 @media (max-width: 767px) {
-  .hx-account button {
+  .hx-settings-menu a {
+    min-height: 44px;
+  }
+  .hx-settings button {
     min-height: 44px;
   }
   .hx-ib--line {

@@ -48,7 +48,7 @@ export const routes: RouteObject[] = [
                 ? { index: true, element: <PageShell page={p.key} /> }
                 : { path: p.path.slice(1) + "/*", element: <PageShell page={p.key} /> },
             ),
-          { path: PAGES.accountSecurity.path.slice(1), element: <AccountSecurityPage /> },
+          { path: PAGES.accountSecurity.path.slice(1) + "/*", element: <AccountSecurityPage /> },
           { path: PAGES.nodes.path.slice(1), element: <NodesPage /> },
           { path: `${PAGES.nodes.path.slice(1)}/new`, element: <AddNodePage /> },
           { path: `${PAGES.nodes.path.slice(1)}/:id/*`, element: <NodePage /> },

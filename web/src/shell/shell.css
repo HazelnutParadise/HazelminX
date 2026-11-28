@@ -231,6 +231,13 @@
 .hx-side[data-state="collapsed"] .hx-count--attention {
   background: var(--hx-danger-fill);
 }
+/* The footer holds 擴充功能、設定、說明 and 收合: it keeps its height and the entries above scroll instead. */
+.hx-side [data-sidebar="content"] {
+  min-height: 0;
+}
+.hx-side [data-sidebar="footer"] {
+  flex: none;
+}
 /* 主機's children (容器、排程、更新): indented under the parent's label, no icon (DESIGN.md 資訊架構). */
 .hx-side .hx-nav-child [data-sidebar="menu-button"] {
   padding-left: 36px;

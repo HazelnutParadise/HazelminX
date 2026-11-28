@@ -308,6 +308,11 @@
       "defaultIs": "{{duration}}（預設）",
       "minutes": "{{count}} 分鐘",
       "hours": "{{count}} 小時"
+    },
+    "menu": "帳號選單",
+    "section": {
+      "factors": "二次驗證",
+      "devices": "登入中的裝置"
     }
   },
   "kumo": {
@@ -375,14 +380,6 @@
       "removal": "移除",
       "certificate-rotation": "新憑證",
       "maintenance-recheck": "維護後重新檢查"
-    },
-    "summary": {
-      "hosts": "主機",
-      "hostsDetail": "{{unreachable}} 沒有回應 · {{maintenance}} 維護中 · {{trust}} 撤銷或衝突",
-      "certificates": "憑證要處理",
-      "certificatesDetail": "即將到期、已過期或輪替中",
-      "pending": "有待送出事項",
-      "pendingDetail": "主機下次連線時送出"
     },
     "filter": {
       "search": "搜尋",
