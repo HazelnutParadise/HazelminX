@@ -6,8 +6,11 @@ import { useSession } from "../auth/session";
 
 export type PlatformState = components["schemas"]["platformStateResponse"];
 
-/** Platform.mode values the screens have their own sentence for (api.PlatformDBReadOnly). */
-export const PLATFORM_MODE = { databaseReadOnly: "database-read-only" } as const;
+/** Platform.mode values the screens have their own sentence for (api.PlatformDBReadOnly, control.ModeSuperseded). */
+export const PLATFORM_MODE = {
+  databaseReadOnly: "database-read-only",
+  controlSuperseded: "control-superseded",
+} as const;
 
 /** How often the platform state is read, so the bar appears and leaves without a reload. */
 export const PLATFORM_REFRESH_MS = 10_000;
