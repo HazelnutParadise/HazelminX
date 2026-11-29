@@ -9,6 +9,8 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { PageHead } from "../shell/PageShell";
+import { ListFoot } from "../lists/ListFoot";
+import { useShownRows } from "../lists/useShownRows";
 import { LoadFailure, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
 import type { Node } from "./api";
@@ -56,6 +58,7 @@ export function NodesPage() {
     [source.data, filters.status],
   );
   const setFilters = (f: HostFilters) => setParams(writeFilters(f), { replace: true });
+  const drawn = useShownRows(rows, JSON.stringify(filters));
   // Kept here, not in the table: a host can leave the filtered rows (maintenance started, it reconnected)
   // while its dialog is open, and the dialog must stay with its input and its result.
   const [open, setOpen] = useState<{ node: Node; action: NodeAction } | null>(null);
@@ -124,12 +127,14 @@ export function NodesPage() {
                 />
               </div>
             ) : (
-              <HostTable rows={rows} canWrite={canWrite} onAction={(node, action) => setOpen({ node, action })} />
+              <HostTable
+                rows={drawn.shown}
+                canWrite={canWrite}
+                onAction={(node, action) => setOpen({ node, action })}
+              />
             )}
-            {source.data && !source.data.complete && (
-              <p className="hx-note hx-panel-note">
-                {t("nodes.capped", { shown: source.data.items.length, total: source.data.page.total ?? "?" })}
-              </p>
+            {source.data && source.data.items.length > 0 && (
+              <ListFoot shown={drawn.shown.length} page={source.data.page} onMore={drawn.more} />
             )}
           </section>
         </>

@@ -8,6 +8,8 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { PICK_REPO_PATH } from "../github/paths";
 import { PageHead } from "../shell/PageShell";
+import { ListFoot } from "../lists/ListFoot";
+import { useShownRows } from "../lists/useShownRows";
 import { LoadFailure, PageSkeleton, PartialNote, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
 import { projectKeys, projectsApi, type Project } from "./api";
@@ -26,6 +28,7 @@ export function ProjectsPage() {
   const [creating, setCreating] = useState(false);
   const list = useQuery({ queryKey: projectKeys.list, queryFn: ({ signal }) => projectsApi.list(signal) });
   const items = list.data?.items ?? [];
+  const drawn = useShownRows(items);
   const add = (
     <>
       <LinkButton variant="secondary" href={PICK_REPO_PATH}>
@@ -73,7 +76,8 @@ export function ProjectsPage() {
           <div className="hx-panel-head">
             <h2 id="hx-projects-title">{t("projects.listTitle", { count: items.length })}</h2>
           </div>
-          <ProjectTable rows={items} />
+          <ProjectTable rows={drawn.shown} />
+          <ListFoot shown={drawn.shown.length} page={list.data.page} onMore={drawn.more} />
         </section>
       )}
       {creating && <CreateProjectDialog onClose={() => setCreating(false)} />}

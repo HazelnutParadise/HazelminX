@@ -58,7 +58,15 @@ function session(role: string) {
 
 const page = (items: unknown[]) => ({
   items,
-  page: { limit: 200, total: items.length, capped: false, timedOut: false },
+  page: {
+    limit: 200,
+    queryCap: 10000,
+    timeoutSeconds: 10,
+    sort: "name",
+    total: items.length,
+    capped: false,
+    timedOut: false,
+  },
 });
 const project = {
   id: "prj_1",

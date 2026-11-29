@@ -11,6 +11,8 @@ import { useTranslation } from "react-i18next";
 import { Notice } from "../auth/parts";
 import { useSession } from "../auth/session";
 import { GuardedButton, Panel, When } from "../projects/parts";
+import { ListFoot } from "../lists/ListFoot";
+import { useShownRows } from "../lists/useShownRows";
 import { LoadFailure, StaleNote, StateBlock } from "../shell/PageStates";
 import { useNow } from "../shell/useNow";
 import { AppsPanel } from "./AppsPanel";
@@ -40,6 +42,7 @@ export function ConnectionsSection() {
   });
   const [adding, setAdding] = useState(false);
   const rows = list.data?.items ?? [];
+  const drawn = useShownRows(rows);
 
   if (perms.use === false) {
     return (
@@ -116,12 +119,15 @@ export function ConnectionsSection() {
                     </Table.Cell>
                   </Table.Row>
                 )}
-                {rows.map((c) => (
+                {drawn.shown.map((c) => (
                   <ConnectionRow key={c.id} connection={c} />
                 ))}
               </Table.Body>
             </Table>
           </div>
+        )}
+        {list.data && rows.length > 0 && (
+          <ListFoot shown={drawn.shown.length} page={list.data.page} onMore={drawn.more} />
         )}
       </Panel>
       <AppsPanel />

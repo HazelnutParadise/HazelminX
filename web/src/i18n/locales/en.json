@@ -172,6 +172,26 @@
     "offline": "This computer is offline",
     "offlineDetail": "The page shows data read before it went offline and updates when the connection is back. The hosts are not affected."
   },
+  "lists": {
+    "foot": {
+      "shown": "Showing {{shown}} of {{total}}",
+      "capped": "Showing {{shown}} · the first {{cap}} of {{total}} can be browsed",
+      "unknownTotal": "Showing {{shown}} · the query timed out, total unknown",
+      "bounds": "{{limit}} per page · up to {{cap}} can be browsed · queries time out after {{seconds}} s",
+      "more": "Load more",
+      "background": "Run as a job"
+    },
+    "result": {
+      "title": "Query result",
+      "stored": "{{stored}} stored of {{total}} matching",
+      "storedUnknown": "{{stored}} stored",
+      "keptUntil": "kept until {{time}}",
+      "truncated": "Only the first {{stored}} are stored · narrow the filters to see the rest",
+      "purged": "The retention period has passed and the result was deleted · run the query again",
+      "none": "Nothing matches.",
+      "notYours": "Only the account that ran this query can see its result."
+    }
+  },
   "roles": {
     "owner": "Owner",
     "platform_admin": "Platform admin",
@@ -417,7 +437,6 @@
     "noHostInfo": "The host has not reported yet",
     "listSeparator": ", ",
     "listTitle": "Hosts · {{count}}",
-    "capped": "Showing the first {{shown}} of {{total}} hosts",
     "col": {
       "host": "Host",
       "status": "Status",
@@ -1891,12 +1910,6 @@
     "noAccess": {
       "title": "This account cannot see jobs",
       "detail": "It needs read access to the platform. Ask an owner for a role."
-    },
-    "foot": {
-      "shown": "Showing {{shown}} of {{total}}",
-      "capped": "Showing {{shown}}; the first {{cap}} of {{total}} can be browsed",
-      "unknownTotal": "Showing {{shown}}; the query timed out, total unknown",
-      "more": "Load more"
     },
     "requester": {
       "system": "Platform",

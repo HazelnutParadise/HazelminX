@@ -12,6 +12,7 @@ import { formatRelative } from "../lib/time";
 import { useNodeList } from "../nodes/hooks";
 import { at } from "../nodes/status";
 import { PageHead } from "../shell/PageShell";
+import { ListFoot } from "../lists/ListFoot";
 import { LoadFailure, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
 import { useNow } from "../shell/useNow";
@@ -176,21 +177,13 @@ export function ActivityPage() {
         ) : (
           <JobTable rows={list.items} hostNames={hostNames} userNames={userNames} onOpen={(id) => set("job", id)} />
         )}
-        {list.data && list.items.length > 0 && (
-          <div className="hx-panel-note hx-job-foot">
-            <span className="hx-note">
-              {list.meta?.timedOut
-                ? t("jobs.foot.unknownTotal", { shown: list.items.length })
-                : list.meta?.capped
-                  ? t("jobs.foot.capped", { shown: list.items.length, cap: list.meta.queryCap, total: list.meta.total })
-                  : t("jobs.foot.shown", { shown: list.items.length, total: list.meta?.total ?? list.items.length })}
-            </span>
-            {list.hasNextPage && (
-              <Button variant="secondary" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-                {t("jobs.foot.more")}
-              </Button>
-            )}
-          </div>
+        {list.meta && list.items.length > 0 && (
+          <ListFoot
+            shown={list.items.length}
+            page={list.meta}
+            onMore={list.hasNextPage ? () => void list.fetchNextPage() : undefined}
+            loadingMore={list.isFetchingNextPage}
+          />
         )}
       </section>
       {open && <JobPanel jobId={open} onClose={() => set("job", undefined)} />}

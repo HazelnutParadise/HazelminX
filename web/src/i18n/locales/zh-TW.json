@@ -164,6 +164,26 @@
     "offline": "這台電腦離線了",
     "offlineDetail": "畫面上是離線前讀到的資料，連上線後會自動更新。主機不受影響。"
   },
+  "lists": {
+    "foot": {
+      "shown": "已顯示 {{shown}} 筆，共 {{total}} 筆",
+      "capped": "已顯示 {{shown}} 筆 · 可瀏覽前 {{cap}} 筆／總數 {{total}}",
+      "unknownTotal": "已顯示 {{shown}} 筆 · 查詢逾時，總數未知",
+      "bounds": "每頁 {{limit}} 筆 · 最多瀏覽 {{cap}} 筆 · 查詢 {{seconds}} 秒逾時",
+      "more": "載入更多",
+      "background": "改成背景工作"
+    },
+    "result": {
+      "title": "查詢結果",
+      "stored": "存了 {{stored}} 筆，符合的共 {{total}} 筆",
+      "storedUnknown": "存了 {{stored}} 筆",
+      "keptUntil": "保留到 {{time}}",
+      "truncated": "只存前 {{stored}} 筆 · 縮小篩選條件可以看到其餘的",
+      "purged": "保留期限已過，結果已經刪除 · 重新查詢一次",
+      "none": "沒有符合的資料。",
+      "notYours": "結果只有送出這個查詢的帳號看得到。"
+    }
+  },
   "roles": {
     "owner": "擁有者",
     "platform_admin": "平台管理員",
@@ -404,7 +424,6 @@
     "noHostInfo": "主機還沒回報資料",
     "listSeparator": "、",
     "listTitle": "主機 · {{count}}",
-    "capped": "只列出前 {{shown}} 台，共 {{total}} 台",
     "col": {
       "host": "主機",
       "status": "狀態",
@@ -1863,12 +1882,6 @@
     "noAccess": {
       "title": "這個帳號不能看工作",
       "detail": "需要平台的讀取權限，請找擁有者指派角色。"
-    },
-    "foot": {
-      "shown": "已顯示 {{shown}} 筆，共 {{total}} 筆",
-      "capped": "已顯示 {{shown}} 筆；最多可瀏覽前 {{cap}} 筆，總數 {{total}}",
-      "unknownTotal": "已顯示 {{shown}} 筆；查詢逾時，總數未知",
-      "more": "載入更多"
     },
     "requester": {
       "system": "平台",

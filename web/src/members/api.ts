@@ -4,6 +4,7 @@
  */
 import { apiFetch } from "../api/client";
 import type { components } from "../api/schema.gen";
+import { readWholeList } from "../lists/api";
 
 type S = components["schemas"];
 export type UserDetail = S["UserDetail"];
@@ -27,7 +28,7 @@ export const GLOBAL: Grant["scope"] = { kind: "global", id: "*" };
 export const INVITE_HOURS = [24, 72, 168, 720] as const;
 
 export const membersApi = {
-  users: (signal?: AbortSignal) => apiFetch<S["ListResponse_iam.UserDetail"]>(`${BASE}/users?limit=200`, { signal }),
+  users: (signal?: AbortSignal) => readWholeList<S["UserDetail"]>(`${BASE}/users`, signal),
   roles: (signal?: AbortSignal) => apiFetch<{ roles: RoleInfo[] }>(`${BASE}/roles`, { signal }),
   invitations: (signal?: AbortSignal) =>
     apiFetch<S["invitationsResponse"]>(`${BASE}/invitations?state=pending`, { signal }),

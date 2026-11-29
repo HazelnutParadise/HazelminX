@@ -6,6 +6,7 @@
  */
 import { apiFetch } from "../api/client";
 import type { components } from "../api/schema.gen";
+import { readWholeList } from "../lists/api";
 import type { Maybe } from "../nodes/monitor/api";
 
 type S = components["schemas"];
@@ -65,12 +66,12 @@ export function requestId(): string {
 }
 
 export const projectsApi = {
-  list: (signal?: AbortSignal) =>
-    apiFetch<S["ListResponse_projects.Project"]>(`${BASE}/projects?limit=200`, { signal }),
+  /** Every project the account may see; `page` says when the list stopped before its end. */
+  list: (signal?: AbortSignal) => readWholeList<Project>(`${BASE}/projects`, signal),
   get: (id: string) => apiFetch<S["projectResponse"]>(`${BASE}/projects/${enc(id)}`),
   create: (body: S["ProjectInput"]) => apiFetch<S["projectResponse"]>(`${BASE}/projects`, { method: "POST", body }),
   environments: (id: string, signal?: AbortSignal) =>
-    apiFetch<S["ListResponse_projects.Environment"]>(`${BASE}/projects/${enc(id)}/environments?limit=200`, { signal }),
+    readWholeList<Environment>(`${BASE}/projects/${enc(id)}/environments`, signal),
   createEnvironment: (id: string, body: S["EnvironmentInput"]) =>
     apiFetch<S["projectEnvironmentResponse"]>(`${BASE}/projects/${enc(id)}/environments`, { method: "POST", body }),
 
