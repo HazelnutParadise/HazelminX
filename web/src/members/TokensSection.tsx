@@ -1,12 +1,12 @@
+import { AppDialog } from "../components/AppDialog";
 import { Button } from "@cloudflare/kumo/components/button";
 import { Checkbox } from "@cloudflare/kumo/components/checkbox";
-import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { Input } from "@cloudflare/kumo/components/input";
 import { Select } from "@cloudflare/kumo/components/select";
 import { Table } from "@cloudflare/kumo/components/table";
 import { CopyIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiFetch, type ApiError } from "../api/client";
 import type { components } from "../api/schema.gen";
@@ -182,30 +182,6 @@ export function TokensSection() {
   );
 }
 
-function Frame({
-  title,
-  children,
-  actions,
-  onClose,
-  sticky = false,
-}: {
-  title: string;
-  children: ReactNode;
-  actions: ReactNode;
-  onClose: () => void;
-  sticky?: boolean;
-}) {
-  return (
-    <Dialog.Root open disablePointerDismissal={sticky} onOpenChange={(o: boolean) => !o && onClose()}>
-      <Dialog className="hx-dialog" size="base">
-        <Dialog.Title className="hx-dialog-title">{title}</Dialog.Title>
-        <div className="hx-dialog-body">{children}</div>
-        <div className="hx-dialog-actions">{actions}</div>
-      </Dialog>
-    </Dialog.Root>
-  );
-}
-
 /** A token can carry only what the account itself holds, so the choices are the account's own roles. */
 function NewTokenDialog({
   names,
@@ -241,10 +217,11 @@ function NewTokenDialog({
   });
   const error = create.error instanceof ReauthCancelled ? null : create.error;
   return (
-    <Frame
+    <AppDialog
       title={t("tokens.new.title")}
       onClose={onClose}
-      sticky={name !== "" || create.isPending}
+      dirty={name !== ""}
+      busy={create.isPending}
       actions={
         <>
           <Button variant="secondary" onClick={onClose} disabled={create.isPending}>
@@ -304,7 +281,7 @@ function NewTokenDialog({
         />
         {error ? <ApiErrorMessage error={error as unknown as ApiError} /> : null}
       </form>
-    </Frame>
+    </AppDialog>
   );
 }
 
@@ -312,10 +289,10 @@ function CreatedDialog({ created, onClose }: { created: Created; onClose: () => 
   const { t } = useTranslation();
   const [copied, copy] = useCopy();
   return (
-    <Frame
+    <AppDialog
       title={t("tokens.created.title", { name: created.token.name })}
       onClose={onClose}
-      sticky
+      noBackdropClose
       actions={
         <Button variant="primary" onClick={onClose}>
           {t("members.issued.done")}
@@ -335,7 +312,7 @@ function CreatedDialog({ created, onClose }: { created: Created; onClose: () => 
       <p className="hx-note">
         {t("members.issued.expires", { time: at(created.token.expiresAt) ?? created.token.expiresAt })}
       </p>
-    </Frame>
+    </AppDialog>
   );
 }
 
@@ -349,9 +326,10 @@ function RevokeDialog({ token, onClose, onDone }: { token: Token; onClose: () =>
     },
   });
   return (
-    <Frame
+    <AppDialog
       title={t("tokens.revoke.title", { name: token.name })}
       onClose={onClose}
+      busy={revoke.isPending}
       actions={
         <>
           <Button variant="secondary" onClick={onClose} disabled={revoke.isPending}>
@@ -365,6 +343,6 @@ function RevokeDialog({ token, onClose, onDone }: { token: Token; onClose: () =>
     >
       <p>{t("tokens.revoke.what")}</p>
       {revoke.isError && <ApiErrorMessage error={revoke.error as unknown as ApiError} />}
-    </Frame>
+    </AppDialog>
   );
 }

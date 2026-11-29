@@ -1,3 +1,4 @@
+import { DialogShell } from "../components/AppDialog";
 import { Button } from "@cloudflare/kumo/components/button";
 import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { Select } from "@cloudflare/kumo/components/select";
@@ -256,25 +257,24 @@ function FactorsPanel() {
       </div>
 
       {adding && (
-        <Dialog.Root open disablePointerDismissal onOpenChange={(open: boolean) => !open && setAdding(null)}>
-          <Dialog className="hx-dialog" size="base">
-            <Dialog.Title className="hx-dialog-title">
-              {adding === "passkey" ? t("account.factors.addPasskey") : t("account.factors.addApp")}
-            </Dialog.Title>
-            <div className="hx-dialog-body">
-              {adding === "passkey" ? (
-                <PasskeyForm onEnrolled={added} onCancel={() => setAdding(null)} />
-              ) : (
-                <TotpSetup
-                  variant="dialog"
-                  submitLabel={t("account.factors.bind")}
-                  onEnrolled={added}
-                  onCancel={() => setAdding(null)}
-                />
-              )}
-            </div>
-          </Dialog>
-        </Dialog.Root>
+        <DialogShell
+          title={adding === "passkey" ? t("account.factors.addPasskey") : t("account.factors.addApp")}
+          noBackdropClose
+          onClose={() => setAdding(null)}
+        >
+          <div className="hx-dialog-body">
+            {adding === "passkey" ? (
+              <PasskeyForm onEnrolled={added} onCancel={() => setAdding(null)} />
+            ) : (
+              <TotpSetup
+                variant="dialog"
+                submitLabel={t("account.factors.bind")}
+                onEnrolled={added}
+                onCancel={() => setAdding(null)}
+              />
+            )}
+          </div>
+        </DialogShell>
       )}
       {removing && factors.data && (
         <RemoveFactorDialog
@@ -372,14 +372,11 @@ function CodesDialog({ codes, onClose }: { codes: string[]; onClose: () => void 
   const session = useSession();
   const account = session.status === "signed-in" ? session.session.user.username : "";
   return (
-    <Dialog.Root open disablePointerDismissal onOpenChange={(open: boolean) => !open && onClose()}>
-      <Dialog className="hx-dialog" size="base">
-        <Dialog.Title className="hx-dialog-title">{t("auth.codes.title")}</Dialog.Title>
-        <div className="hx-dialog-body">
-          <RecoveryCodes codes={codes} account={account} continueLabel={t("account.done")} onContinue={onClose} />
-        </div>
-      </Dialog>
-    </Dialog.Root>
+    <DialogShell title={t("auth.codes.title")} noBackdropClose onClose={onClose}>
+      <div className="hx-dialog-body">
+        <RecoveryCodes codes={codes} account={account} continueLabel={t("account.done")} onContinue={onClose} />
+      </div>
+    </DialogShell>
   );
 }
 

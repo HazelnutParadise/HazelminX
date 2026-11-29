@@ -1,5 +1,6 @@
+import { DialogShell } from "../components/AppDialog";
+import { useDialogDirty } from "../components/dialogDirty";
 import { Button } from "@cloudflare/kumo/components/button";
-import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
 import { Input } from "@cloudflare/kumo/components/input";
 import { Select } from "@cloudflare/kumo/components/select";
@@ -272,20 +273,20 @@ function DialogFrame({
   title,
   onClose,
   busy = false,
+  dirty = false,
   children,
 }: {
   title: string;
   onClose: () => void;
   busy?: boolean;
+  /** Something was typed in this dialog; content rendered inside may also say so with useDialogDirty. */
+  dirty?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <Dialog.Root open disablePointerDismissal={busy} onOpenChange={(o: boolean) => !o && !busy && onClose()}>
-      <Dialog className="hx-dialog" size="base">
-        <Dialog.Title className="hx-dialog-title">{title}</Dialog.Title>
-        {children}
-      </Dialog>
-    </Dialog.Root>
+    <DialogShell title={title} onClose={onClose} busy={busy} dirty={dirty}>
+      {children}
+    </DialogShell>
   );
 }
 
@@ -356,7 +357,12 @@ function RenameDialog({ connection: c, onClose }: { connection: Connection; onCl
     },
   });
   return (
-    <DialogFrame title={t("github.rename.title")} onClose={onClose} busy={save.isPending}>
+    <DialogFrame
+      title={t("github.rename.title")}
+      onClose={onClose}
+      busy={save.isPending}
+      dirty={name.trim() !== c.name}
+    >
       <form
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
@@ -404,7 +410,12 @@ function RotateDialog({ connection: c, onClose }: { connection: Connection; onCl
     },
   });
   return (
-    <DialogFrame title={t("github.rotate.title", { name: c.name })} onClose={onClose} busy={save.isPending}>
+    <DialogFrame
+      title={t("github.rotate.title", { name: c.name })}
+      onClose={onClose}
+      busy={save.isPending}
+      dirty={field.token !== ""}
+    >
       <form
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
@@ -574,6 +585,7 @@ function PatWay({ onClose }: { onClose: () => void }) {
   const field = useTokenField();
   const [name, setName] = useState("");
   const [created, setCreated] = useState<Connection | null>(null);
+  useDialogDirty(!created && (name !== "" || field.token !== ""));
   const save = useMutation({
     mutationFn: (token: string) => githubApi.createPAT({ name: name.trim(), token }),
     onSuccess: async (r) => {

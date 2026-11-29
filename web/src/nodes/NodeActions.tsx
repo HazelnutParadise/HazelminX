@@ -1,8 +1,8 @@
+import { AppDialog } from "../components/AppDialog";
 import { Button } from "@cloudflare/kumo/components/button";
-import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { Input } from "@cloudflare/kumo/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { isApiError } from "../auth/api";
@@ -57,71 +57,6 @@ export function NodeActionDialog({
   }
 }
 
-/**
- * Dialog frame. Confirmations close on the backdrop and Esc; dialogs with typed input do not close on the
- * backdrop, and Esc or the close button ask whether to drop the input (DESIGN.md 對話框關閉規則). Running
- * requests cannot be interrupted, so nothing closes while `busy`.
- */
-function ActionDialog({
-  title,
-  children,
-  actions,
-  onClose,
-  dirty = false,
-  busy = false,
-  onSaveAndClose,
-}: {
-  title: string;
-  children: ReactNode;
-  actions: ReactNode;
-  onClose: () => void;
-  dirty?: boolean;
-  busy?: boolean;
-  onSaveAndClose?: () => void;
-}) {
-  const { t } = useTranslation();
-  const [asking, setAsking] = useState(false);
-  const tryClose = () => {
-    if (busy) return;
-    if (dirty) setAsking(true);
-    else onClose();
-  };
-  return (
-    <Dialog.Root open disablePointerDismissal={dirty || busy} onOpenChange={(open: boolean) => !open && tryClose()}>
-      <Dialog className="hx-dialog" size="base">
-        <Dialog.Title className="hx-dialog-title">{title}</Dialog.Title>
-        <div className="hx-dialog-body">{children}</div>
-        {asking ? (
-          <div className="hx-dialog-ask" role="group" aria-label={t("nodes.dialog.unsaved")}>
-            <span>{t("nodes.dialog.unsaved")}</span>
-            <div className="hx-dialog-actions">
-              <Button variant="secondary" onClick={() => setAsking(false)}>
-                {t("nodes.dialog.keepEditing")}
-              </Button>
-              <Button variant="secondary" onClick={onClose}>
-                {t("nodes.dialog.discard")}
-              </Button>
-              {onSaveAndClose && (
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    setAsking(false);
-                    onSaveAndClose();
-                  }}
-                >
-                  {t("nodes.dialog.saveAndClose")}
-                </Button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="hx-dialog-actions">{actions}</div>
-        )}
-      </Dialog>
-    </Dialog.Root>
-  );
-}
-
 function EditDialog({ node, onClose }: { node: Node; onClose: () => void }) {
   const { t } = useTranslation();
   const refresh = useRefresh();
@@ -158,7 +93,7 @@ function EditDialog({ node, onClose }: { node: Node; onClose: () => void }) {
     },
   });
   return (
-    <ActionDialog
+    <AppDialog
       title={t("nodes.edit.title", { name: nameOf(base) })}
       onClose={onClose}
       dirty={dirty}
@@ -229,7 +164,7 @@ function EditDialog({ node, onClose }: { node: Node; onClose: () => void }) {
       ) : (
         <NodeError error={save.error} />
       )}
-    </ActionDialog>
+    </AppDialog>
   );
 }
 
@@ -266,7 +201,7 @@ function MaintenanceOnDialog({ node, onClose }: { node: Node; onClose: () => voi
   const name = nameOf(node);
   if (jobs) {
     return (
-      <ActionDialog
+      <AppDialog
         title={t("nodes.maintenance.startedTitle", { name })}
         onClose={onClose}
         actions={
@@ -278,11 +213,11 @@ function MaintenanceOnDialog({ node, onClose }: { node: Node; onClose: () => voi
         <p>{t("nodes.maintenance.started")}</p>
         <h3 className="hx-dialog-h3">{t("nodes.maintenance.jobsCount", { count: jobs.length })}</h3>
         <JobList jobs={jobs} />
-      </ActionDialog>
+      </AppDialog>
     );
   }
   return (
-    <ActionDialog
+    <AppDialog
       title={t("nodes.maintenance.startTitle", { name })}
       onClose={onClose}
       dirty={reason.trim() !== ""}
@@ -309,7 +244,7 @@ function MaintenanceOnDialog({ node, onClose }: { node: Node; onClose: () => voi
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
       />
       <NodeError error={start.error} />
-    </ActionDialog>
+    </AppDialog>
   );
 }
 
@@ -325,7 +260,7 @@ function MaintenanceOffDialog({ node, onClose }: { node: Node; onClose: () => vo
   });
   const name = nameOf(node);
   return (
-    <ActionDialog
+    <AppDialog
       title={t("nodes.maintenance.endTitle", { name })}
       onClose={onClose}
       busy={end.isPending}
@@ -345,7 +280,7 @@ function MaintenanceOffDialog({ node, onClose }: { node: Node; onClose: () => vo
         <li>{t("nodes.maintenance.endEffectRecheck")}</li>
       </ul>
       <NodeError error={end.error} />
-    </ActionDialog>
+    </AppDialog>
   );
 }
 
@@ -362,7 +297,7 @@ function RotateDialog({ node, onClose }: { node: Node; onClose: () => void }) {
   const name = nameOf(node);
   const online = node.connection.state === "online";
   return (
-    <ActionDialog
+    <AppDialog
       title={t("nodes.rotate.title", { name })}
       onClose={onClose}
       busy={rotate.isPending}
@@ -385,7 +320,7 @@ function RotateDialog({ node, onClose }: { node: Node; onClose: () => void }) {
         </li>
       </ul>
       <NodeError error={rotate.error} />
-    </ActionDialog>
+    </AppDialog>
   );
 }
 
@@ -406,7 +341,7 @@ function RevokeDialog({ node, onClose }: { node: Node; onClose: () => void }) {
   // A connected host is cut off now; any other host only hears of it when it next connects.
   const online = node.connection.state === "online";
   return (
-    <ActionDialog
+    <AppDialog
       title={t("nodes.revoke.title", { name })}
       onClose={onClose}
       dirty={typed !== "" || reason !== ""}
@@ -442,7 +377,7 @@ function RevokeDialog({ node, onClose }: { node: Node; onClose: () => void }) {
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTyped(e.target.value)}
       />
       <NodeError error={revoke.error} />
-    </ActionDialog>
+    </AppDialog>
   );
 }
 
@@ -466,7 +401,7 @@ function RemoveDialog({ node, onClose }: { node: Node; onClose: () => void }) {
     },
   });
   return (
-    <ActionDialog
+    <AppDialog
       title={t("nodes.remove.title", { name })}
       onClose={onClose}
       busy={remove.isPending}
@@ -514,6 +449,6 @@ function RemoveDialog({ node, onClose }: { node: Node; onClose: () => void }) {
         })}
       </fieldset>
       <NodeError error={remove.error} />
-    </ActionDialog>
+    </AppDialog>
   );
 }

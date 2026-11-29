@@ -1,6 +1,7 @@
+import { DialogShell } from "../components/AppDialog";
+import { useDialogDirty } from "../components/dialogDirty";
 import { Button } from "@cloudflare/kumo/components/button";
 import { Checkbox } from "@cloudflare/kumo/components/checkbox";
-import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { Input, InputArea } from "@cloudflare/kumo/components/input";
 import { Table } from "@cloudflare/kumo/components/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -132,12 +133,9 @@ function Frame({
   children: React.ReactNode;
 }) {
   return (
-    <Dialog.Root open disablePointerDismissal={busy} onOpenChange={(o: boolean) => !o && !busy && onClose()}>
-      <Dialog className="hx-dialog" size="lg">
-        <Dialog.Title className="hx-dialog-title">{title}</Dialog.Title>
-        {children}
-      </Dialog>
-    </Dialog.Root>
+    <DialogShell title={title} onClose={onClose} busy={busy} size="lg">
+      {children}
+    </DialogShell>
   );
 }
 
@@ -167,6 +165,7 @@ function GuidedApp({ onClose }: { onClose: () => void }) {
   const [org, setOrg] = useState("");
   const [caps, setCaps] = useState<AppCapability[]>([]);
   const [webhookUrl, setWebhookUrl] = useState("");
+  useDialogDirty(name !== "HazelminX" || org !== "" || caps.length > 0 || webhookUrl !== "");
   const start = useMutation({
     mutationFn: async () => {
       const r = await githubApi.startManifest({
@@ -248,6 +247,7 @@ function ManualApp({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [f, setF] = useState(EMPTY_MANUAL);
+  useDialogDirty(f !== EMPTY_MANUAL);
   const save = useMutation({
     mutationFn: (v: typeof EMPTY_MANUAL) =>
       githubApi.createApp({

@@ -201,6 +201,12 @@
     "discard": "Leave without saving",
     "stay": "Keep editing"
   },
+  "dialog": {
+    "unsaved": "What you typed is not saved.",
+    "keepEditing": "Keep editing",
+    "discard": "Close without saving",
+    "saveAndClose": "Save and close"
+  },
   "approvals": {
     "tab": "Awaiting approval",
     "jobsTab": "Jobs",
@@ -613,12 +619,6 @@
       "fingerprint": "Key fingerprint",
       "id": "Host ID",
       "createdAt": "Joined"
-    },
-    "dialog": {
-      "unsaved": "What you typed is not saved.",
-      "keepEditing": "Keep editing",
-      "discard": "Close without saving",
-      "saveAndClose": "Save and close"
     },
     "edit": {
       "title": "Rename and tag: {{name}}",
