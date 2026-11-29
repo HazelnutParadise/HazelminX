@@ -161,8 +161,7 @@ export function ProjectError({ error }: { error: unknown }) {
     const key = MESSAGES[e.code];
     return (
       <div role="alert" className="hx-node-error">
-        {key && <Notice tone="danger">{t(key)}</Notice>}
-        <ApiErrorMessage error={e} />
+        <ApiErrorMessage error={e} summary={key ? t(key) : undefined} />
       </div>
     );
   }

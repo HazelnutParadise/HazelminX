@@ -47,7 +47,9 @@ export function RouteError() {
       <StateBlock
         heading={!page}
         title={t("crash.title")}
-        detail={<RawMessage summary={summary} raw={raw} source={api ? "HazelminX Core" : "HazelminX Web"} />}
+        detail={
+          <RawMessage summary={summary} raw={raw} source={api ? t("errorReport.server") : t("errorReport.web")} />
+        }
         actions={
           <>
             <Button variant="primary" onClick={() => window.location.reload()}>

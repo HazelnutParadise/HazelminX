@@ -387,6 +387,72 @@
   }
 }
 
+/* The four parts of an error (UI-011): label column, sentence column; one column on a phone. */
+.hx-report-parts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.hx-report-parts > div {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.hx-report-parts dt {
+  font-size: 13px;
+  color: var(--text-color-kumo-subtle);
+}
+.hx-report-parts dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.hx-report-next {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.hx-report-actions {
+  margin-top: 6px;
+}
+.hx-report-evidence {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--text-color-kumo-subtle);
+  overflow-wrap: anywhere;
+}
+.hx-stale {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-kumo-line);
+  border-radius: 8px;
+  background: var(--color-kumo-elevated);
+}
+.hx-offline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-kumo-line);
+  background: var(--color-kumo-elevated);
+}
+.hx-skeleton-slow {
+  margin: 8px 0 0;
+}
+@media (max-width: 767px) {
+  .hx-report-parts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .hx-report-actions button {
+    min-height: 44px;
+  }
+}
+
 /* Untrusted text (ROB-007): names wrap whole, hidden characters are drawn as marks. */
 .hx-untrusted {
   overflow-wrap: anywhere;

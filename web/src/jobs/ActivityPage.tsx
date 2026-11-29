@@ -4,9 +4,7 @@ import { Table } from "@cloudflare/kumo/components/table";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import type { ApiError } from "../api/client";
 import { useSession } from "../auth/session";
-import { ApiErrorMessage } from "../components/RawMessage";
 import { StatusPill } from "../components/StatusPill";
 import { UntrustedName } from "../components/UntrustedText";
 import { activeLocale } from "../i18n";
@@ -14,7 +12,7 @@ import { formatRelative } from "../lib/time";
 import { useNodeList } from "../nodes/hooks";
 import { at } from "../nodes/status";
 import { PageHead } from "../shell/PageShell";
-import { PageSkeleton, StateBlock } from "../shell/PageStates";
+import { LoadFailure, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
 import { useNow } from "../shell/useNow";
 import { groupOf, type Job, type JobGroup, type JobQuery } from "./api";
@@ -137,9 +135,25 @@ export function ActivityPage() {
             onValueChange={(v: unknown) => set("host", typeof v === "string" && v ? v : undefined)}
           />
         </div>
+        {list.isError && list.items.length > 0 && (
+          <div className="hx-panel-body">
+            <StaleNote
+              readAt={list.dataUpdatedAt}
+              error={list.error}
+              onRetry={() => void list.refetch()}
+              retrying={list.isFetching}
+            />
+          </div>
+        )}
         {list.isError && list.items.length === 0 ? (
           <div className="hx-panel-body">
-            <ApiErrorMessage error={list.error as unknown as ApiError} />
+            <LoadFailure
+              title={t("jobs.listFailed")}
+              error={list.error}
+              impact={t("jobs.listFailedImpact")}
+              onRetry={() => void list.refetch()}
+              retrying={list.isFetching}
+            />
           </div>
         ) : !list.data ? (
           <div className="hx-panel-body">

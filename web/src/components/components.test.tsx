@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import type { ReactNode } from "react";
 import { createMemoryRouter, Link, MemoryRouter, RouterProvider } from "react-router";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { ApiError } from "../api/client";
+import { ApiError, impactOf } from "../api/client";
 import { ShellStatusContext, type ShellStatus } from "../app/shellStatus";
 import { initI18n } from "../i18n";
 import { NavCount } from "../shell/NavCount";
@@ -219,32 +219,117 @@ describe("RawMessage", () => {
     expect(container.querySelector("details")).toBeNull();
   });
 
-  it("turns a known API error code into its plain summary and keeps the body and trace id", () => {
+  it("says what happened, what it affects and what to do, and keeps Core's own text as evidence (UI-011)", () => {
     const body = '{"code":"FORBIDDEN","message":"missing platform:write","traceId":"7f3a"}';
-    const { container } = render(
-      <ApiErrorMessage
-        error={
-          new ApiError({
-            status: 403,
-            code: "FORBIDDEN",
-            message: "missing platform:write",
-            raw: body,
-            traceId: "7f3a",
-          })
-        }
-      />,
-    );
+    const err = new ApiError({
+      status: 403,
+      code: "FORBIDDEN",
+      message: "missing platform:write",
+      raw: body,
+      traceId: "7f3a",
+      requestId: "req_9",
+    });
+    err.method = "POST";
+    const { container } = render(<ApiErrorMessage error={err} />);
+    const parts = Array.from(container.querySelectorAll("dt"), (d) => d.textContent);
+    expect(parts).toEqual(["發生什麼事", "影響", "接下來"]);
     expect(screen.getByText("你的角色沒有這個操作的權限。")).toBeInTheDocument();
-    expect(container.querySelector("pre")!.textContent).toBe(body);
-    expect(container.querySelector("summary")).toHaveTextContent("看原文（HazelminX Core · trace 7f3a）");
+    expect(screen.getByText("這次的操作沒有生效。")).toBeInTheDocument();
+    expect(screen.getByText("請擁有者調整你的角色。")).toBeInTheDocument();
+    // The evidence is folded, and complete: Core's body, its code, the status and both IDs.
+    const details = container.querySelector("details")!;
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")).toHaveTextContent("原始錯誤訊息");
+    expect(details.querySelector("pre")!.textContent).toBe(body);
+    expect(details.querySelector(".hx-report-evidence")!.textContent).toBe(
+      "代碼 FORBIDDEN · HTTP 403 · 追蹤碼 7f3a · 請求 req_9",
+    );
   });
 
   it("falls back to the HTTP status for codes without a translation", () => {
     render(
       <ApiErrorMessage error={new ApiError({ status: 418, code: "TEAPOT", message: "short and stout", raw: "" })} />,
     );
-    expect(screen.getByText("Core 回傳錯誤（HTTP 418）。")).toBeInTheDocument();
+    expect(screen.getByText("HazelminX 伺服器回傳錯誤（HTTP 418）。")).toBeInTheDocument();
     expect(document.querySelector("pre")!.textContent).toBe("short and stout");
+    // Nothing tells what to do, so the user is told who to give the evidence to.
+    expect(screen.getByText("把下面的原始錯誤訊息和追蹤碼交給管理員。")).toBeInTheDocument();
+  });
+
+  it("does not claim a change was not applied when the answer never arrived", () => {
+    const lost = new ApiError({ status: 0, code: "NETWORK_ERROR", message: "Failed to fetch", raw: "TypeError" });
+    lost.method = "PATCH";
+    expect(impactOf(lost)).toBe("change-unknown");
+    const crashed = new ApiError({ status: 500, code: "INTERNAL", message: "boom", raw: "boom" });
+    crashed.method = "DELETE";
+    expect(impactOf(crashed)).toBe("change-unknown");
+    const refused = new ApiError({ status: 409, code: "VERSION_MISMATCH", message: "stale", raw: "stale" });
+    refused.method = "PUT";
+    expect(impactOf(refused)).toBe("change");
+    // A read changes nothing whatever went wrong; an error built without a method is treated as a read.
+    expect(impactOf(new ApiError({ status: 500, code: "INTERNAL", message: "boom", raw: "boom" }))).toBe("read");
+
+    render(<ApiErrorMessage error={lost} />);
+    expect(screen.getByText(/不確定這次的操作有沒有生效/)).toBeInTheDocument();
+    expect(screen.queryByText("這次的操作沒有生效。")).toBeNull();
+  });
+
+  it("lists the wait, the step for the code and Core's own suggestions; unknown suggestions stay as sent", () => {
+    render(
+      <ApiErrorMessage
+        error={
+          new ApiError({
+            status: 503,
+            code: "PLATFORM_DEGRADED",
+            message: "read-only",
+            raw: "read-only",
+            retryable: true,
+            retryAfterSeconds: 4.2,
+            suggestedActions: ["free-disk-space"],
+          })
+        }
+      />,
+    );
+    const steps = Array.from(document.querySelectorAll(".hx-report-next li"), (li) => li.textContent);
+    expect(steps).toEqual(["5 秒後可以再試。", "等平台恢復可以寫入後再試。", "free-disk-space"]);
+  });
+
+  it("the page's own impact sentence replaces the general one, and a retry is one button", () => {
+    const onRetry = vi.fn();
+    render(
+      <ApiErrorMessage
+        error={new ApiError({ status: 0, code: "NETWORK_ERROR", message: "x", raw: "x" })}
+        impact="專案本身不受影響，還在主機上運作。"
+        onRetry={onRetry}
+      />,
+    );
+    expect(screen.getByText("專案本身不受影響，還在主機上運作。")).toBeInTheDocument();
+    expect(screen.queryByText(/這一塊資料沒有顯示/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "再試一次" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["unknown", "constructor", "__proto__", "a.b", "errorReport.what"])(
+    "a code that is not in Core's form (%s) gets the general sentence, never a half-filled template",
+    (code) => {
+      const { container } = render(
+        <ApiErrorMessage
+          error={new ApiError({ status: 502, code, message: "m", raw: "r", suggestedActions: ["constructor"] })}
+        />,
+      );
+      expect(container.querySelector(".hx-status-pill")).toHaveTextContent("HazelminX 伺服器回傳錯誤（HTTP 502）。");
+      expect(container.textContent).not.toContain("{{");
+      expect(screen.getByText("constructor")).toBeInTheDocument();
+    },
+  );
+
+  it("draws hidden characters in Core's text as marks, like any text from outside", () => {
+    const { container } = render(
+      <ApiErrorMessage
+        error={new ApiError({ status: 422, code: "VALIDATION_FAILED", message: "bad", raw: 'name "a\u202eb" refused' })}
+      />,
+    );
+    expect(container.querySelector("pre")!.textContent).toContain("a\u27e8U+202E\u27e9b");
   });
 });
 

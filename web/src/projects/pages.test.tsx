@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
@@ -225,6 +225,50 @@ describe("projects list", () => {
     renderAt("/projects");
     await screen.findByRole("link", { name: "shop" });
     expect(screen.getAllByRole("button", { name: /新增專案/ })[0]).toBeDisabled();
+  });
+});
+
+describe("projects list states (UI-007, UI-011)", () => {
+  it("a list that cannot be read is a failure with a retry, never an empty list", async () => {
+    const c = core("owner", { [`GET ${B}/projects`]: apiError(500, "INTERNAL", { traceId: "t-77" }) });
+    renderAt("/projects");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("讀不到專案清單");
+    expect(alert).toHaveTextContent("專案本身不受影響，還在主機上運作。");
+    expect(alert).toHaveTextContent("代碼 INTERNAL · HTTP 500 · 追蹤碼 t-77");
+    expect(screen.queryByText("還沒有專案")).toBeNull();
+    c.on(`GET ${B}/projects`, { status: 200, body: page([project]) });
+    await userEvent.click(within(alert).getByRole("button", { name: "再試一次" }));
+    expect(await screen.findByRole("link", { name: "shop" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("when a refresh fails the rows stay, with the time they were read", async () => {
+    const c = core();
+    renderAt("/projects");
+    await screen.findByRole("link", { name: "shop" });
+    c.on(`GET ${B}/projects`, apiError(503, "PLATFORM_DEGRADED"));
+    act(() => void window.dispatchEvent(new Event("visibilitychange")));
+    expect(await screen.findByText(/更新失敗 · 畫面上是 \d\d:\d\d:\d\d 讀到的資料/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "shop" })).toBeInTheDocument();
+  });
+
+  it("a project whose environments cannot be read is named as missing, not shown as having none", async () => {
+    core("owner", { [`GET ${B}/projects/prj_1/environments`]: apiError(500, "INTERNAL") });
+    renderAt("/projects");
+    expect(await screen.findByText("只顯示一部分 · 讀不到1 個專案的環境")).toBeInTheDocument();
+    expect(screen.queryByText("還沒有環境")).toBeNull();
+  });
+
+  it("a failed create keeps what was typed and says whether anything changed", async () => {
+    core("owner", { [`POST ${B}/projects`]: apiError(500, "INTERNAL") });
+    renderAt("/projects");
+    await userEvent.click(await screen.findByRole("button", { name: "新增專案" }));
+    const dialog = await screen.findByRole("dialog", { name: "新增專案" });
+    await userEvent.type(within(dialog).getByLabelText("專案名稱"), "shop-2");
+    await userEvent.click(within(dialog).getByRole("button", { name: "建立專案" }));
+    expect(await within(dialog).findByText(/不確定這次的操作有沒有生效/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("專案名稱")).toHaveValue("shop-2");
   });
 });
 

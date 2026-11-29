@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { PICK_REPO_PATH } from "../github/paths";
 import { PageHead } from "../shell/PageShell";
-import { PageSkeleton, StateBlock } from "../shell/PageStates";
+import { LoadFailure, PageSkeleton, PartialNote, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
 import { projectKeys, projectsApi, type Project } from "./api";
 import { PROJECTS_WRITE, useProjectPermission } from "./hooks";
@@ -44,8 +44,22 @@ export function ProjectsPage() {
   return (
     <>
       <PageHead title={t("nav.projects")} actions={add} />
+      {list.isError && list.data && (
+        <StaleNote
+          readAt={list.dataUpdatedAt}
+          error={list.error}
+          onRetry={() => void list.refetch()}
+          retrying={list.isFetching}
+        />
+      )}
       {list.isError && !list.data ? (
-        <ProjectError error={list.error} />
+        <LoadFailure
+          title={t("projects.listFailed")}
+          error={list.error}
+          impact={t("projects.listFailedImpact")}
+          onRetry={() => void list.refetch()}
+          retrying={list.isFetching}
+        />
       ) : !list.data ? (
         <PageSkeleton delayMs={400} />
       ) : items.length === 0 ? (
@@ -75,8 +89,18 @@ function ProjectTable({ rows }: { rows: Project[] }) {
       queryFn: ({ signal }: { signal: AbortSignal }) => projectsApi.environments(p.id, signal),
     })),
   });
+  // A project whose environments could not be read and has none from before: its row cannot show them.
+  const failed = envs.filter((e) => e.isError && !e.data);
   return (
     <div className="hx-table-wrap">
+      {failed.length > 0 && (
+        <PartialNote
+          missing={t("projects.envsMissing", { count: failed.length })}
+          error={failed[0]!.error}
+          onRetry={() => failed.forEach((e) => void e.refetch())}
+          retrying={failed.some((e) => e.isFetching)}
+        />
+      )}
       <Table className="hx-table hx-projects">
         <Table.Header>
           <Table.Row>
@@ -98,7 +122,7 @@ function ProjectTable({ rows }: { rows: Project[] }) {
                   {p.displayName && <div className="hx-sub">{p.displayName}</div>}
                 </Table.Cell>
                 <Table.Cell>
-                  {e?.isError ? (
+                  {e?.isError && !e.data ? (
                     <span className="hx-muted">{t("projects.envLoadFailed")}</span>
                   ) : !e?.data ? (
                     <span className="hx-muted">{t("projects.loading")}</span>

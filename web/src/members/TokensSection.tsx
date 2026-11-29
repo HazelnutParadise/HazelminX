@@ -20,7 +20,7 @@ import { activeLocale } from "../i18n";
 import { formatRelative } from "../lib/time";
 import { useNodeList } from "../nodes/hooks";
 import { at } from "../nodes/status";
-import { PageSkeleton, StateBlock } from "../shell/PageStates";
+import { LoadFailure, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useNow } from "../shell/useNow";
 import type { Grant } from "./api";
 import { expiryIn, grantLines } from "./model";
@@ -60,7 +60,17 @@ export function TokensSection() {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: tokenKeys.list });
 
-  if (list.isError && !list.data) return <ApiErrorMessage error={list.error as unknown as ApiError} />;
+  if (list.isError && !list.data) {
+    return (
+      <LoadFailure
+        title={t("tokens.listFailed")}
+        error={list.error}
+        impact={t("tokens.listFailedImpact")}
+        onRetry={() => void list.refetch()}
+        retrying={list.isFetching}
+      />
+    );
+  }
   if (!list.data) return <PageSkeleton delayMs={400} />;
   const tokens = list.data.tokens;
   const add = (
@@ -70,6 +80,14 @@ export function TokensSection() {
   );
   return (
     <section className="hx-panel" aria-labelledby="hx-tokens-title">
+      {list.isError && (
+        <StaleNote
+          readAt={list.dataUpdatedAt}
+          error={list.error}
+          onRetry={() => void list.refetch()}
+          retrying={list.isFetching}
+        />
+      )}
       <div className="hx-panel-head">
         <h2 id="hx-tokens-title" className="hx-members-head">
           {t("tokens.title", { count: tokens.length })}

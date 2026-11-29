@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Notice } from "../auth/parts";
 import { useSession } from "../auth/session";
 import { GuardedButton, Panel, When } from "../projects/parts";
-import { StateBlock } from "../shell/PageStates";
+import { LoadFailure, StaleNote, StateBlock } from "../shell/PageStates";
 import { useNow } from "../shell/useNow";
 import { AppsPanel } from "./AppsPanel";
 import { followAuthorization, githubApi, githubKeys, KIND, STATE, type Connection } from "./api";
@@ -68,9 +68,25 @@ export function ConnectionsSection() {
         </GuardedButton>
       </div>
       <Panel id="hx-gh-connections" title={t("github.connections.title")}>
-        {list.isError ? (
+        {list.isError && list.data && (
           <div className="hx-panel-body">
-            <GitHubError error={list.error} />
+            <StaleNote
+              readAt={list.dataUpdatedAt}
+              error={list.error}
+              onRetry={() => void list.refetch()}
+              retrying={list.isFetching}
+            />
+          </div>
+        )}
+        {list.isError && !list.data ? (
+          <div className="hx-panel-body">
+            <LoadFailure
+              title={t("github.listFailed")}
+              error={list.error}
+              impact={t("github.listFailedImpact")}
+              onRetry={() => void list.refetch()}
+              retrying={list.isFetching}
+            />
           </div>
         ) : (
           <div className="hx-table-wrap">

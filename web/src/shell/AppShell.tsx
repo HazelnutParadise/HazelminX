@@ -8,7 +8,7 @@ import { HostBar } from "../components/HostBar";
 import { PREF_KEYS, readPref, writePref } from "../prefs/storage";
 import { useMediaQuery } from "./useMediaQuery";
 import { MobileNav } from "./MobileNav";
-import { PageSkeleton } from "./PageStates";
+import { OfflineBanner, PageSkeleton } from "./PageStates";
 import { SideNav } from "./SideNav";
 import { TopBar } from "./TopBar";
 import "./shell.css";
@@ -54,6 +54,7 @@ export function AppShell() {
       >
         {mobile ? <MobileNav /> : <SideNav />}
         <main id="main" className="hx-main" tabIndex={-1}>
+          <OfflineBanner />
           {navigation.state === "loading" && <PageSkeleton />}
           <Outlet />
         </main>

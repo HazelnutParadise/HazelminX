@@ -92,7 +92,7 @@ function JobBody({ job: j }: { job: Job }) {
             raw={[d?.errorSummary ?? j.stateReason ?? "", d?.cause ? `cause: ${d.cause}` : "", ...(d?.residue ?? [])]
               .filter(Boolean)
               .join("\n")}
-            source="HazelminX Core"
+            source={t("errorReport.server")}
             meta={j.errorCode}
             defaultOpen
           />
