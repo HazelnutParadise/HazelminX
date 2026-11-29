@@ -550,6 +550,50 @@ describe("host actions", () => {
   });
 });
 
+describe("host page: control generation (decision 0040)", () => {
+  const withControl = (control: Record<string, unknown> | undefined) => {
+    const c = coreWith([tw]);
+    c.on(`GET ${B}/nodes/${tw.id}`, { status: 200, body: control ? { node: tw, control } : { node: tw } });
+    renderAt(`/nodes/${tw.id}/system`);
+  };
+
+  it("a host that confirmed the current generation is controlled by this server", async () => {
+    withControl({ state: "confirmed", currentGeneration: 1764410400, claimedGeneration: 1764410400 });
+    expect(await screen.findByText("由這台伺服器控制")).toBeInTheDocument();
+    expect(screen.getByText(/較舊的伺服器的命令會被它拒絕/)).toBeInTheDocument();
+  });
+
+  it("a host that has not confirmed yet says an older server can still command it", async () => {
+    withControl({ state: "pending", currentGeneration: 1764410400, claimedGeneration: 1 });
+    expect(await screen.findByText("尚未確認")).toBeInTheDocument();
+    expect(screen.getByText(/較舊的伺服器還能對它下命令/)).toBeInTheDocument();
+  });
+
+  it("a host that refused this server says so, with when, and that no work is sent to it", async () => {
+    withControl({
+      state: "refused",
+      currentGeneration: 1764410400,
+      claimedGeneration: 1,
+      refusedAt: "2026-11-29T09:30:00Z",
+    });
+    expect(await screen.findByText("已被另一台伺服器接管")).toBeInTheDocument();
+    expect(screen.getByText(/2026\/11\/29.*這台伺服器不再對它送工作/)).toBeInTheDocument();
+  });
+
+  it("an answer without the standing, or with a state this screen does not know, shows no row", async () => {
+    withControl(undefined);
+    await h1(tw.name);
+    expect(screen.queryByText("控制權")).toBeNull();
+  });
+
+  it("a state this screen does not know shows no row instead of a blank pill", async () => {
+    withControl({ state: "handover", currentGeneration: 2, claimedGeneration: 1 });
+    await h1(tw.name);
+    await screen.findByText("連線");
+    expect(screen.queryByText("控制權")).toBeNull();
+  });
+});
+
 describe("host page", () => {
   it("shows the revocation still waiting to reach an offline host", async () => {
     const revoked = node({

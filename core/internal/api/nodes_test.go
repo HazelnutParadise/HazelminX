@@ -132,6 +132,29 @@ func TestNodeEnrollmentAndLifecycleOverTheAPI(t *testing.T) {
 	if g.Code != 200 || etag == "" {
 		t.Fatalf("get node: %d %s", g.Code, g.Raw)
 	}
+	// Without a source the node carries no control standing; with one, the
+	// node's own page gets it, asked by the node's fingerprint, and the list
+	// does not.
+	if _, has := g.Body["control"]; has {
+		t.Fatalf("control without a source: %s", g.Raw)
+	}
+	var askedFor string
+	hs.srv.SetNodeControl(func(_ context.Context, fingerprint string) (*NodeControl, error) {
+		askedFor = fingerprint
+		return &NodeControl{State: NodeControlPending, CurrentGeneration: 1764410400, ClaimedGeneration: 1}, nil
+	})
+	gc := owner.do(http.MethodGet, "/management/v1/nodes/"+id, nil, nil)
+	ctl := obj(gc.Body["control"])
+	if gc.Code != 200 || ctl["state"] != NodeControlPending || ctl["currentGeneration"] != float64(1764410400) || ctl["claimedGeneration"] != float64(1) || askedFor != node["fingerprint"] {
+		t.Fatalf("control: %d %s (asked for %q)", gc.Code, gc.Raw, askedFor)
+	}
+	if _, has := ctl["refusedAt"]; has {
+		t.Fatalf("refusedAt on a node that did not refuse: %s", gc.Raw)
+	}
+	if l := owner.do(http.MethodGet, "/management/v1/nodes", nil, nil); strings.Contains(l.Raw, "currentGeneration") {
+		t.Fatalf("the list carries control standing: %s", l.Raw)
+	}
+	hs.srv.SetNodeControl(nil)
 	if p := owner.do(http.MethodPatch, "/management/v1/nodes/"+id, map[string]any{"name": "pi"}, nil); p.Code != http.StatusPreconditionRequired {
 		t.Fatalf("patch without If-Match: %d", p.Code)
 	}

@@ -11,7 +11,7 @@ import { purposeOf } from "../lib/purpose";
 import { PageHead } from "../shell/PageShell";
 import { FailureDetail, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
-import { NODE_STATE, nodeKeys, nodesApi, type Node } from "./api";
+import { NODE_STATE, nodeKeys, nodesApi, type Node, type NodeControl } from "./api";
 import { REFRESH_MS, useCanWriteNodes } from "./hooks";
 import { NodeActionDialog } from "./NodeActions";
 import { HostOverview } from "./monitor/HostOverview";
@@ -85,7 +85,7 @@ export function NodePage() {
       {q.isError && (
         <StaleNote readAt={q.dataUpdatedAt} error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
       )}
-      <NodeDetail node={n} tab={tab} />
+      <NodeDetail node={n} control={q.data?.control} tab={tab} />
     </>
   );
 }
@@ -97,7 +97,7 @@ const TABS = [
   { key: "settings", path: "settings" },
 ] as const;
 
-function NodeDetail({ node: n, tab }: { node: Node; tab: string }) {
+function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeControl; tab: string }) {
   const { t } = useTranslation();
   const canWrite = useCanWriteNodes(n.id);
   const [open, setOpen] = useState<NodeAction | null>(null);
@@ -142,7 +142,7 @@ function NodeDetail({ node: n, tab }: { node: Node; tab: string }) {
       ) : tab === "disks" ? (
         <NodeDisks node={n} />
       ) : tab === "settings" || tab === "system" ? (
-        <SystemTab node={n} canWrite={canWrite} />
+        <SystemTab node={n} control={control} canWrite={canWrite} />
       ) : (
         <StateBlock title={t("nodes.monitor.tabs.notFound")} />
       )}
@@ -151,11 +151,19 @@ function NodeDetail({ node: n, tab }: { node: Node; tab: string }) {
   );
 }
 
-function SystemTab({ node: n, canWrite }: { node: Node; canWrite: boolean | undefined }) {
+function SystemTab({
+  node: n,
+  control,
+  canWrite,
+}: {
+  node: Node;
+  control?: NodeControl;
+  canWrite: boolean | undefined;
+}) {
   return (
     <div className="hx-node-grid">
       <IdentityPanel node={n} />
-      <ConnectionPanel node={n} />
+      <ConnectionPanel node={n} control={control} />
       <CertificatePanel node={n} />
       <MaintenancePanel node={n} canWrite={canWrite} />
       {n.revocation && <RevocationPanel node={n} />}
@@ -212,7 +220,10 @@ function IdentityPanel({ node: n }: { node: Node }) {
   );
 }
 
-function ConnectionPanel({ node: n }: { node: Node }) {
+/** Which pill says where the host stands against this server's control generation (decision 0040). */
+const CONTROL_TONE: Record<string, StatusTone> = { confirmed: "ok", pending: "info", refused: "danger" };
+
+function ConnectionPanel({ node: n, control }: { node: Node; control?: NodeControl }) {
   const { t } = useTranslation();
   const c = n.connection;
   return (
@@ -238,6 +249,14 @@ function ConnectionPanel({ node: n }: { node: Node }) {
         <Field label={t("nodes.col.pending")}>
           <PendingSync node={n} />
         </Field>
+        {control && CONTROL_TONE[control.state ?? ""] && (
+          <Field label={t("nodes.control.label")}>
+            <StatusPill tone={CONTROL_TONE[control.state ?? ""]!}>{t(`nodes.control.${control.state}`)}</StatusPill>
+            <span className="hx-note">
+              {t(`nodes.control.${control.state}Detail`, { when: at(control.refusedAt) ?? "" })}
+            </span>
+          </Field>
+        )}
       </dl>
     </Panel>
   );

@@ -141,3 +141,26 @@ func TestClaimsRecordWhatEachNodeHasAccepted(t *testing.T) {
 		t.Fatalf("claimed: %d", g)
 	}
 }
+
+func TestNodeStatusSaysWhereANodeStandsAgainstTheCurrentGeneration(t *testing.T) {
+	ctx := context.Background()
+	s := open(t, nil)
+	if st, err := s.NodeStatus(ctx, "node-a"); err != nil || st.Current != 1 || st.Claimed != 0 || st.RefusedAt != nil {
+		t.Fatalf("unknown node: %+v %v", st, err)
+	}
+	_ = s.RecordClaim(ctx, "node-a", 1)
+	_, _ = s.MarkRefused(ctx, "node-b", 1)
+	a, _ := s.NodeStatus(ctx, "node-a")
+	b, _ := s.NodeStatus(ctx, "node-b")
+	if a.Claimed != 1 || a.RefusedAt != nil || b.RefusedAt == nil {
+		t.Fatalf("a %+v b %+v", a, b)
+	}
+	// After a takeover: node-a has not accepted the new generation yet, and
+	// node-b's refusal was of the earlier one.
+	_, after, _ := s.TakeOver(ctx)
+	a, _ = s.NodeStatus(ctx, "node-a")
+	b, _ = s.NodeStatus(ctx, "node-b")
+	if a.Current != after.Generation || a.Claimed != 1 || b.RefusedAt != nil {
+		t.Fatalf("after takeover: a %+v b %+v", a, b)
+	}
+}

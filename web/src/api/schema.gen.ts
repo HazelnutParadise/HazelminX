@@ -3185,6 +3185,15 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        NodeControl: {
+            /** Format: int64 */
+            claimedGeneration: number;
+            /** Format: int64 */
+            currentGeneration: number;
+            /** Format: date-time */
+            refusedAt?: string;
+            state: string;
+        };
         NodeMatch: {
             keyRetired: boolean;
             keyRetiredReason?: string;
@@ -3200,6 +3209,7 @@ export interface components {
             tags: string[];
         };
         nodeResponse: {
+            control?: components["schemas"]["NodeControl"];
             node: components["schemas"]["Node"];
         };
         OnNode: {
