@@ -280,6 +280,61 @@ describe("projects list states (UI-007, UI-011)", () => {
   });
 });
 
+describe("platform degradation (ROB-004, T-160)", () => {
+  const PS = `GET ${B}/platform-state`;
+  const state = (over: Record<string, unknown> = {}) => ({
+    status: 200,
+    body: { degraded: false, mode: "", writable: true, allowedJobKinds: [], ...over },
+  });
+
+  it("a healthy platform shows no bar and leaves the write buttons alone", async () => {
+    core("owner", { [PS]: state() });
+    renderAt("/projects");
+    // Enabled once the permissions are known.
+    await waitFor(() => expect(screen.getByRole("button", { name: "新增專案" })).toBeEnabled());
+    expect(screen.queryByText("平台目前只能讀取")).toBeNull();
+  });
+
+  it("while the database is read-only the bar says so, and write buttons are disabled with that reason", async () => {
+    const c = core("owner", { [PS]: state({ degraded: true, mode: "database-read-only", writable: false }) });
+    renderAt("/projects");
+    expect(await screen.findByText("平台目前只能讀取")).toBeInTheDocument();
+    expect(screen.getByText(/所有變更暫時停用/)).toBeInTheDocument();
+    const add = await screen.findByRole("button", { name: /新增專案/ });
+    expect(add).toBeDisabled();
+    expect(add).toHaveTextContent("平台目前只能讀取，資料庫恢復前不能變更");
+    // Reading goes on: the list is there.
+    expect(await screen.findByRole("link", { name: "shop" })).toBeInTheDocument();
+    expect(c.callsTo(`POST ${B}/projects`)).toHaveLength(0);
+  });
+
+  it("the reason is the platform's even for someone who also lacks the permission", async () => {
+    core("auditor", { [PS]: state({ degraded: true, mode: "database-read-only", writable: false }) });
+    renderAt("/projects");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /新增專案/ })).toHaveTextContent(
+        "平台目前只能讀取，資料庫恢復前不能變更",
+      ),
+    );
+    expect(screen.getByRole("button", { name: /新增專案/ })).not.toHaveTextContent("權限");
+  });
+
+  it("another degraded mode shows the bar with its mode and keeps changes enabled", async () => {
+    core("owner", { [PS]: state({ degraded: true, mode: "data-disk-low", allowedJobKinds: ["platform.cleanup"] }) });
+    renderAt("/projects");
+    expect(await screen.findByText("平台降級中")).toBeInTheDocument();
+    expect(screen.getByText(/模式：data-disk-low/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "新增專案" })).toBeEnabled());
+  });
+
+  it("when the state cannot be read nothing is claimed: no bar, buttons as the permissions say", async () => {
+    core("owner", { [PS]: apiError(500, "INTERNAL") });
+    renderAt("/projects");
+    await waitFor(() => expect(screen.getByRole("button", { name: "新增專案" })).toBeEnabled());
+    expect(screen.queryByText("平台目前只能讀取")).toBeNull();
+  });
+});
+
 describe("purpose levels (ROB-005)", () => {
   const planWith = (purpose?: string) => {
     const base = plan();

@@ -14,6 +14,7 @@ import { formatRelative } from "../lib/time";
 import { useNow } from "../shell/useNow";
 import type { Node } from "./api";
 import { at, certificateStatus, hostStatus, pendingSync, type NodeAction } from "./status";
+import { usePlatformBlock } from "../shell/platform";
 
 /** Host status pill (connection or trust state); offline and stale also say the channel is what failed. */
 export function HostStatusPill({ node }: { node: Node }) {
@@ -95,12 +96,14 @@ export function WriteButton({
   onClick?: () => void;
 }) {
   const { t } = useTranslation();
-  if (allowed === false) {
+  const blocked = usePlatformBlock();
+  const why = blocked ?? t("nodes.needWrite");
+  if (blocked || allowed === false) {
     return (
-      <Tooltip content={t("nodes.needWrite")} render={<span tabIndex={0} className="hx-lock-wrap" />}>
+      <Tooltip content={why} render={<span tabIndex={0} className="hx-lock-wrap" />}>
         <Button variant={variant} type={type} disabled icon={<LockIcon aria-hidden="true" />}>
           {children}
-          <span className="hx-visually-hidden">{t("nodes.needWrite")}</span>
+          <span className="hx-visually-hidden">{why}</span>
         </Button>
       </Tooltip>
     );
@@ -152,6 +155,7 @@ export function NodeActionsMenu({
   onAction: (a: NodeAction) => void;
 }) {
   const { t } = useTranslation();
+  const blocked = usePlatformBlock();
   if (actions.length === 0) return null;
   return (
     <DropdownMenu>
@@ -169,14 +173,14 @@ export function NodeActionsMenu({
       />
       <DropdownMenu.Content align="end">
         {actions.map((a) => (
-          <DropdownMenu.Item key={a} disabled={allowed !== true} onClick={() => onAction(a)}>
-            {allowed === false && <LockIcon size={14} aria-hidden="true" />}
+          <DropdownMenu.Item key={a} disabled={allowed !== true || !!blocked} onClick={() => onAction(a)}>
+            {(allowed === false || blocked) && <LockIcon size={14} aria-hidden="true" />}
             {t(`nodes.action.${a}`)}
           </DropdownMenu.Item>
         ))}
-        {allowed === false && (
+        {(allowed === false || blocked) && (
           <div className="hx-menu-note" role="note">
-            {t("nodes.needWrite")}
+            {blocked ?? t("nodes.needWrite")}
           </div>
         )}
       </DropdownMenu.Content>

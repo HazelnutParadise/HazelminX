@@ -431,6 +431,7 @@
   border-radius: 8px;
   background: var(--color-kumo-elevated);
 }
+.hx-degraded,
 .hx-offline {
   display: flex;
   flex-wrap: wrap;

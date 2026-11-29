@@ -35,6 +35,7 @@ import {
 import { ADD_NODE_PATH, nodeHref } from "./paths";
 import "./nodes.css";
 import { UntrustedName } from "../components/UntrustedText";
+import { usePlatformBlock } from "../shell/platform";
 
 /** Host list (board Nodes「主機」): summary, filters written into the URL, the table and its row actions. */
 export function NodesPage() {
@@ -146,7 +147,9 @@ export function NodesPage() {
 }
 
 function AddButton({ allowed, label }: { allowed: boolean | undefined; label: string }) {
-  if (allowed === false) {
+  const blocked = usePlatformBlock();
+  // WriteButton shows the lock with the reason: the permission's, or the platform's while it takes no writes.
+  if (blocked || allowed === false) {
     return (
       <WriteButton allowed={false} variant="primary">
         {label}
