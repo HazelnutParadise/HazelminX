@@ -2808,6 +2808,7 @@ export interface components {
         };
         HostFactsData: {
             arch: components["schemas"]["Fact_string"];
+            bootId?: components["schemas"]["Fact_string"];
             bootTime: components["schemas"]["Fact_string"];
             cpuModel: components["schemas"]["Fact_string"];
             hostname: components["schemas"]["Fact_string"];

@@ -508,6 +508,13 @@ impl Collector {
             ),
             arch: Fact::new(machine(), "uname"),
             boot_time: Fact::new(boot, "/proc/stat btime"),
+            boot_id: Some(Fact::new(
+                self.read_trim("/proc/sys/kernel/random/boot_id")
+                    .filter(|s| {
+                        s.len() <= 64 && s.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+                    }),
+                "/proc/sys/kernel/random/boot_id",
+            )),
             timezone: Fact::new(tz, tz_src),
             time_synchronized: Fact::new(synced, "adjtimex"),
             time_max_error_micros: Fact::new(max_error, "adjtimex"),

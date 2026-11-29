@@ -27,7 +27,7 @@ type fakeHosts struct {
 }
 
 func (f *fakeHosts) Node(context.Context, string) (Node, error) { return f.node, f.nodeErr }
-func (f *fakeHosts) BootTime(context.Context, string) (string, error) {
+func (f *fakeHosts) BootID(context.Context, string) (string, error) {
 	i := f.calls
 	f.calls++
 	if len(f.boot) == 0 {
@@ -95,7 +95,7 @@ func TestBindingMatchesTheExecutor(t *testing.T) {
 }
 
 func TestDraftNamesTheHostAndWhatItCutsOff(t *testing.T) {
-	h := &fakeHosts{node: online(t0), boot: []string{"2026-11-01T08:00:00Z"}, impact: Impact{
+	h := &fakeHosts{node: online(t0), boot: []string{"57b7b7e7-2aa5-4632-b0e7-4bd354389af7"}, impact: Impact{
 		Jobs:          []ImpactJob{{ID: "job_b", Kind: "compose.deploy"}, {ID: "job_a", Kind: "node.recheck"}},
 		Applications:  []ImpactApp{{ID: "unit_1", Name: "shop"}},
 		HostsPlatform: "yes"}}
@@ -147,10 +147,10 @@ func TestDraftRefusesWhatCannotBeDoneOrVerified(t *testing.T) {
 		"mode with a flag":   map[string]string{"nodeId": "nod_1", "mode": "reboot --force"},
 		"no node":            map[string]string{"mode": "reboot"},
 		"unknown field":      map[string]any{"nodeId": "nod_1", "mode": "reboot", "force": true},
-		"caller's boot time": map[string]string{"nodeId": "nod_1", "mode": "reboot", "bootTimeBefore": "2020-01-01T00:00:00Z"},
+		"caller's boot id":   map[string]string{"nodeId": "nod_1", "mode": "reboot", "bootIdBefore": "3ae1aba8-396e-41f2-94df-0804f40df66e"},
 		"caller's step time": map[string]string{"nodeId": "nod_1", "mode": "reboot", "fingerprint": "fp-x"},
 	} {
-		s, _, _ := svc(&fakeHosts{node: online(t0), boot: []string{"2026-11-01T08:00:00Z"}})
+		s, _, _ := svc(&fakeHosts{node: online(t0), boot: []string{"57b7b7e7-2aa5-4632-b0e7-4bd354389af7"}})
 		if _, err := (PlanKind{S: s}).Draft(ctx, raw(params)); !errors.Is(err, plans.ErrInvalid) {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -176,14 +176,14 @@ func TestDraftRefusesWhatCannotBeDoneOrVerified(t *testing.T) {
 	}
 	off := online(t0)
 	off.Connection = "offline"
-	failed(&fakeHosts{node: off, boot: []string{"2026-11-01T08:00:00Z"}}, ModeReboot, "node-online")
+	failed(&fakeHosts{node: off, boot: []string{"57b7b7e7-2aa5-4632-b0e7-4bd354389af7"}}, ModeReboot, "node-online")
 	revoked := online(t0)
 	revoked.State = "revoked"
-	failed(&fakeHosts{node: revoked, boot: []string{"2026-11-01T08:00:00Z"}}, ModeReboot, "node-active")
+	failed(&fakeHosts{node: revoked, boot: []string{"57b7b7e7-2aa5-4632-b0e7-4bd354389af7"}}, ModeReboot, "node-active")
 	// Without a boot time now there is nothing to compare with afterwards.
-	failed(&fakeHosts{node: online(t0)}, ModeReboot, "boot-time-known")
+	failed(&fakeHosts{node: online(t0)}, ModeReboot, "boot-id-known")
 	// The lists that say what is cut off must be readable.
-	failed(&fakeHosts{node: online(t0), boot: []string{"2026-11-01T08:00:00Z"}, impErr: errors.New("down")}, ModeReboot, "impact-readable")
+	failed(&fakeHosts{node: online(t0), boot: []string{"57b7b7e7-2aa5-4632-b0e7-4bd354389af7"}, impErr: errors.New("down")}, ModeReboot, "impact-readable")
 }
 
 func planFor(mode string) *plans.Plan {
@@ -191,14 +191,14 @@ func planFor(mode string) *plans.Plan {
 		Targets: []plans.Target{{Key: "node:nod_1", Kind: "node", ID: "nod_1", Name: "hazel-tw-01", Node: "fp-1"}}}
 }
 
-func TestJobCarriesTheBootTimeItStartedFrom(t *testing.T) {
-	s, _, _ := svc(&fakeHosts{node: online(t0), boot: []string{"2026-11-01T08:00:00Z"}})
+func TestJobCarriesTheBootItStartedFrom(t *testing.T) {
+	s, _, _ := svc(&fakeHosts{node: online(t0), boot: []string{"57b7b7e7-2aa5-4632-b0e7-4bd354389af7"}})
 	req, err := (PlanKind{S: s}).Job(planFor(ModeReboot))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var p Params
-	if json.Unmarshal(req.Params, &p) != nil || p.BootTimeBefore != "2026-11-01T08:00:00Z" || p.Fingerprint != "fp-1" || p.Mode != ModeReboot {
+	if json.Unmarshal(req.Params, &p) != nil || p.BootIDBefore != "57b7b7e7-2aa5-4632-b0e7-4bd354389af7" || p.Fingerprint != "fp-1" || p.Mode != ModeReboot {
 		t.Fatalf("params: %s", req.Params)
 	}
 	if req.Kind != Kind || req.Node != "fp-1" || len(req.Resources) != 1 || req.Resources[0].Kind != "host" || req.Resources[0].ID != "self" || req.Resources[0].Node != "fp-1" {
@@ -207,7 +207,7 @@ func TestJobCarriesTheBootTimeItStartedFrom(t *testing.T) {
 	// The node was replaced between the plan and its execution.
 	other := online(t0)
 	other.Fingerprint = "fp-2"
-	s, _, _ = svc(&fakeHosts{node: other, boot: []string{"2026-11-01T08:00:00Z"}})
+	s, _, _ = svc(&fakeHosts{node: other, boot: []string{"57b7b7e7-2aa5-4632-b0e7-4bd354389af7"}})
 	if _, err := (PlanKind{S: s}).Job(planFor(ModeReboot)); !errors.Is(err, plans.ErrPrecheck) {
 		t.Fatalf("replaced node: %v", err)
 	}
@@ -215,14 +215,14 @@ func TestJobCarriesTheBootTimeItStartedFrom(t *testing.T) {
 
 func job(mode, before string, started time.Time) *jobs.Job {
 	return &jobs.Job{ID: "job_1", Kind: Kind, Node: "fp-1", Requester: "usr_1", StartedAt: &started,
-		Params: raw(Params{NodeID: "nod_1", Mode: mode, BootTimeBefore: before, Fingerprint: "fp-1"}),
+		Params: raw(Params{NodeID: "nod_1", Mode: mode, BootIDBefore: before, Fingerprint: "fp-1"}),
 		Steps:  []jobs.Step{{Status: jobs.StepDone, StartedAt: &started}}}
 }
 
 func TestExecuteAsksOnceWithAGrantForThatModeOnly(t *testing.T) {
-	s, g, steps := svc(&fakeHosts{node: online(t0), boot: []string{"2026-11-01T08:00:00Z"}})
+	s, g, steps := svc(&fakeHosts{node: online(t0), boot: []string{"57b7b7e7-2aa5-4632-b0e7-4bd354389af7"}})
 	h := Handler{S: s}
-	j := job(ModeReboot, "2026-11-01T08:00:00Z", t0)
+	j := job(ModeReboot, "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", t0)
 	spec, err := h.Plan(context.Background(), j)
 	if err != nil || len(spec) != 1 || spec[0].Retryable || !spec[0].Irreversible || spec[0].Cancellable {
 		t.Fatalf("plan: %+v %v (asking twice would restart the host twice)", spec, err)
@@ -241,7 +241,7 @@ func TestExecuteAsksOnceWithAGrantForThatModeOnly(t *testing.T) {
 	}
 
 	// Params that did not come through a plan are refused before anything is sent.
-	bad := job("halt", "2026-11-01T08:00:00Z", t0)
+	bad := job("halt", "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", t0)
 	s, _, steps = svc(&fakeHosts{node: online(t0)})
 	var se *jobs.StepError
 	if err := (Handler{S: s}).Execute(context.Background(), bad, &bad.Steps[0], &nopReporter{}); !errors.As(err, &se) || !se.NothingChanged || steps.n != 0 {
@@ -262,49 +262,48 @@ func check(t *testing.T, rep jobs.CompletionReport, name string) jobs.Check {
 
 func TestARestartSucceedsOnlyWhenTheSameNodeComesBackFromANewBoot(t *testing.T) {
 	ctx := context.Background()
-	before := "2026-11-01T08:00:00Z"
+	const before, after = "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", "3ae1aba8-396e-41f2-94df-0804f40df66e"
 	back := t0.Add(40 * time.Second)
 
-	// Back: a later boot, a session that began after the request, the same key.
-	h := &fakeHosts{node: online(back), boot: []string{before, before, "2026-11-29T10:00:20Z"}}
+	// Back: another boot, a session that began after the request, the same key.
+	h := &fakeHosts{node: online(back), boot: []string{before, before, after}}
 	s, _, _ := svc(h)
 	rep, err := Handler{S: s}.Verify(ctx, job(ModeReboot, before, t0))
 	if err != nil || !rep.RequiredPassed() {
 		t.Fatalf("came back: %+v %v", rep, err)
 	}
-	if c := check(t, rep, "restarted"); !strings.Contains(c.Detail, "2026-11-29T10:00:20Z") || !strings.Contains(c.Detail, before) {
-		t.Fatalf("the check names both boot times: %+v", c)
+	if c := check(t, rep, "restarted"); !strings.Contains(c.Detail, after) || !strings.Contains(c.Detail, before) {
+		t.Fatalf("the check names both boots: %+v", c)
 	}
 
-	// Never went down: same boot time until the wait runs out.
-	h = &fakeHosts{node: online(t0.Add(-time.Hour)), boot: []string{before}}
+	// The agent reconnected (a restart of the agent, a network drop) but the
+	// host is in the same boot.
+	h = &fakeHosts{node: online(back), boot: []string{before}}
 	s, _, _ = svc(h)
 	rep, err = Handler{S: s}.Verify(ctx, job(ModeReboot, before, t0))
-	if err != nil || rep.RequiredPassed() {
-		t.Fatalf("same boot time must not pass: %+v %v", rep, err)
+	if c := check(t, rep, "restarted"); err != nil || c.Passed || !strings.Contains(c.Detail, "did not restart") {
+		t.Fatalf("a new session in the same boot is not a restart: %+v %v", c, err)
 	}
 
-	// The clock was stepped, the host did not restart: the boot time moved
-	// but the agent's session is the one from before the request.
-	h = &fakeHosts{node: online(t0.Add(-time.Hour)), boot: []string{"2026-11-01T09:00:00Z"}}
+	// Another boot id, but the session is the one from before the request:
+	// the facts on record are not from after the restart.
+	h = &fakeHosts{node: online(t0.Add(-time.Hour)), boot: []string{after}}
 	s, _, _ = svc(h)
 	if rep, _ = (Handler{S: s}).Verify(ctx, job(ModeReboot, before, t0)); rep.RequiredPassed() {
-		t.Fatalf("a boot time that moved without a new session is not a restart: %+v", rep)
+		t.Fatalf("without a new session nothing shows the host went down: %+v", rep)
 	}
 
-	// A boot time that moved by a second or went backwards is not a new boot.
-	for _, now := range []string{"2026-11-01T08:00:01Z", "2026-10-01T08:00:00Z", "garbage", ""} {
-		h = &fakeHosts{node: online(back), boot: []string{now}}
-		s, _, _ = svc(h)
-		if rep, _ = (Handler{S: s}).Verify(ctx, job(ModeReboot, before, t0)); rep.RequiredPassed() {
-			t.Fatalf("boot time %q passed", now)
-		}
+	// Back, but it no longer says which boot it is in.
+	h = &fakeHosts{node: online(back), boot: []string{""}}
+	s, _, _ = svc(h)
+	if rep, _ = (Handler{S: s}).Verify(ctx, job(ModeReboot, before, t0)); rep.RequiredPassed() {
+		t.Fatalf("an unknown boot passed: %+v", rep)
 	}
 
 	// Another machine answers under this node id.
 	imp := online(back)
 	imp.Fingerprint = "fp-2"
-	h = &fakeHosts{node: imp, boot: []string{"2026-11-29T10:00:20Z"}}
+	h = &fakeHosts{node: imp, boot: []string{after}}
 	s, _, _ = svc(h)
 	rep, _ = Handler{S: s}.Verify(ctx, job(ModeReboot, before, t0))
 	if rep.RequiredPassed() || check(t, rep, "same-node").Passed {
@@ -327,13 +326,13 @@ func TestAPowerOffSucceedsWhenTheNodeGoesAway(t *testing.T) {
 	gone := online(t0)
 	gone.Connection, gone.ConnectedAt = "offline", nil
 	s, _, _ := svc(&fakeHosts{node: gone})
-	rep, err := Handler{S: s}.Verify(ctx, job(ModePoweroff, "2026-11-01T08:00:00Z", t0))
+	rep, err := Handler{S: s}.Verify(ctx, job(ModePoweroff, "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", t0))
 	if err != nil || !rep.RequiredPassed() || !strings.Contains(check(t, rep, "powered-off").Detail, "by hand") {
 		t.Fatalf("gone: %+v %v", rep, err)
 	}
 	// Still answering on the session it had before.
 	s, _, _ = svc(&fakeHosts{node: online(t0.Add(-time.Hour))})
-	if rep, _ = (Handler{S: s}).Verify(ctx, job(ModePoweroff, "2026-11-01T08:00:00Z", t0)); rep.RequiredPassed() {
+	if rep, _ = (Handler{S: s}).Verify(ctx, job(ModePoweroff, "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", t0)); rep.RequiredPassed() {
 		t.Fatalf("still online: %+v", rep)
 	}
 }
@@ -341,10 +340,10 @@ func TestAPowerOffSucceedsWhenTheNodeGoesAway(t *testing.T) {
 // The agent restarted with the host before it could say the step finished:
 // its record says "started". That is the expected end of this step, and the
 // boot time decides the outcome.
-func TestReconcileLeavesTheOutcomeToTheBootTime(t *testing.T) {
+func TestReconcileLeavesTheOutcomeToTheBootID(t *testing.T) {
 	s, _, _ := svc(&fakeHosts{node: online(t0)})
 	s.Steps = &startedOnly{}
-	j := job(ModeReboot, "2026-11-01T08:00:00Z", t0)
+	j := job(ModeReboot, "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", t0)
 	rep, err := Handler{S: s}.Reconcile(context.Background(), j, &j.Steps[0])
 	if err != nil || !rep.Completed || len(rep.Evidence) == 0 {
 		t.Fatalf("started only: %+v %v", rep, err)

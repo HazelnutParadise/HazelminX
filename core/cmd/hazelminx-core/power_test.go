@@ -11,12 +11,13 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostpower"
 	"github.com/HazelnutParadise/hazelminx/core/internal/jobs"
 	"github.com/HazelnutParadise/hazelminx/core/internal/nodereg"
+	"github.com/HazelnutParadise/hazelminx/core/internal/protocol"
 )
 
 func TestPowerHostsReadTheRegistryFactsAndDeployments(t *testing.T) {
 	ctx := context.Background()
 	at := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
-	boot := "2026-11-01T08:00:00Z"
+	boot := "57b7b7e7-2aa5-4632-b0e7-4bd354389af7"
 	var facts *hostmetrics.Facts
 	var listErr error
 	p := powerHosts{machineID: "m-1\n",
@@ -42,18 +43,32 @@ func TestPowerHostsReadTheRegistryFactsAndDeployments(t *testing.T) {
 	if err != nil || n.Fingerprint != "fp" || n.State != "active" || n.Connection != "online" || n.ConnectedAt == nil || !n.ConnectedAt.Equal(at) {
 		t.Fatalf("node: %+v %v", n, err)
 	}
-	// No facts yet, then facts without a boot time, then a boot time.
-	if b, err := p.BootTime(ctx, "nod_1"); b != "" || err != nil {
+	// No facts yet, facts from an agent that sends no boot id, a boot id
+	// that could not be read, then a boot id.
+	if b, err := p.BootID(ctx, "nod_1"); b != "" || err != nil {
 		t.Fatalf("no facts: %q %v", b, err)
 	}
 	facts = &hostmetrics.Facts{}
-	if b, _ := p.BootTime(ctx, "nod_1"); b != "" {
-		t.Fatalf("facts without a boot time: %q", b)
+	if b, _ := p.BootID(ctx, "nod_1"); b != "" {
+		t.Fatalf("an older agent: %q", b)
 	}
-	facts.Facts.BootTime.Value = &boot
-	if b, _ := p.BootTime(ctx, "nod_1"); b != boot {
-		t.Fatalf("boot time: %q", b)
+	facts.Facts.BootID = &protocol.Fact[string]{Source: "/proc/sys/kernel/random/boot_id"}
+	if b, _ := p.BootID(ctx, "nod_1"); b != "" {
+		t.Fatalf("an unreadable boot id: %q", b)
 	}
+	facts.Facts.BootID.Value = &boot
+	if b, _ := p.BootID(ctx, "nod_1"); b != boot {
+		t.Fatalf("boot id: %q", b)
+	}
+	// A node can send anything in that field.
+	for _, bad := range []string{"", "x", "<script>alert(1)</script>", "57b7b7e7\n\x1b[31m", "57b7b7e7 2aa5", string(make([]byte, 200))} {
+		v := bad
+		facts.Facts.BootID.Value = &v
+		if b, _ := p.BootID(ctx, "nod_1"); b != "" {
+			t.Fatalf("%q was taken as a boot id", bad)
+		}
+	}
+	facts.Facts.BootID.Value = &boot
 	imp, err := p.Impact(ctx, "nod_1")
 	if err != nil || imp.HostsPlatform != "yes" || len(imp.Jobs) != 1 || imp.Jobs[0] != (hostpower.ImpactJob{ID: "job_1", Kind: "compose.deploy"}) ||
 		len(imp.Applications) != 1 || imp.Applications[0] != (hostpower.ImpactApp{ID: "unit_1", Name: "shop"}) {

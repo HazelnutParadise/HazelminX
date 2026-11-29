@@ -9,6 +9,7 @@
     "kernel": {"value": "6.12.48+deb13-amd64", "source": "/proc/sys/kernel/osrelease"},
     "arch": {"value": "x86_64", "source": "uname"},
     "bootTime": {"value": "2026-11-01T08:12:40Z", "source": "/proc/stat btime"},
+    "bootId": {"value": "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", "source": "/proc/sys/kernel/random/boot_id"},
     "timezone": {"value": "Asia/Taipei", "source": "/etc/localtime"},
     "timeSynchronized": {"value": true, "source": "adjtimex"},
     "timeMaxErrorMicros": {"value": 16500, "source": "adjtimex"},

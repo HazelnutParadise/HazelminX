@@ -44,10 +44,6 @@ const (
 	// DefaultWait is how long a restart may take before the job says the
 	// host has not come back.
 	DefaultWait = 10 * time.Minute
-	// minBootAdvance is how much later the new boot time must be. The boot
-	// time is the wall clock minus the uptime, so a clock correction moves it
-	// by a little without any restart.
-	minBootAdvance = 5 * time.Second
 )
 
 // ErrNoNode is what Hosts.Node returns for an id that is not a node.
@@ -87,8 +83,9 @@ type Impact struct {
 // Hosts answers questions about a node id.
 type Hosts interface {
 	Node(ctx context.Context, id string) (Node, error)
-	// BootTime is the boot time the host last reported, "" when it has not.
-	BootTime(ctx context.Context, id string) (string, error)
+	// BootID is the kernel's id of the boot the host last reported, "" when
+	// it has not reported one. It is new after every restart.
+	BootID(ctx context.Context, id string) (string, error)
 	Impact(ctx context.Context, id string) (Impact, error)
 }
 
@@ -118,8 +115,9 @@ type Service struct {
 type Params struct {
 	NodeID string `json:"nodeId"`
 	Mode   string `json:"mode"`
-	// BootTimeBefore is the host's boot time when the job was created.
-	BootTimeBefore string `json:"bootTimeBefore,omitempty"`
+	// BootIDBefore is the id of the boot the host was in when the job was
+	// created.
+	BootIDBefore string `json:"bootIdBefore,omitempty"`
 	// Fingerprint is the node key the job was created for.
 	Fingerprint string `json:"fingerprint,omitempty"`
 }
@@ -160,7 +158,7 @@ func (k PlanKind) Draft(ctx context.Context, raw json.RawMessage) (*plans.Draft,
 	if err != nil {
 		return nil, err
 	}
-	if p.BootTimeBefore != "" || p.Fingerprint != "" {
+	if p.BootIDBefore != "" || p.Fingerprint != "" {
 		return nil, fmt.Errorf("%w: params are nodeId and mode", plans.ErrInvalid)
 	}
 	n, err := k.S.Hosts.Node(ctx, p.NodeID)
@@ -184,9 +182,9 @@ func (k PlanKind) Draft(ctx context.Context, raw json.RawMessage) (*plans.Draft,
 		fail("node-online", "the node's agent is not connected, so the request cannot reach the host")
 	}
 	if p.Mode == ModeReboot {
-		boot, err := k.S.Hosts.BootTime(ctx, n.ID)
+		boot, err := k.S.Hosts.BootID(ctx, n.ID)
 		if err != nil || boot == "" {
-			fail("boot-time-known", "the host has not reported its boot time, so a restart could not be told from no restart afterwards")
+			fail("boot-id-known", "the host has not reported which boot it is in, so a restart could not be told from no restart afterwards; its agent may need an update")
 		}
 	}
 	imp, err := k.S.Hosts.Impact(ctx, n.ID)
@@ -220,8 +218,8 @@ func (k PlanKind) Draft(ctx context.Context, raw json.RawMessage) (*plans.Draft,
 	return d, nil
 }
 
-// Job is the host.power job for an approved plan. It records the boot time
-// and the node key the outcome is later compared with.
+// Job is the host.power job for an approved plan. It records the boot id and
+// the node key the outcome is later compared with.
 func (k PlanKind) Job(pl *plans.Plan) (jobs.SubmitRequest, error) {
 	p, err := parse(pl.Params)
 	if err != nil {
@@ -236,11 +234,11 @@ func (k PlanKind) Job(pl *plans.Plan) (jobs.SubmitRequest, error) {
 	if err != nil || n.Fingerprint != pl.Targets[0].Node {
 		return jobs.SubmitRequest{}, fmt.Errorf("%w: the node is not the one the plan was made for", plans.ErrPrecheck)
 	}
-	boot, err := k.S.Hosts.BootTime(ctx, p.NodeID)
+	boot, err := k.S.Hosts.BootID(ctx, p.NodeID)
 	if err != nil || (boot == "" && p.Mode == ModeReboot) {
-		return jobs.SubmitRequest{}, fmt.Errorf("%w: the host's boot time is not known", plans.ErrPrecheck)
+		return jobs.SubmitRequest{}, fmt.Errorf("%w: it is not known which boot the host is in", plans.ErrPrecheck)
 	}
-	p.BootTimeBefore, p.Fingerprint = boot, n.Fingerprint
+	p.BootIDBefore, p.Fingerprint = boot, n.Fingerprint
 	b, err := json.Marshal(p)
 	if err != nil {
 		return jobs.SubmitRequest{}, err
@@ -299,7 +297,7 @@ func (Handler) Rollback(context.Context, *jobs.Job, *jobs.Step, jobs.Reporter) e
 
 // Reconcile: an agent record that says the step began and never finished is
 // how this step normally ends, because the agent stops with the host. The
-// step counts as done and Verify decides from the boot time whether the host
+// step counts as done and Verify decides from the boot id whether the host
 // went down.
 func (h Handler) Reconcile(ctx context.Context, job *jobs.Job, step *jobs.Step) (jobs.StepReport, error) {
 	r, err := h.S.Steps.Reconcile(ctx, job, step)
@@ -371,18 +369,16 @@ func (h Handler) look(ctx context.Context, p Params, asked time.Time) (jobs.Comp
 		return jobs.CompletionReport{Checks: []jobs.Check{same, c}}, c.Passed
 	}
 	c := jobs.Check{Name: "restarted", Required: true}
-	boot, _ := h.S.Hosts.BootTime(ctx, p.NodeID)
-	before, errB := time.Parse(time.RFC3339, p.BootTimeBefore)
-	now, errN := time.Parse(time.RFC3339, boot)
+	boot, _ := h.S.Hosts.BootID(ctx, p.NodeID)
 	switch {
 	case !newSession:
 		c.Detail = "the host has not come back: its agent has no session newer than the request"
-	case errB != nil || errN != nil:
-		c.Detail = "the host is back, but its boot time cannot be read, so a restart is not shown"
-	case !now.After(before.Add(minBootAdvance)):
-		c.Detail = fmt.Sprintf("the host is back with the boot time it had before (%s): it did not restart", p.BootTimeBefore)
+	case boot == "" || p.BootIDBefore == "":
+		c.Detail = "the host is back, but which boot it is in cannot be read, so a restart is not shown"
+	case boot == p.BootIDBefore:
+		c.Detail = fmt.Sprintf("the host is back in the boot it was in before (%s): it did not restart", p.BootIDBefore)
 	default:
-		c.Passed, c.Detail = true, fmt.Sprintf("the host booted at %s (before: %s) and the same node reconnected", boot, p.BootTimeBefore)
+		c.Passed, c.Detail = true, fmt.Sprintf("the host is in a new boot (%s, before: %s) and the same node reconnected", boot, p.BootIDBefore)
 	}
 	return jobs.CompletionReport{Checks: []jobs.Check{same, c}}, c.Passed
 }

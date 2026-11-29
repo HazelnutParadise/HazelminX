@@ -14,19 +14,22 @@ type Fact[T any] struct {
 
 // HostFactsData is what a host is.
 type HostFactsData struct {
-	Hostname           Fact[string] `json:"hostname"`
-	OSName             Fact[string] `json:"osName"`
-	OSVersion          Fact[string] `json:"osVersion"`
-	OSPrettyName       Fact[string] `json:"osPrettyName"`
-	Kernel             Fact[string] `json:"kernel"`
-	Arch               Fact[string] `json:"arch"`
-	BootTime           Fact[string] `json:"bootTime"`
-	Timezone           Fact[string] `json:"timezone"`
-	TimeSynchronized   Fact[bool]   `json:"timeSynchronized"`
-	TimeMaxErrorMicros Fact[uint64] `json:"timeMaxErrorMicros"`
-	CPUModel           Fact[string] `json:"cpuModel"`
-	LogicalCPUs        Fact[uint32] `json:"logicalCpus"`
-	MemoryTotalBytes   Fact[uint64] `json:"memoryTotalBytes"`
+	Hostname     Fact[string] `json:"hostname"`
+	OSName       Fact[string] `json:"osName"`
+	OSVersion    Fact[string] `json:"osVersion"`
+	OSPrettyName Fact[string] `json:"osPrettyName"`
+	Kernel       Fact[string] `json:"kernel"`
+	Arch         Fact[string] `json:"arch"`
+	BootTime     Fact[string] `json:"bootTime"`
+	// BootID is the kernel's random id of this boot: new after every
+	// restart. Nil from agents older than ticket 025.2.
+	BootID             *Fact[string] `json:"bootId,omitempty"`
+	Timezone           Fact[string]  `json:"timezone"`
+	TimeSynchronized   Fact[bool]    `json:"timeSynchronized"`
+	TimeMaxErrorMicros Fact[uint64]  `json:"timeMaxErrorMicros"`
+	CPUModel           Fact[string]  `json:"cpuModel"`
+	LogicalCPUs        Fact[uint32]  `json:"logicalCpus"`
+	MemoryTotalBytes   Fact[uint64]  `json:"memoryTotalBytes"`
 }
 
 // HostFacts is sent after ready and when a value changes.
