@@ -6,7 +6,7 @@ use common::{FakeExecutor, Harness, current_uid};
 use hazelminx_privileged::action::{Action, PERM_HOST_INFO_READ, PERM_HOST_SERVICES_MANAGE};
 use hazelminx_privileged::audit::SecurityEvent;
 use hazelminx_privileged::client::ClientError;
-use hazelminx_privileged::params::UnitName;
+use hazelminx_privileged::params::RestartableUnit;
 use hazelminx_privileged::protocol::{ErrorCode, MAX_REQUEST_BYTES, Request, Response};
 use serde_json::json;
 use std::sync::atomic::Ordering;
@@ -15,7 +15,7 @@ use tokio::time::timeout;
 
 fn restart(unit: &str) -> Action {
     Action::RestartService {
-        unit: UnitName::try_from(unit.to_string()).unwrap(),
+        unit: RestartableUnit::try_from(unit.to_string()).unwrap(),
     }
 }
 

@@ -14,7 +14,7 @@ use hazelminx_privileged::command::{OutputSink, RecordingRunner};
 use hazelminx_privileged::executor::{Executor, HostExecutor};
 use hazelminx_privileged::ledger::entry::{ChangeKind, Outcome, Ownership, Phase, Target};
 use hazelminx_privileged::ledger::sync::LedgerBatch;
-use hazelminx_privileged::params::UnitName;
+use hazelminx_privileged::params::{RestartableUnit, UnitName};
 use hazelminx_privileged::protocol::ErrorCode;
 use hazelminx_privileged::server::{
     REFUSE_BEFORE_STATE, REFUSE_NO_DESCRIPTION, REFUSE_UNAVAILABLE,
@@ -24,7 +24,7 @@ use std::sync::atomic::Ordering;
 
 fn restart(unit: &str) -> Action {
     Action::RestartService {
-        unit: UnitName::try_from(unit.to_string()).unwrap(),
+        unit: RestartableUnit::try_from(unit.to_string()).unwrap(),
     }
 }
 
