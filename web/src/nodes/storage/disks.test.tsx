@@ -271,7 +271,7 @@ describe("disks tab", () => {
       renderAt("/nodes/tw-01/disks");
       const sdb = await row("sdb");
       expect(within(sdb).getByText("健康")).toBeInTheDocument();
-      expect(within(sdb).getByText("34 °C")).toBeInTheDocument();
+      expect(within(sdb).getByText("34°C")).toBeInTheDocument();
       const sdd = await row("sdd");
       expect(within(sdd).getByText("不支援")).toBeInTheDocument();
       expect(within(sdd).getByText("USB 轉接器不轉送 SMART")).toBeInTheDocument();

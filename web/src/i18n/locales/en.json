@@ -1123,7 +1123,6 @@
         "nodeMountPoint": "Alert rule: this mount point on this host"
       },
       "scrollTable": "Table, scrolls sideways",
-      "celsius": "{{value}} °C",
       "healthSum": {
         "failing_one": "{{count}} failing",
         "failing_other": "{{count}} failing",

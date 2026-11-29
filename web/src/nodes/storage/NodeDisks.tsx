@@ -13,7 +13,7 @@ import type { Node } from "../api";
 import { REFRESH_MS } from "../hooks";
 import { NodeError } from "../parts";
 import { at } from "../status";
-import { bytes, meterTone, percent } from "../monitor/format";
+import { bytes, celsius, meterTone, percent } from "../monitor/format";
 import "../monitor/monitor.css";
 import { storageApi, storageKeys, type Alert, type Device, type MountView, type StorageView } from "./api";
 import {
@@ -354,7 +354,7 @@ function DevicesPanel({ view: v }: { view: StorageView }) {
                       {part || !d.health ? (
                         "—"
                       ) : d.health.temperatureCelsius != null ? (
-                        t("nodes.disks.celsius", { value: d.health.temperatureCelsius })
+                        celsius(d.health.temperatureCelsius)
                       ) : (
                         <NotRead reason={healthWhy(t, d.health)} />
                       )}

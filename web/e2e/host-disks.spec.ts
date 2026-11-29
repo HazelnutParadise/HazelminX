@@ -375,7 +375,7 @@ test("a host with every storage state: warning, conflicts, complete and partial 
   const devices = page.getByRole("region", { name: /^磁碟與分割區/ });
   const disk = (name: string) => devices.getByRole("row").filter({ hasText: name }).first();
   await expect(disk("nvme0n1")).toContainText("健康");
-  await expect(disk("nvme0n1")).toContainText("41 °C");
+  await expect(disk("nvme0n1")).toContainText("41°C");
   await expect(disk("sdb")).toContainText("要注意");
   await expect(disk("sdb")).toContainText("重新配置 8 個磁區");
   await expect(disk("sdd")).toContainText("不支援");
