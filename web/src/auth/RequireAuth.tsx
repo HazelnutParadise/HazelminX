@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from "react-router";
 import { ShellStatusContext, useShellStatus } from "../app/shellStatus";
+import { useRunningJobs } from "../jobs/hooks";
 import { useUnreachableHosts } from "../nodes/hooks";
 import type { SessionResponse } from "./api";
 import { AUTH_PATHS, withNext } from "./nextPath";
@@ -29,8 +30,9 @@ function SignedInStatus({ session, children }: { session: SessionResponse; child
   const outer = useShellStatus();
   const user = useShellUser(session);
   const unreachableHosts = useUnreachableHosts() ?? outer.unreachableHosts;
+  const jobs = useRunningJobs() ?? outer.jobs;
   return (
-    <ShellStatusContext.Provider value={{ ...outer, user, unreachableHosts, signedOut: false }}>
+    <ShellStatusContext.Provider value={{ ...outer, user, unreachableHosts, jobs, signedOut: false }}>
       {children}
     </ShellStatusContext.Provider>
   );

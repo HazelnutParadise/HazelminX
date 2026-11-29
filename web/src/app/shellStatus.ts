@@ -12,7 +12,7 @@ export interface ShellStatus {
   refreshSeconds?: number;
   /** Open items in events & alerts that need attention. */
   attention?: number;
-  /** Jobs currently running. */
+  /** Jobs under way; filled by src/jobs/hooks.ts useRunningJobs for accounts that may read jobs. */
   jobs?: number;
   /** Hosts that stopped responding (maintenance excluded); filled by src/nodes/hooks.ts useUnreachableHosts. */
   unreachableHosts?: { id: string; name: string }[];

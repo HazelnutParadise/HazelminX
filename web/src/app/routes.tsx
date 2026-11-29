@@ -14,6 +14,7 @@ import { ProjectsPage } from "../projects/ProjectsPage";
 import { CallbackPage } from "../github/CallbackPage";
 import { NewFromGitHubPage } from "../github/NewFromGitHubPage";
 import { CALLBACK_PATH, PICK_REPO_PATH } from "../github/paths";
+import { ActivityPage } from "../jobs/ActivityPage";
 import { SettingsPage } from "../settings/SettingsPage";
 import { AppShell } from "../shell/AppShell";
 import { SessionFallback } from "../shell/SessionFallback";
@@ -47,7 +48,12 @@ export const routes: RouteObject[] = [
         children: [
           ...Object.values(PAGES)
             .filter(
-              (p) => p.key !== "accountSecurity" && p.key !== "nodes" && p.key !== "projects" && p.key !== "settings",
+              (p) =>
+                p.key !== "accountSecurity" &&
+                p.key !== "nodes" &&
+                p.key !== "projects" &&
+                p.key !== "settings" &&
+                p.key !== "activity",
             )
             .map((p) =>
               p.path === "/"
@@ -55,6 +61,7 @@ export const routes: RouteObject[] = [
                 : { path: p.path.slice(1) + "/*", element: <PageShell page={p.key} /> },
             ),
           { path: PAGES.accountSecurity.path.slice(1) + "/*", element: <AccountSecurityPage /> },
+          { path: PAGES.activity.path.slice(1), element: <ActivityPage /> },
           { path: PAGES.nodes.path.slice(1), element: <NodesPage /> },
           { path: `${PAGES.nodes.path.slice(1)}/new`, element: <AddNodePage /> },
           { path: `${PAGES.nodes.path.slice(1)}/:id/*`, element: <NodePage /> },

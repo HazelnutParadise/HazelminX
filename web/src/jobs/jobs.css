@@ -1,0 +1,121 @@
+/* 活動 › 工作 and the job panel (boards E-Jobs, E-Job). Tokens come from the theme; nothing is hard-coded. */
+.hx-job-lead {
+  margin: 0 0 12px;
+  color: var(--text-color-kumo-subtle);
+}
+.hx-job-target {
+  overflow-wrap: anywhere;
+}
+.hx-job-on {
+  display: none;
+  overflow-wrap: anywhere;
+}
+.hx-job-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hx-job-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  margin: 0 0 12px;
+}
+.hx-job-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.hx-job-steps > li[aria-current="step"] {
+  padding: 8px 10px;
+  border: 1px solid var(--color-kumo-brand);
+  border-radius: 6px;
+  background: var(--hx-accent-soft);
+}
+.hx-job-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+}
+.hx-job-step-name {
+  flex: 1 1 12ch;
+  overflow-wrap: anywhere;
+}
+.hx-job-step-error {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.hx-job-tail {
+  max-height: 96px;
+}
+.hx-job-problem {
+  margin: 0 0 12px;
+}
+.hx-job-h3 {
+  margin: 10px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.hx-job-actions,
+.hx-job-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+.hx-job-checks {
+  padding-left: 0;
+  list-style: none;
+}
+.hx-job-checks > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.hx-job-output > summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+.hx-job-cancel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  margin-right: auto;
+}
+
+@media (max-width: 1024px) {
+  .hx-jobs .c5 {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .hx-jobs .c4 {
+    display: none;
+  }
+  .hx-job-on {
+    display: block;
+  }
+  /* Touch targets (DESIGN.md: 44px on phones). */
+  .hx-jobs button,
+  .hx-job-foot button,
+  .hx-job-panel button,
+  .hx-job-output > summary {
+    min-height: 44px;
+  }
+  .hx-job-output > summary {
+    display: flex;
+    align-items: center;
+  }
+}

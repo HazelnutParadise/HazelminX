@@ -1740,5 +1740,147 @@
       "change": "換一個",
       "next": "來源已選好。設定與部署會在之後的版本加入，這頁先保留你的選擇。"
     }
+  },
+  "jobs": {
+    "title": "工作",
+    "justNow": "剛剛",
+    "stepOf": "第 {{n}} 步，共 {{total}} 步",
+    "unknownHost": "不在主機清單裡的主機",
+    "lead": {
+      "quiet": "沒有進行中或失敗的工作。",
+      "counts": "{{running}} 件工作正在做，{{failed}} 件沒有完成。"
+    },
+    "group": {
+      "active": "進行中",
+      "failed": "沒完成",
+      "done": "完成",
+      "cancelled": "已取消"
+    },
+    "filter": {
+      "result": "結果",
+      "all": "全部",
+      "kind": "工作類型",
+      "host": "主機",
+      "any": "全部"
+    },
+    "col": {
+      "what": "做什麼",
+      "target": "對象",
+      "state": "狀態",
+      "who": "誰按的",
+      "when": "時間",
+      "actions": "操作"
+    },
+    "row": {
+      "open": "查看",
+      "why": "看原因",
+      "openOf": "查看：{{what}}",
+      "whyOf": "看原因：{{what}}"
+    },
+    "empty": {
+      "title": "還沒有任何工作",
+      "detail": "部署、主機檢查這類要花時間的操作會出現在這裡，關掉頁面也會繼續跑。"
+    },
+    "noMatch": {
+      "title": "沒有符合的工作",
+      "detail": "換一個篩選條件，或清除篩選看全部。",
+      "clear": "清除篩選"
+    },
+    "noAccess": {
+      "title": "這個帳號不能看工作",
+      "detail": "需要平台的讀取權限，請找擁有者指派角色。"
+    },
+    "foot": {
+      "shown": "已顯示 {{shown}} 筆，共 {{total}} 筆",
+      "capped": "已顯示 {{shown}} 筆；最多可瀏覽前 {{cap}} 筆，總數 {{total}}",
+      "unknownTotal": "已顯示 {{shown}} 筆；查詢逾時，總數未知",
+      "more": "載入更多"
+    },
+    "requester": {
+      "system": "平台",
+      "schedule": "排程",
+      "account": "其他帳號",
+      "unknown": "沒有記錄"
+    },
+    "duration": {
+      "s": "{{s}} 秒",
+      "ms": "{{m}} 分 {{s}} 秒",
+      "hm": "{{h}} 小時 {{m}} 分"
+    },
+    "kind": {
+      "compose.deploy": "部署",
+      "compose.host-check": "檢查主機",
+      "node.recheck": "重新檢查主機",
+      "node.inspect": "讀取主機資訊",
+      "list.query": "背景查詢"
+    },
+    "state": {
+      "created": "已送出",
+      "prechecking": "預檢中",
+      "awaiting_approval": "等待批准",
+      "queued": "排隊中",
+      "running": "進行中",
+      "verifying": "確認結果中",
+      "rolling_back": "回復中",
+      "cancel_requested": "正在停止",
+      "succeeded": "完成",
+      "failed": "失敗",
+      "rolled_back": "失敗，已回復",
+      "cancelled": "已取消",
+      "needs_attention": "需要處理",
+      "unknown": "結果不明"
+    },
+    "step": {
+      "pending": "還沒開始",
+      "running": "進行中",
+      "done": "完成",
+      "failed": "失敗",
+      "skipped": "略過",
+      "unknown": "結果不明",
+      "rolled_back": "已回復",
+      "rollback_failed": "回復失敗"
+    },
+    "panel": {
+      "title": "工作",
+      "close": "關閉",
+      "steps": "步驟",
+      "checks": "完成檢查",
+      "elapsed": "已經 {{time}}",
+      "took": "共 {{time}}",
+      "lastOutput": "這一步最新的輸出",
+      "keepsRunning": "可以關掉這個面板，工作不會中斷。",
+      "cancelRequested": "已經要求停止。正在跑的步驟不能中斷時，會等它跑完才停。",
+      "fullOutput": "完整輸出",
+      "dropped": "另有 {{count}} 行沒有保留"
+    },
+    "problem": {
+      "title": "發生什麼事",
+      "next": "接下來可以",
+      "state": {
+        "failed": "工作失敗，沒有完成",
+        "rolled_back": "工作失敗，已經回復到之前的狀態",
+        "needs_attention": "工作停在半途，需要有人決定怎麼處理",
+        "unknown": "還不知道這個工作的結果，等主機回報"
+      }
+    },
+    "action": {
+      "inspect-node": "到主機頁看它現在的狀態",
+      "decide-manually": "確認主機上的實際情況後，自己決定要重做還是復原",
+      "free-space": "清出磁碟空間後再試",
+      "choose-another-destination": "換一個位置",
+      "wait-for-reconnect": "等主機重新連上",
+      "retry": "再試一次",
+      "check-node-connection": "檢查主機的連線",
+      "upgrade-agent": "更新主機上的 Agent"
+    },
+    "check": {
+      "passed": "通過",
+      "failed": "沒過"
+    },
+    "cancel": {
+      "button": "取消{{what}}",
+      "notNow": "目前這一步不能中斷。",
+      "noPermission": "這個帳號不能取消工作，需要平台的寫入權限。"
+    }
   }
 }

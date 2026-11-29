@@ -1768,5 +1768,147 @@
       "change": "Change",
       "next": "The source is picked. Settings and deployment arrive in a later version; this page keeps your choice."
     }
+  },
+  "jobs": {
+    "title": "Jobs",
+    "justNow": "just now",
+    "stepOf": "Step {{n}} of {{total}}",
+    "unknownHost": "A host that is not in the host list",
+    "lead": {
+      "quiet": "No job is under way or unfinished.",
+      "counts": "{{running}} under way, {{failed}} did not finish."
+    },
+    "group": {
+      "active": "Under way",
+      "failed": "Not finished",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    },
+    "filter": {
+      "result": "Result",
+      "all": "All",
+      "kind": "Job type",
+      "host": "Host",
+      "any": "All"
+    },
+    "col": {
+      "what": "What",
+      "target": "On",
+      "state": "Status",
+      "who": "Started by",
+      "when": "When",
+      "actions": "Actions"
+    },
+    "row": {
+      "open": "Open",
+      "why": "See why",
+      "openOf": "Open: {{what}}",
+      "whyOf": "See why: {{what}}"
+    },
+    "empty": {
+      "title": "No jobs yet",
+      "detail": "Work that takes time, such as a deployment or a host check, shows up here and keeps running after you close the page."
+    },
+    "noMatch": {
+      "title": "No matching jobs",
+      "detail": "Change a filter, or clear them to see every job.",
+      "clear": "Clear filters"
+    },
+    "noAccess": {
+      "title": "This account cannot see jobs",
+      "detail": "It needs read access to the platform. Ask an owner for a role."
+    },
+    "foot": {
+      "shown": "Showing {{shown}} of {{total}}",
+      "capped": "Showing {{shown}}; the first {{cap}} of {{total}} can be browsed",
+      "unknownTotal": "Showing {{shown}}; the query timed out, total unknown",
+      "more": "Load more"
+    },
+    "requester": {
+      "system": "Platform",
+      "schedule": "Schedule",
+      "account": "Another account",
+      "unknown": "Not recorded"
+    },
+    "duration": {
+      "s": "{{s}} s",
+      "ms": "{{m}} min {{s}} s",
+      "hm": "{{h}} h {{m}} min"
+    },
+    "kind": {
+      "compose.deploy": "Deploy",
+      "compose.host-check": "Check host",
+      "node.recheck": "Re-check host",
+      "node.inspect": "Read host details",
+      "list.query": "Background query"
+    },
+    "state": {
+      "created": "Submitted",
+      "prechecking": "Checking first",
+      "awaiting_approval": "Waiting for approval",
+      "queued": "Queued",
+      "running": "Under way",
+      "verifying": "Confirming the result",
+      "rolling_back": "Undoing",
+      "cancel_requested": "Stopping",
+      "succeeded": "Done",
+      "failed": "Failed",
+      "rolled_back": "Failed, undone",
+      "cancelled": "Cancelled",
+      "needs_attention": "Needs a decision",
+      "unknown": "Result unknown"
+    },
+    "step": {
+      "pending": "Not started",
+      "running": "Under way",
+      "done": "Done",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "unknown": "Result unknown",
+      "rolled_back": "Undone",
+      "rollback_failed": "Undo failed"
+    },
+    "panel": {
+      "title": "Job",
+      "close": "Close",
+      "steps": "Steps",
+      "checks": "Completion checks",
+      "elapsed": "{{time}} so far",
+      "took": "{{time}} in all",
+      "lastOutput": "Latest output of this step",
+      "keepsRunning": "You can close this panel. The job keeps running.",
+      "cancelRequested": "A stop was requested. A step that cannot be interrupted finishes first.",
+      "fullOutput": "Full output",
+      "dropped": "{{count}} more lines were not kept"
+    },
+    "problem": {
+      "title": "What happened",
+      "next": "What you can do next",
+      "state": {
+        "failed": "The job failed and did not finish",
+        "rolled_back": "The job failed and was undone",
+        "needs_attention": "The job stopped part-way and needs someone to decide",
+        "unknown": "The result is not known yet; waiting for the host to report"
+      }
+    },
+    "action": {
+      "inspect-node": "Look at the host's current state on its page",
+      "decide-manually": "Check what is really on the host, then decide whether to redo or undo",
+      "free-space": "Free some disk space and try again",
+      "choose-another-destination": "Pick another location",
+      "wait-for-reconnect": "Wait for the host to reconnect",
+      "retry": "Try again",
+      "check-node-connection": "Check the host's connection",
+      "upgrade-agent": "Update the agent on the host"
+    },
+    "check": {
+      "passed": "Passed",
+      "failed": "Failed"
+    },
+    "cancel": {
+      "button": "Cancel {{what}}",
+      "notNow": "The current step cannot be interrupted.",
+      "noPermission": "This account cannot cancel jobs. It needs write access to the platform."
+    }
   }
 }
