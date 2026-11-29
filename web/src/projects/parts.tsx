@@ -9,6 +9,7 @@ import { Notice } from "../auth/parts";
 import { ApiErrorMessage } from "../components/RawMessage";
 import { StatusPill, type StatusTone } from "../components/StatusPill";
 import { at } from "../nodes/status";
+import { usePlatformBlock } from "../shell/platform";
 
 const SEVERITY_TONE: Record<string, StatusTone> = {
   error: "danger",
@@ -121,12 +122,15 @@ export function GuardedButton({
   onClick?: () => void;
   type?: "button" | "submit";
 }) {
-  if (allowed === false) {
+  // While the platform takes no writes the reason is the platform's, whoever is asking.
+  const blocked = usePlatformBlock();
+  const why = blocked ?? need;
+  if (blocked || allowed === false) {
     return (
-      <Tooltip content={need} render={<span tabIndex={0} className="hx-lock-wrap" />}>
+      <Tooltip content={why} render={<span tabIndex={0} className="hx-lock-wrap" />}>
         <Button variant={variant} type={type} disabled icon={<LockIcon aria-hidden="true" />}>
           {children}
-          <span className="hx-visually-hidden">{need}</span>
+          <span className="hx-visually-hidden">{why}</span>
         </Button>
       </Tooltip>
     );
