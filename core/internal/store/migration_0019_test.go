@@ -195,19 +195,34 @@ func checkInLiteral(create, col string) string {
 // snapshot renders everything the rebuild must keep: every row with its
 // storage types, the indexes and triggers, foreign keys and AUTOINCREMENT
 // counters.
-// addedAfter0019 are columns later migrations add; the 0019 comparison
-// leaves them out.
-var addedAfter0019 = map[string]bool{"compose_deployments.rolled_back_to": true, "users.time_zone": true}
+// base0019 holds the tables and columns that existed before 0019, read
+// from the database the test builds at version 18. Later migrations add
+// tables and columns; the 0019 comparison leaves out whatever is not in
+// here, so a new migration does not have to touch this test.
+var base0019 map[string]map[string]bool
 
-// tablesAfter0019 are tables later migrations create; the 0019 comparison
-// leaves them, and their indexes, out.
-var tablesAfter0019 = map[string]bool{"api_tokens": true}
+func readBase0019(t *testing.T, db *sql.DB) {
+	t.Helper()
+	base0019 = map[string]map[string]bool{}
+	for _, table := range userTables(t, db) {
+		cols := map[string]bool{}
+		for _, c := range columns(t, db, table) {
+			cols[c.name] = true
+		}
+		base0019[table] = cols
+	}
+}
+
+func after0019Table(table string) bool { return base0019 != nil && base0019[table] == nil }
+func after0019Column(table, col string) bool {
+	return base0019 != nil && base0019[table] != nil && !base0019[table][col]
+}
 
 func snapshot(t *testing.T, db *sql.DB) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	for _, table := range userTables(t, db) {
-		if table == "schema_version" || tablesAfter0019[table] {
+		if table == "schema_version" || after0019Table(table) {
 			continue // 0019 adds its own row to schema_version
 		}
 		var cols []string
@@ -218,7 +233,7 @@ func snapshot(t *testing.T, db *sql.DB) map[string]string {
 		for ci.Next() {
 			var c string
 			ci.Scan(&c)
-			if !addedAfter0019[table+"."+c] {
+			if !after0019Column(table, c) {
 				cols = append(cols, quoteIdent(c))
 			}
 		}
@@ -258,7 +273,7 @@ func snapshot(t *testing.T, db *sql.DB) map[string]string {
 	for rows.Next() {
 		var typ, name, tbl, sqlText string
 		rows.Scan(&typ, &name, &tbl, &sqlText)
-		if tablesAfter0019[tbl] {
+		if after0019Table(tbl) {
 			continue
 		}
 		out["schema:"+name] = typ + " " + tbl + " " + sqlText
@@ -289,6 +304,8 @@ func TestMigration0019RebuildsEveryTableAsStrict(t *testing.T) {
 	if bad := fkCheck(t, db); bad != "" {
 		t.Fatalf("seed broke foreign keys: %s", bad)
 	}
+	readBase0019(t, db)
+	defer func() { base0019 = nil }()
 	before := snapshot(t, db)
 	tables := userTables(t, db)
 	db.Close()
@@ -314,7 +331,7 @@ func TestMigration0019RebuildsEveryTableAsStrict(t *testing.T) {
 	}
 	var got []string
 	for _, table := range userTables(t, s.DB) {
-		if !tablesAfter0019[table] {
+		if !after0019Table(table) {
 			got = append(got, table)
 		}
 	}

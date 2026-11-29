@@ -72,6 +72,8 @@ const (
 	CodeNotAvailable          = "NOT_AVAILABLE"
 	// Accounts (ticket 015.1).
 	CodeLastOwner = "LAST_OWNER"
+	// Invitations (ticket 015.2).
+	CodeInvitationInvalid = "INVITATION_INVALID"
 
 	CodeGitHubRejected       = "GITHUB_REJECTED"
 	CodeGitHubUnavailable    = "GITHUB_UNAVAILABLE"
@@ -128,6 +130,7 @@ var errorTable = []ErrorCode{
 	{CodeLastSecondFactor, http.StatusConflict, false, "這個帳號至少要保留一個驗證器 App 或 Passkey；請先新增另一個再移除。"},
 	{CodeNotAvailable, http.StatusConflict, false, "這個功能在目前的環境不能使用，例如用 IP 開啟面板時不能使用 Passkey；message 寫出原因。"},
 	{CodeLastOwner, http.StatusConflict, false, "這是最後一個啟用中的擁有者，不能停用；請先讓另一個帳號成為擁有者。"},
+	{CodeInvitationInvalid, http.StatusNotFound, false, "這條邀請連結不能使用：不存在、已過期、已用過、已撤回，或邀請人已經不能授予這些角色。回應不會說是哪一種，請向邀請人要一條新的。"},
 	{CodeGitHubRejected, http.StatusConflict, false, "GitHub 拒絕了這份憑證、授權碼或要求，例如 Token 錯誤、已撤銷或權限不足；message 寫出 GitHub 回的原因，不含憑證。"},
 	{CodeGitHubUnavailable, http.StatusBadGateway, true, "暫時連不到 GitHub、GitHub 回伺服器錯誤或限流；retryAfterSeconds 有值時照它等待。沒有變更任何資料。"},
 	{CodeGitHubAuthInvalid, http.StatusConflict, false, "這次 GitHub 授權回呼不被接受；details.reason 寫出原因（unknown、expired、used、session-mismatch、wrong-account、installation-mismatch、app-mismatch、cancelled-by-github）。原有連線沒有改變，請重新開始授權。"},
