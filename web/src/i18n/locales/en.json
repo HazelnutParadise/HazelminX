@@ -183,6 +183,17 @@
     "offline": "This computer is offline",
     "offlineDetail": "The page shows data read before it went offline and updates when the connection is back. The hosts are not affected."
   },
+  "platform": {
+    "blocked": "The platform is read-only; nothing can be changed until its database recovers",
+    "readOnly": {
+      "title": "The platform is read-only",
+      "detail": "The platform database takes no writes, so every change is disabled for now. Viewing and logs work as usual, and what runs on the hosts is not affected. This bar leaves by itself on recovery."
+    },
+    "other": {
+      "title": "The platform is degraded",
+      "detail": "Mode: {{mode}}. Some new work cannot be submitted for now; everything else works as usual."
+    }
+  },
   "lists": {
     "foot": {
       "shown": "Showing {{shown}} of {{total}}",

@@ -36,6 +36,7 @@ import {
 } from "./api";
 import { expiryIn, grantLines, inviteLink } from "./model";
 import "./members.css";
+import { usePlatformBlock } from "../shell/platform";
 
 const USERS_READ = "users:read";
 const USERS_WRITE = "users:write";
@@ -332,11 +333,13 @@ function WriteAction({
   label: string;
   children: ReactNode;
 }) {
-  if (allowed !== false) return <>{children}</>;
+  const blocked = usePlatformBlock();
+  const why = blocked ?? reason;
+  if (!blocked && allowed !== false) return <>{children}</>;
   return (
-    <Tooltip content={reason} render={<span tabIndex={0} className="hx-lock-wrap" />}>
+    <Tooltip content={why} render={<span tabIndex={0} className="hx-lock-wrap" />}>
       {/* The reason is part of the name: hidden text here would widen the page from the table's edge. */}
-      <Button variant="secondary" disabled icon={<LockIcon aria-hidden="true" />} aria-label={`${label}：${reason}`}>
+      <Button variant="secondary" disabled icon={<LockIcon aria-hidden="true" />} aria-label={`${label}：${why}`}>
         {label}
       </Button>
     </Tooltip>

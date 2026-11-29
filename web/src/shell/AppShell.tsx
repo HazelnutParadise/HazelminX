@@ -8,6 +8,7 @@ import { HostBar } from "../components/HostBar";
 import { PREF_KEYS, readPref, writePref } from "../prefs/storage";
 import { useMediaQuery } from "./useMediaQuery";
 import { MobileNav } from "./MobileNav";
+import { DegradationBanner } from "./DegradationBanner";
 import { OfflineBanner, PageSkeleton } from "./PageStates";
 import { SideNav } from "./SideNav";
 import { TopBar } from "./TopBar";
@@ -33,6 +34,7 @@ export function AppShell() {
         {t("shell.skipToContent")}
       </a>
       <TopBar collapsed={!mobile && !sidebarOpen} />
+      <DegradationBanner />
       {status.unreachableHosts && status.unreachableHosts.length > 0 && (
         <HostBar
           hosts={status.unreachableHosts}
