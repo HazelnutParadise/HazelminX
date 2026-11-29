@@ -32,6 +32,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -92,6 +93,9 @@ type interopEnv struct {
 	stateDir string
 	fp       string
 	logs     *syncBuffer
+	// generation is what the engine stamps on new jobs; accepted and
+	// staleFor are what the runner's control hooks were last told.
+	generation, accepted, staleFor atomic.Int64
 	// rechecks holds what node.recheck jobs recorded.
 	recMu    sync.Mutex
 	rechecks []RecheckResult
@@ -115,7 +119,8 @@ func newInteropEnv(t *testing.T, hub HubOptions) *interopEnv {
 	if bin == "" {
 		t.Skip("HAZELMINX_AGENT_BIN not set; build the agent with --features test-actions to run interop tests")
 	}
-	e := &interopEnv{t: t, bin: bin, engine: newEngine(t), stateDir: t.TempDir(), logs: &syncBuffer{}}
+	e := &interopEnv{t: t, bin: bin, stateDir: t.TempDir(), logs: &syncBuffer{}}
+	e.engine = newEngineWith(t, jobs.Options{ControlGeneration: func(context.Context) (int64, error) { return e.generation.Load(), nil }})
 	var reconciler *Reconciler
 	hub.OnReady = func(s *Session, inFlight []string) { reconciler.OnReady(s, inFlight) }
 	hub.Heartbeat = time.Second
@@ -123,6 +128,12 @@ func newInteropEnv(t *testing.T, hub HubOptions) *interopEnv {
 	e.core = startCore(t, hub)
 	runner := NewStepRunner(e.core.hub)
 	runner.ReconcileTimeout = 500 * time.Millisecond
+	runner.OnAccepted = func(_ context.Context, _ string, generation int64) { e.accepted.Store(generation) }
+	// What control.Guard answers: the refused generation is the current one.
+	runner.OnStale = func(_ context.Context, _ string, generation int64) bool {
+		e.staleFor.Store(generation)
+		return generation == e.generation.Load()
+	}
 	reconciler = &Reconciler{Engine: e.engine, Runner: runner, Logger: hub.Logger, Interval: 500 * time.Millisecond}
 	e.sleep = &sleepHandler{runner: runner, millis: 1500, counterFile: filepath.Join(t.TempDir(), "runs")}
 	recheck := &RecheckHandler{Runner: runner, Record: func(_ context.Context, _, _ string, r RecheckResult) {
@@ -583,4 +594,61 @@ func TestInteropRecheckReadsHostBasics(t *testing.T) {
 	if r.State != want {
 		t.Fatalf("state %s (%s), want %s on %s: %s", r.State, r.Detail, want, runtime.GOOS, r.Health)
 	}
+}
+
+// ENG-010 / T-032 with the real agent: the node runs work from the Core
+// that took over, and from then on refuses an older Core that comes back
+// with the same node certificate. Nothing of the refused step runs.
+func TestInteropAnOlderCoreIsRefusedAfterATakeover(t *testing.T) {
+	e := newInteropEnv(t, HubOptions{})
+	agent := e.start(e.url("127.0.0.1"), "")
+	e.waitSession(10 * time.Second)
+
+	// The Core in control: generation 1764410400, a takeover's value.
+	e.generation.Store(1764410400)
+	j := e.waitJob(e.submit(kindTestSleep, "new-core").ID, 20*time.Second, jobs.StateSucceeded, jobs.StateFailed, jobs.StateNeedsAttention)
+	if j.State != jobs.StateSucceeded || j.ControlGeneration != 1764410400 || e.sleep.runs(t) != 1 {
+		t.Fatalf("job of the Core in control: %s %s gen %d runs %d\n%s", j.State, j.StateReason, j.ControlGeneration, e.sleep.runs(t), e.logs.String())
+	}
+	if got := e.accepted.Load(); got != 1764410400 {
+		t.Fatalf("the accepted generation was not reported: %d", got)
+	}
+
+	// The old Core, restored from a backup taken at generation 1.
+	e.generation.Store(1)
+	old := e.waitJob(e.submit(kindTestSleep, "old-core").ID, 20*time.Second, jobs.StateSucceeded, jobs.StateFailed, jobs.StateNeedsAttention)
+	if old.State != jobs.StateFailed || jobErrorCode(old) != CodeControlSuperseded || !strings.Contains(old.StateReason+jobErrorText(old), "another HazelminX server has taken over") {
+		t.Fatalf("old Core's job: %s code=%s %s %s", old.State, jobErrorCode(old), old.StateReason, jobErrorText(old))
+	}
+	if e.sleep.runs(t) != 1 {
+		t.Fatalf("the refused step ran: %d runs", e.sleep.runs(t))
+	}
+	if got := e.staleFor.Load(); got != 1 {
+		t.Fatalf("stale refusal reported for generation %d", got)
+	}
+
+	// The agent remembers across its own restart: the journal holds it.
+	agent.stop()
+	e.start(e.url("127.0.0.1"), "")
+	e.waitSession(10 * time.Second)
+	again := e.waitJob(e.submit(kindTestSleep, "old-core-again").ID, 20*time.Second, jobs.StateSucceeded, jobs.StateFailed, jobs.StateNeedsAttention)
+	if again.State != jobs.StateFailed || jobErrorCode(again) != CodeControlSuperseded || e.sleep.runs(t) != 1 {
+		t.Fatalf("after the agent restarted: %s %s runs %d", again.State, jobErrorCode(again), e.sleep.runs(t))
+	}
+
+	// The Core in control is still accepted.
+	e.generation.Store(1764410400)
+	ok := e.waitJob(e.submit(kindTestSleep, "new-core-again").ID, 20*time.Second, jobs.StateSucceeded, jobs.StateFailed, jobs.StateNeedsAttention)
+	if ok.State != jobs.StateSucceeded || e.sleep.runs(t) != 2 {
+		t.Fatalf("Core in control after the old one tried: %s %s runs %d", ok.State, ok.StateReason, e.sleep.runs(t))
+	}
+}
+
+func jobErrorCode(j *jobs.Job) string { return j.ErrorCode }
+
+func jobErrorText(j *jobs.Job) string {
+	if j.Diagnostics == nil {
+		return ""
+	}
+	return j.Diagnostics.ErrorSummary
 }

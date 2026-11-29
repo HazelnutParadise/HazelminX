@@ -39,7 +39,24 @@ type StepRunner struct {
 	// Gate, when set, may refuse a step before anything is sent: the node
 	// registry refuses revoked nodes and new jobs on nodes in maintenance.
 	Gate func(ctx context.Context, job *jobs.Job) *jobs.StepError
+	// OnStale, when set, is told that node refused a step stamped with
+	// generation because it has journaled a newer one. It answers whether
+	// that is this Core's current generation, in which case a newer Core is
+	// in control; otherwise the job was stamped before a takeover.
+	OnStale func(ctx context.Context, node string, generation int64) bool
+	// OnAccepted, when set, is told that node accepted (and so journaled) a
+	// step stamped with generation.
+	OnAccepted func(ctx context.Context, node string, generation int64)
 }
+
+// Step errors for a step a node refused as stale (ENG-010).
+const (
+	// CodeControlSuperseded: the node has accepted work from a newer Core.
+	CodeControlSuperseded = "CONTROL_SUPERSEDED"
+	// CodeJobPredatesTakeover: the job was submitted before this Core took
+	// over; its generation is no longer accepted.
+	CodeJobPredatesTakeover = "JOB_PREDATES_TAKEOVER"
+)
 
 // NewStepRunner returns a runner on hub.
 func NewStepRunner(hub *Hub) *StepRunner {
@@ -126,6 +143,11 @@ func (r *StepRunner) Execute(ctx context.Context, job *jobs.Job, step *jobs.Step
 			for _, ev := range m.Evidence {
 				rep.Evidence(ev)
 			}
+			// A result means the agent accepted the step, so its journal
+			// now holds this generation.
+			if r.OnAccepted != nil {
+				r.OnAccepted(ctx, job.Node, job.ControlGeneration)
+			}
 			if m.Kind == protocol.EventCompleted {
 				return m.Result, nil
 			}
@@ -137,6 +159,14 @@ func (r *StepRunner) Execute(ctx context.Context, job *jobs.Job, step *jobs.Step
 		case *protocol.StepRejected:
 			if m.Code == protocol.StepRejectOutcomeUnknown {
 				return nil, fmt.Errorf("%w: agent record shows the step began but did not finish: %s", jobs.ErrDisconnected, m.Message)
+			}
+			if m.Code == protocol.StepRejectStaleControlGeneration {
+				if r.OnStale != nil && r.OnStale(ctx, job.Node, job.ControlGeneration) {
+					return nil, &jobs.StepError{Code: CodeControlSuperseded, NothingChanged: true,
+						Summary: "the node refused the step without running it: another HazelminX server has taken over control of it (" + m.Message + "). This server sends it no more work until an operator decides which server is in control and takes over again"}
+				}
+				return nil, &jobs.StepError{Code: CodeJobPredatesTakeover, NothingChanged: true,
+					Summary: "the node refused the step without running it: the job was submitted before control was taken over (" + m.Message + "). If it is still wanted, submit it again"}
 			}
 			// Nothing ran. Only a journal the agent cannot write is worth a
 			// retry; the other refusals need a different request.
