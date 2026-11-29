@@ -159,6 +159,10 @@ func TestSearchStatusSaysWhetherItIsCurrent(t *testing.T) {
 	if st["state"] == "" || st["state"] == nodereg.ConnOnline || st["current"] != false {
 		t.Fatalf("status of a host that never connected: %+v", st)
 	}
+	host := obj(obj(results[0])["host"])
+	if host["state"] != nodereg.StateActive || host["maintenance"] != false || host["revocationPending"] != false || host["connection"] != st["state"] {
+		t.Fatalf("what the status pill is made of: %+v", host)
+	}
 	if _, has := st["observedAt"]; !has {
 		t.Fatalf("status must carry observedAt (null when never observed): %+v", st)
 	}
@@ -185,5 +189,29 @@ func TestSearchRequestRules(t *testing.T) {
 		if hits, _ := search(t, w.owner, q); len(hits) != 0 {
 			t.Fatalf("%q matched %s", q, titles(hits))
 		}
+	}
+}
+
+// Ways around the filter that a caller might try: a second q, another
+// method, or a name hidden behind one the caller may read.
+func TestSearchCannotBeSteeredAroundTheFilter(t *testing.T) {
+	w := newSearchWorld(t)
+	hostOp := w.createUser(w.owner, "hostop2", iam.RoleHostOperator, iam.Scope{Kind: iam.ScopeNode, ID: w.nodeShop}, "10.0.0.41")
+	for _, qs := range []string{"q=shop&q=vault", "q=vault&q=shop", "q=shop&limit=5&limit=50"} {
+		r := hostOp.do(http.MethodGet, "/management/v1/search?"+qs, nil, nil)
+		if r.Code != http.StatusBadRequest || r.Body["code"] != CodeValidationFailed {
+			t.Fatalf("%s: a repeated parameter must be refused, got %d %s", qs, r.Code, r.Raw)
+		}
+	}
+	for _, m := range []string{http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete} {
+		r := hostOp.do(m, "/management/v1/search?q=vault", map[string]any{"q": "vault"}, nil)
+		if r.Code == http.StatusOK || strings.Contains(r.Raw, "vault-host") {
+			t.Fatalf("%s must not search: %d %s", m, r.Code, r.Raw)
+		}
+	}
+	// Nothing in an answer names a resource other than the results themselves.
+	r := hostOp.do(http.MethodGet, "/management/v1/search?q=host", nil, nil)
+	if strings.Contains(r.Raw, w.nodeDB) || strings.Contains(r.Raw, "vault") || strings.Contains(r.Raw, "secretdb") || strings.Contains(r.Raw, "finance") {
+		t.Fatalf("answer mentions the other host: %s", r.Raw)
 	}
 }

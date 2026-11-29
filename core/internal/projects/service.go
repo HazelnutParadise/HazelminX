@@ -536,6 +536,25 @@ func (s *Service) GetEnvironment(ctx context.Context, projectID, id string) (*En
 	return scanEnv(s.db.QueryRowContext(ctx, `SELECT `+envCols+` FROM project_environments WHERE id = ? AND project_id = ?`, id, projectID))
 }
 
+// ListAllEnvironments returns the environments of every project, by project
+// and name. Callers filter by what their caller may read.
+func (s *Service) ListAllEnvironments(ctx context.Context) ([]Environment, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+envCols+` FROM project_environments ORDER BY project_id, name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Environment{}
+	for rows.Next() {
+		e, err := scanEnv(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *e)
+	}
+	return out, rows.Err()
+}
+
 // ListEnvironments returns a project's environments.
 func (s *Service) ListEnvironments(ctx context.Context, projectID string) ([]Environment, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT `+envCols+` FROM project_environments WHERE project_id = ? ORDER BY name`, projectID)

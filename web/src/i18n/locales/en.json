@@ -39,13 +39,24 @@
     "collapse": "Collapse",
     "attentionCount_one": "{{count}} needs attention",
     "attentionCount_other": "{{count}} need attention",
-    "searchEmpty": "No matching page",
+    "searchEmpty": "Nothing matches",
     "stale": "No update for {{seconds}} s",
     "accountSecurity": "Account security",
     "signOut": "Sign out",
     "languageCurrent": "Language · {{language}}",
     "jobsCount_one": "{{count}} job running",
-    "jobsCount_other": "{{count}} jobs running"
+    "jobsCount_other": "{{count}} jobs running",
+    "searching": "Searching…",
+    "searchTruncated": "More than these match · type more to narrow it down",
+    "searchFailedImpact": "Resources were not searched; page names can still be chosen.",
+    "searchLastSeen": "last state · {{time}}",
+    "searchNeverSeen": "no state received yet",
+    "searchKind": {
+      "page": "Page",
+      "node": "Host",
+      "project": "Project",
+      "environment": "Environment"
+    }
   },
   "hostBar": {
     "label": "Host status",

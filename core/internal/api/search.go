@@ -38,6 +38,16 @@ type SearchStatus struct {
 	ObservedAt *time.Time `json:"observedAt"`
 }
 
+// SearchHost is what a host's status pill is made of. The screen derives the
+// pill from these with the rule it uses for the host list, so a search result
+// and the list never disagree about one host.
+type SearchHost struct {
+	State             string `json:"state"`
+	Maintenance       bool   `json:"maintenance"`
+	RevocationPending bool   `json:"revocationPending"`
+	Connection        string `json:"connection"`
+}
+
 // SearchResult is one resource that matched.
 type SearchResult struct {
 	Kind  string `json:"kind"`
@@ -49,6 +59,8 @@ type SearchResult struct {
 	// ProjectID is set for an environment.
 	ProjectID string        `json:"projectId,omitempty"`
 	Status    *SearchStatus `json:"status,omitempty"`
+	// Host is set for a node.
+	Host *SearchHost `json:"host,omitempty"`
 }
 
 type searchResponse struct {
@@ -92,9 +104,14 @@ func searchInvalid(c *gin.Context, field, msg string) {
 func (h *searchRoutes) search(c *gin.Context) {
 	p := Principal(c)
 	query := c.Request.URL.Query()
-	for name := range query {
+	for name, values := range query {
 		if name != "q" && name != "limit" {
 			searchInvalid(c, name, "unknown parameter")
+			return
+		}
+		// One value each: with two, which one was searched would be a guess.
+		if len(values) > 1 {
+			searchInvalid(c, name, "given more than once")
 			return
 		}
 	}
@@ -141,7 +158,9 @@ func (h *searchRoutes) search(c *gin.Context) {
 				continue
 			}
 			hits = append(hits, SearchResult{Kind: SearchKindNode, ID: n.ID, Title: n.Name, Detail: n.Hostname,
-				Status: &SearchStatus{State: n.Connection.State, Current: n.Connection.State == nodereg.ConnOnline, ObservedAt: n.Connection.LastContactAt}})
+				Status: &SearchStatus{State: n.Connection.State, Current: n.Connection.State == nodereg.ConnOnline, ObservedAt: n.Connection.LastContactAt},
+				Host: &SearchHost{State: n.State, Maintenance: n.Maintenance.Enabled, Connection: n.Connection.State,
+					RevocationPending: n.Revocation != nil && n.Revocation.Pending}})
 		}
 		sort.SliceStable(hits, func(i, j int) bool { return hits[i].Title < hits[j].Title })
 		out = append(out, hits...)
@@ -153,25 +172,33 @@ func (h *searchRoutes) search(c *gin.Context) {
 			respond(c, newError(CodeInternal, "search failed"))
 			return
 		}
+		// One read for every environment, not one per project: a search runs on each pause in typing.
+		envs, err := h.prj.ListAllEnvironments(ctx)
+		if err != nil {
+			respond(c, newError(CodeInternal, "search failed"))
+			return
+		}
 		can := visibleProjects(p)
+		names := map[string]string{}
 		var prjHits, envHits []SearchResult
 		for _, pr := range all {
 			if !can(pr.ID) {
 				continue
 			}
+			names[pr.ID] = pr.Name
 			if has(pr.Name, pr.DisplayName, pr.ID) {
 				prjHits = append(prjHits, SearchResult{Kind: SearchKindProject, ID: pr.ID, Title: pr.Name, Detail: pr.DisplayName})
 			}
-			envs, err := h.prj.ListEnvironments(ctx, pr.ID)
-			if err != nil {
-				respond(c, newError(CodeInternal, "search failed"))
-				return
+		}
+		for _, e := range envs {
+			// An environment is read through its project: out of reach when the project is.
+			name, ok := names[e.ProjectID]
+			if !ok {
+				continue
 			}
-			for _, e := range envs {
-				title := pr.Name + " / " + e.Name
-				if has(e.Name, e.ID, title) {
-					envHits = append(envHits, SearchResult{Kind: SearchKindEnvironment, ID: e.ID, ProjectID: pr.ID, Title: title})
-				}
+			title := name + " / " + e.Name
+			if has(e.Name, e.ID, title) {
+				envHits = append(envHits, SearchResult{Kind: SearchKindEnvironment, ID: e.ID, ProjectID: e.ProjectID, Title: title})
 			}
 		}
 		sort.SliceStable(prjHits, func(i, j int) bool { return prjHits[i].Title < prjHits[j].Title })
