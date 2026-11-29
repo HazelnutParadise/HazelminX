@@ -90,6 +90,29 @@ func TestHostStorageOverTheAPI(t *testing.T) {
 	if h := obj(obj(devs[0])["health"]); h["state"] != "notCollected" || obj(devs[1])["health"] != nil {
 		t.Fatalf("disk health must say not collected, partitions carry none: %s", r.Raw)
 	}
+	if r.Body["healthCollectedAt"] != nil || r.Body["healthError"] != nil {
+		t.Fatalf("no health reading yet: %s", r.Raw)
+	}
+	// A reading through the executor (ticket 020.3): the disk shows what
+	// smartctl said, with the reason, the temperature and when it was read.
+	diskName := obj(devs[0])["name"].(string)
+	reason, temp := "8 reallocated sectors", int64(34)
+	if err := hst.RecordHealth(ctx, a, &protocol.DiskHealth{Health: protocol.DiskHealthData{CollectedAt: time.Now().UTC().Truncate(time.Second),
+		Disks: []protocol.DiskHealthEntry{{Name: diskName, State: protocol.DiskHealthWarning, Reason: &reason, TemperatureCelsius: &temp}}}}); err != nil {
+		t.Fatal(err)
+	}
+	rh := owner.do(http.MethodGet, path, nil, nil)
+	hh := obj(obj(rh.Body["devices"].([]any)[0])["health"])
+	if hh["state"] != "warning" || hh["reason"] != reason || hh["temperatureCelsius"] != float64(34) || hh["collectedAt"] == nil || rh.Body["healthCollectedAt"] == nil {
+		t.Fatalf("disk health from a reading: %s", rh.Raw)
+	}
+	if err := hst.RecordHealthError(ctx, a, "EXECUTOR_UNREACHABLE", "no socket"); err != nil {
+		t.Fatal(err)
+	}
+	rh = owner.do(http.MethodGet, path, nil, nil)
+	if e := obj(rh.Body["healthError"]); e["code"] != "EXECUTOR_UNREACHABLE" || obj(obj(rh.Body["devices"].([]any)[0])["health"])["state"] != "warning" {
+		t.Fatalf("a later failure keeps the reading and says why: %s", rh.Raw)
+	}
 	mounts := r.Body["mounts"].([]any)
 	data, scratch := obj(mounts[0]), obj(mounts[1])
 	if data["mountPoint"] != "/mnt/data" || data["reference"] != "uuid" || scratch["reference"] != "device" {
