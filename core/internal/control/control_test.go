@@ -22,7 +22,7 @@ func open(t *testing.T, now func() time.Time) *Store {
 func TestANewPlatformStartsAtGenerationOne(t *testing.T) {
 	s := open(t, nil)
 	st, err := s.Current(context.Background())
-	if err != nil || st.Generation != 1 || st.SupersededAt != nil {
+	if err != nil || st.Generation != 1 {
 		t.Fatalf("fresh state: %+v %v", st, err)
 	}
 }
@@ -65,35 +65,62 @@ func TestTakeOverWithAClockInThePastStillMovesForward(t *testing.T) {
 	}
 }
 
-func TestSupersededOnlyByARefusalOfTheCurrentGeneration(t *testing.T) {
+func TestOnlyARefusalOfTheCurrentGenerationIsRecordedAndPerNode(t *testing.T) {
 	ctx := context.Background()
 	s := open(t, nil)
 	_, cur, _ := s.TakeOver(ctx)
 	// A job stamped before the takeover was refused: that says nothing
-	// about who is in control now.
-	if hit, err := s.MarkSuperseded(ctx, "node-a", 1); err != nil || hit {
-		t.Fatalf("old job's refusal marked the platform superseded: %v %v", hit, err)
+	// about who controls the node now.
+	if current, err := s.MarkRefused(ctx, "node-a", 1); err != nil || current {
+		t.Fatalf("old job's refusal counted: %v %v", current, err)
 	}
-	if st, _ := s.Current(ctx); st.SupersededAt != nil {
-		t.Fatalf("superseded: %+v", st)
+	if list, _ := s.Refusals(ctx); len(list) != 0 {
+		t.Fatalf("refusals: %+v", list)
 	}
-	if hit, err := s.MarkSuperseded(ctx, "node-a", cur.Generation); err != nil || !hit {
-		t.Fatalf("refusal of the current generation: %v %v", hit, err)
+	if current, err := s.MarkRefused(ctx, "node-a", cur.Generation); err != nil || !current {
+		t.Fatalf("refusal of the current generation: %v %v", current, err)
 	}
-	st, _ := s.Current(ctx)
-	if st.SupersededAt == nil || st.SupersededByNode != "node-a" {
-		t.Fatalf("state: %+v", st)
+	first, _ := s.Refusals(ctx)
+	// Told again: still current, the first time stays on record.
+	if current, _ := s.MarkRefused(ctx, "node-a", cur.Generation); !current {
+		t.Fatal("second refusal not current")
 	}
-	// The first node that said so stays on record.
-	if hit, _ := s.MarkSuperseded(ctx, "node-b", cur.Generation); hit {
-		t.Fatal("marked twice")
+	again, _ := s.Refusals(ctx)
+	if len(first) != 1 || first[0].Node != "node-a" || len(again) != 1 || !again[0].At.Equal(first[0].At) {
+		t.Fatalf("refusals: %+v then %+v", first, again)
 	}
-	if st, _ := s.Current(ctx); st.SupersededByNode != "node-a" {
-		t.Fatalf("overwritten: %+v", st)
+	// It is the node's own: a claim of another node is untouched by it.
+	if err := s.RecordClaim(ctx, "node-b", cur.Generation); err != nil {
+		t.Fatal(err)
 	}
-	// Taking over again clears it.
-	if _, after, err := s.TakeOver(ctx); err != nil || after.SupersededAt != nil || after.SupersededByNode != "" {
-		t.Fatalf("takeover left the mark: %+v %v", after, err)
+	if list, _ := s.Refusals(ctx); len(list) != 1 {
+		t.Fatalf("refusals after another node's claim: %+v", list)
+	}
+	// Taking over again: the refusal was of the earlier generation.
+	if _, _, err := s.TakeOver(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := s.Refusals(ctx); len(list) != 0 {
+		t.Fatalf("refusals after a takeover: %+v", list)
+	}
+}
+
+// A refusal and a claim of the same node live in one row without wiping
+// each other.
+func TestARefusalKeepsTheNodesClaimAndTheOtherWayRound(t *testing.T) {
+	ctx := context.Background()
+	s := open(t, nil)
+	if err := s.RecordClaim(ctx, "node-a", 1); err != nil {
+		t.Fatal(err)
+	}
+	if current, err := s.MarkRefused(ctx, "node-a", 1); err != nil || !current {
+		t.Fatal(current, err)
+	}
+	if g, _ := s.Claimed(ctx, "node-a"); g != 1 {
+		t.Fatalf("claim lost: %d", g)
+	}
+	if list, _ := s.Refusals(ctx); len(list) != 1 {
+		t.Fatalf("refusal lost: %+v", list)
 	}
 }
 

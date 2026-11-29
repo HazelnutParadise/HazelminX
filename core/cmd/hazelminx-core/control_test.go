@@ -73,14 +73,14 @@ func TestTakeOverPrintsBothGenerationsAndWhatHappensToOldJobs(t *testing.T) {
 func TestASupersededStartSaysWhatToDoAndTakeOverClearsIt(t *testing.T) {
 	ctx := context.Background()
 	s := controlStore(t, filepath.Join(t.TempDir(), "core.db"))
-	if hit, err := s.MarkSuperseded(ctx, "node-a", 1); err != nil || !hit {
-		t.Fatal(hit, err)
+	if current, err := s.MarkRefused(ctx, "node-a", 1); err != nil || !current {
+		t.Fatal(current, err)
 	}
 	var out bytes.Buffer
 	if err := takeOverControl(ctx, s, false, &out); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"node-a", "No work is sent to nodes", "--take-over-control"} {
+	for _, want := range []string{"node-a", "1 node(s)", "No work is sent to them", "--take-over-control"} {
 		if !strings.Contains(out.String(), want) {
 			t.Fatalf("output lacks %q: %s", want, out.String())
 		}
@@ -88,8 +88,8 @@ func TestASupersededStartSaysWhatToDoAndTakeOverClearsIt(t *testing.T) {
 	if err := takeOverControl(ctx, s, true, &out); err != nil {
 		t.Fatal(err)
 	}
-	if st, _ := s.Current(ctx); st.SupersededAt != nil {
-		t.Fatalf("still superseded: %+v", st)
+	if list, _ := s.Refusals(ctx); len(list) != 0 {
+		t.Fatalf("still refused: %+v", list)
 	}
 }
 
@@ -116,11 +116,15 @@ func TestANodeIsSentOneClaimPerConnectionUntilItAccepts(t *testing.T) {
 	}
 	// A failing submit is logged, not fatal.
 	claimNode(ctx, g, "node-b", at, func(context.Context, string, string) error { return errors.New("engine stopped") })
-	// A superseded Core claims nothing.
-	g.OnStale(ctx, "node-a", 1)
+	// A node that refused this Core is not claimed; another node still is.
+	g.OnStale(ctx, "node-c", 1)
 	claimNode(ctx, g, "node-c", at, submit)
 	if len(requests) != 3 {
-		t.Fatalf("a superseded Core sent a claim: %q", requests)
+		t.Fatalf("a node that refused this Core was sent a claim: %q", requests)
+	}
+	claimNode(ctx, g, "node-d", at, submit)
+	if len(requests) != 4 {
+		t.Fatalf("another node was not claimed: %q", requests)
 	}
 }
 

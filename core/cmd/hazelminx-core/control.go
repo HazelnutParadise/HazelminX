@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/api"
@@ -13,19 +14,27 @@ import (
 
 // takeOverControl issues a new control generation when the start asked for
 // it, and says on w what changed. Without the flag it only warns when this
-// Core has been superseded, since nothing will reach a node until someone
-// decides.
+// Core has been refused by nodes, since nothing will reach those until
+// someone decides.
 func takeOverControl(ctx context.Context, s *control.Store, takeOver bool, w io.Writer) error {
 	if !takeOver {
 		st, err := s.Current(ctx)
 		if err != nil {
 			return fmt.Errorf("refusing to start, control state: %w", err)
 		}
-		if st.SupersededAt != nil {
-			fmt.Fprintf(w, "hazelminx-core: another HazelminX server has taken over control of the nodes (node %s refused this server at %s). No work is sent to nodes. If this server is the one that should be in control, stop the other one and start this one once with --take-over-control\n",
-				st.SupersededByNode, st.SupersededAt.UTC().Format(time.RFC3339))
+		refused, err := s.Refusals(ctx)
+		if err != nil {
+			return fmt.Errorf("refusing to start, control state: %w", err)
 		}
-		slog.Info("control generation", "generation", st.Generation, "superseded", st.SupersededAt != nil)
+		if len(refused) > 0 {
+			nodes := make([]string, len(refused))
+			for i, r := range refused {
+				nodes[i] = r.Node
+			}
+			fmt.Fprintf(w, "hazelminx-core: another HazelminX server has taken over control of %d node(s): %s (first refusal at %s). No work is sent to them. If this server is the one that should be in control, stop the other one and start this one once with --take-over-control\n",
+				len(refused), strings.Join(nodes, ", "), refused[0].At.UTC().Format(time.RFC3339))
+		}
+		slog.Info("control generation", "generation", st.Generation, "nodesRefusing", len(refused))
 		return nil
 	}
 	before, after, err := s.TakeOver(ctx)

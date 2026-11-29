@@ -12,7 +12,8 @@
 hazelminx-core（Go，systemd；單一執行檔，嵌入 web/dist）
    ├─ api/        路由、驗權中介層、OpenAPI 產生
    ├─ iam/        使用者、角色、資源範圍、工作階段、API Token、稽核
-   ├─ jobs/       工作引擎：狀態機、去重、資源鎖、事件序號、控制世代
+   ├─ jobs/       工作引擎：狀態機、去重、資源鎖、事件序號；工作提交時蓋上控制世代
+   ├─ control/    控制世代：發放與接管（--take-over-control）、每台節點確認過的世代、節點拒絕後停止對它送工作（決策 0040）
    ├─ plans/      變更計畫（change-plans）與批准
    ├─ projects/   專案、專案環境、Compose 單元：檔案原文、以 compose-go 檢查、部署預覽
    ├─ composedeploy/ Compose 部署：compose.deploy 計畫與工作、主機預檢工作、部署紀錄、失敗時回到上一個健康修訂版

@@ -163,7 +163,7 @@ func (r *StepRunner) Execute(ctx context.Context, job *jobs.Job, step *jobs.Step
 			if m.Code == protocol.StepRejectStaleControlGeneration {
 				if r.OnStale != nil && r.OnStale(ctx, job.Node, job.ControlGeneration) {
 					return nil, &jobs.StepError{Code: CodeControlSuperseded, NothingChanged: true,
-						Summary: "the node refused the step without running it: another HazelminX server has taken over control of it (" + m.Message + "). This server sends no more work to nodes until an operator decides which server is in control and takes over again"}
+						Summary: "the node refused the step without running it: another HazelminX server has taken over control of it (" + m.Message + "). This server sends it no more work until an operator decides which server is in control and takes over again"}
 				}
 				return nil, &jobs.StepError{Code: CodeJobPredatesTakeover, NothingChanged: true,
 					Summary: "the node refused the step without running it: the job was submitted before control was taken over (" + m.Message + "). If it is still wanted, submit it again"}

@@ -9,47 +9,64 @@ import (
 )
 
 // T-032 from the old Core's side: once a node refuses its current
-// generation it stops sending work to nodes, and says why.
-func TestASupersededCoreSendsNoMoreWorkToNodes(t *testing.T) {
+// generation it sends that node no more work, and says why.
+func TestACoreSendsNoMoreWorkToANodeThatRefusedIt(t *testing.T) {
 	ctx := context.Background()
 	s := open(t, nil)
 	g := &Guard{Store: s}
-	nodeJob := &jobs.Job{Kind: "compose.deploy", Node: "node-a"}
-	if e := g.Precheck(ctx, nodeJob); e != nil {
-		t.Fatalf("in control, refused: %+v", e)
+	if err := g.Load(ctx); err != nil {
+		t.Fatal(err)
 	}
-	if g.Superseded() {
-		t.Fatal("superseded before any refusal")
+	job := &jobs.Job{Kind: "compose.deploy", Node: "node-a"}
+	if e := g.Precheck(ctx, job); e != nil || g.Superseded() {
+		t.Fatalf("in control, refused: %+v", e)
 	}
 	if !g.OnStale(ctx, "node-a", 1) {
 		t.Fatal("a refusal of the current generation was not recognised")
 	}
-	// It survives a restart: a new guard on the same database loads it.
-	if again := (&Guard{Store: s}); again.Load(ctx) != nil || !again.Superseded() || !g.Superseded() {
-		t.Fatal("the mark is not kept")
+	e := g.Precheck(ctx, job)
+	if e == nil || e.Code != CodeSuperseded || e.Retryable || !e.NothingChanged || !strings.Contains(e.Summary, "--take-over-control") {
+		t.Fatalf("precheck for the refusing node: %+v", e)
 	}
-	e := g.Precheck(ctx, nodeJob)
-	if e == nil || e.Code != CodeSuperseded || e.Retryable || !e.NothingChanged ||
-		!strings.Contains(e.Summary, "node-a") || !strings.Contains(e.Summary, "--take-over-control") {
-		t.Fatalf("superseded precheck: %+v", e)
+	if !g.Superseded() {
+		t.Fatal("the platform does not show it")
+	}
+	// It survives a restart: a new guard on the same database loads it.
+	again := &Guard{Store: s}
+	if err := again.Load(ctx); err != nil || again.Precheck(ctx, job) == nil {
+		t.Fatalf("the refusal is not kept: %v", err)
 	}
 	// Work that stays on Core is not affected.
 	if e := g.Precheck(ctx, &jobs.Job{Kind: "list.query"}); e != nil {
 		t.Fatalf("Core-side job refused: %+v", e)
 	}
-	// A second refusal still answers "current".
-	if !g.OnStale(ctx, "node-b", 1) {
-		t.Fatal("second refusal")
+	if need, _, _ := g.NeedsClaim(ctx, "node-a"); need {
+		t.Fatal("a node that refused this Core must not be claimed")
 	}
-	if need, _, _ := g.NeedsClaim(ctx, "node-c"); need {
-		t.Fatal("a superseded Core must not claim nodes")
-	}
-	// The operator takes over again: work resumes under a new generation.
+	// The operator takes over again: a new guard, as after the restart.
 	if _, _, err := s.TakeOver(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if e := g.Precheck(ctx, nodeJob); e != nil {
-		t.Fatalf("after takeover: %+v", e)
+	after := &Guard{Store: s}
+	if err := after.Load(ctx); err != nil || after.Precheck(ctx, job) != nil || after.Superseded() {
+		t.Fatalf("after takeover: %v", err)
+	}
+}
+
+// One node's answer decides only for that node. A node that is wrong or
+// hostile cannot stop work for the others by answering "stale".
+func TestOneNodesRefusalDoesNotStopWorkForOtherNodes(t *testing.T) {
+	ctx := context.Background()
+	g := &Guard{Store: open(t, nil)}
+	g.OnStale(ctx, "compromised-node", 1)
+	if e := g.Precheck(ctx, &jobs.Job{Kind: "compose.deploy", Node: "healthy-node"}); e != nil {
+		t.Fatalf("work for healthy-node refused because compromised-node said STALE: %s", e.Code)
+	}
+	if need, gen, err := g.NeedsClaim(ctx, "healthy-node"); err != nil || !need || gen != 1 {
+		t.Fatalf("healthy-node is no longer claimed: %v %d %v", need, gen, err)
+	}
+	if e := g.Precheck(ctx, &jobs.Job{Node: "compromised-node"}); e == nil {
+		t.Fatal("the refusing node still gets work")
 	}
 }
 
@@ -65,7 +82,7 @@ func TestARefusedJobFromBeforeTheTakeoverDoesNotSupersede(t *testing.T) {
 	if g.OnStale(ctx, "node-a", 1) {
 		t.Fatal("an old job's refusal was read as a takeover by someone else")
 	}
-	if e := g.Precheck(ctx, &jobs.Job{Node: "node-a"}); e != nil {
+	if e := g.Precheck(ctx, &jobs.Job{Node: "node-a"}); e != nil || g.Superseded() {
 		t.Fatalf("refused: %+v", e)
 	}
 }
