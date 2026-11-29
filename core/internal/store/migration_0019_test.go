@@ -197,14 +197,18 @@ func checkInLiteral(create, col string) string {
 // counters.
 // addedAfter0019 are columns later migrations add; the 0019 comparison
 // leaves them out.
-var addedAfter0019 = map[string]bool{"compose_deployments.rolled_back_to": true}
+var addedAfter0019 = map[string]bool{"compose_deployments.rolled_back_to": true, "users.time_zone": true}
+
+// tablesAfter0019 are tables later migrations create; the 0019 comparison
+// leaves them, and their indexes, out.
+var tablesAfter0019 = map[string]bool{"api_tokens": true}
 
 func snapshot(t *testing.T, db *sql.DB) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	for _, table := range userTables(t, db) {
-		if table == "schema_version" {
-			continue // 0019 adds its own row
+		if table == "schema_version" || tablesAfter0019[table] {
+			continue // 0019 adds its own row to schema_version
 		}
 		var cols []string
 		ci, err := db.Query(`SELECT name FROM pragma_table_info(?) ORDER BY cid`, table)
@@ -254,6 +258,9 @@ func snapshot(t *testing.T, db *sql.DB) map[string]string {
 	for rows.Next() {
 		var typ, name, tbl, sqlText string
 		rows.Scan(&typ, &name, &tbl, &sqlText)
+		if tablesAfter0019[tbl] {
+			continue
+		}
 		out["schema:"+name] = typ + " " + tbl + " " + sqlText
 	}
 	rows.Close()
@@ -305,7 +312,13 @@ func TestMigration0019RebuildsEveryTableAsStrict(t *testing.T) {
 			t.Errorf("%s appeared: %s", k, after[k])
 		}
 	}
-	if got := userTables(t, s.DB); fmt.Sprint(got) != fmt.Sprint(tables) {
+	var got []string
+	for _, table := range userTables(t, s.DB) {
+		if !tablesAfter0019[table] {
+			got = append(got, table)
+		}
+	}
+	if fmt.Sprint(got) != fmt.Sprint(tables) {
 		t.Fatalf("tables changed: %v → %v", tables, got)
 	}
 	for _, table := range tables {

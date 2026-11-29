@@ -644,7 +644,7 @@ func (s *Service) ListUsersPage(ctx context.Context, actor *Principal, q paging.
 	if err != nil {
 		return nil, err
 	}
-	query := `SELECT id,username,display_name,status,version,created_at,updated_at FROM users`
+	query := `SELECT id,username,display_name,status,version,created_at,updated_at,time_zone FROM users`
 	if where != "" {
 		query += " WHERE " + where
 	}
@@ -658,7 +658,7 @@ func (s *Service) ListUsersPage(ctx context.Context, actor *Principal, q paging.
 	for rows.Next() {
 		var u User
 		var c, m string
-		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Status, &u.Version, &c, &m); err != nil {
+		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Status, &u.Version, &c, &m, &u.TimeZone); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -765,8 +765,8 @@ func (s *Service) GetUser(ctx context.Context, actor *Principal, id string) (*Us
 func (s *Service) userByUsername(ctx context.Context, username string) (*User, string, error) {
 	var u User
 	var hash, c, m string
-	err := s.db.QueryRowContext(ctx, `SELECT id,username,display_name,password_hash,status,version,created_at,updated_at FROM users WHERE username=? COLLATE NOCASE`, username).
-		Scan(&u.ID, &u.Username, &u.DisplayName, &hash, &u.Status, &u.Version, &c, &m)
+	err := s.db.QueryRowContext(ctx, `SELECT id,username,display_name,password_hash,status,version,created_at,updated_at,time_zone FROM users WHERE username=? COLLATE NOCASE`, username).
+		Scan(&u.ID, &u.Username, &u.DisplayName, &hash, &u.Status, &u.Version, &c, &m, &u.TimeZone)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, "", ErrNotFound
 	}
@@ -794,8 +794,8 @@ func (s *Service) PrincipalByID(ctx context.Context, userID string) (*Principal,
 func (s *Service) principal(ctx context.Context, userID string) (*Principal, error) {
 	var u User
 	var c, m string
-	err := s.db.QueryRowContext(ctx, `SELECT id,username,display_name,status,version,created_at,updated_at FROM users WHERE id=?`, userID).
-		Scan(&u.ID, &u.Username, &u.DisplayName, &u.Status, &u.Version, &c, &m)
+	err := s.db.QueryRowContext(ctx, `SELECT id,username,display_name,status,version,created_at,updated_at,time_zone FROM users WHERE id=?`, userID).
+		Scan(&u.ID, &u.Username, &u.DisplayName, &u.Status, &u.Version, &c, &m, &u.TimeZone)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

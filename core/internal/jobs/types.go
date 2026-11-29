@@ -314,6 +314,7 @@ type ListOptions struct {
 	States    []State
 	Kind      string
 	Node      string
+	Requester string
 	Limit     int
 	Ascending bool
 	Page      paging.Query

@@ -31,6 +31,7 @@ type contractHarness struct {
 	owner   *client
 	engine  *jobs.Engine
 	bh      *blockingHandler
+	dw      *diskWriteHandler
 	lq      *ListQueries
 	confirm *confirm.Service
 	st      *store.Store
@@ -46,9 +47,10 @@ func newContractHarness(t *testing.T) *contractHarness {
 	hs := &harness{t: t, clock: time.Now().UTC().Truncate(time.Second), totp: map[string]*totpDevice{}}
 	svc := newIAMService(t, st, hs)
 	bh := &blockingHandler{release: make(chan struct{})}
+	dw := &diskWriteHandler{release: make(chan struct{})}
 	e := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{PollInterval: 10 * time.Millisecond})
 	lq := NewListQueries(st.DB, svc, e)
-	for _, h := range []jobs.Handler{bh, lq} {
+	for _, h := range []jobs.Handler{bh, dw, lq} {
 		if err := e.Register(h); err != nil {
 			t.Fatal(err)
 		}
@@ -72,11 +74,16 @@ func newContractHarness(t *testing.T) *contractHarness {
 		default:
 			close(bh.release)
 		}
+		select {
+		case <-dw.release:
+		default:
+			close(dw.release)
+		}
 		cancel()
 		e.Stop()
 		st.Close()
 	})
-	return &contractHarness{harness: hs, owner: hs.bootstrap(), engine: e, bh: bh, lq: lq, confirm: cf, st: st}
+	return &contractHarness{harness: hs, owner: hs.bootstrap(), engine: e, bh: bh, dw: dw, lq: lq, confirm: cf, st: st}
 }
 
 func (ch *contractHarness) waitJob(id string, want jobs.State) *jobs.Job {
@@ -91,6 +98,47 @@ func (ch *contractHarness) waitJob(id string, want jobs.State) *jobs.Job {
 	}
 	j, _ := ch.engine.Get(context.Background(), id)
 	ch.t.Fatalf("job %s did not reach %s: %+v", id, want, j)
+	return nil
+}
+
+// diskWriteHandler is a job whose one step cannot be interrupted, like a
+// disk write: it ends only when release is closed, whatever its context.
+type diskWriteHandler struct {
+	release chan struct{}
+}
+
+func (d *diskWriteHandler) Kind() string { return "demo.diskwrite" }
+func (d *diskWriteHandler) Plan(context.Context, *jobs.Job) ([]jobs.StepSpec, error) {
+	return []jobs.StepSpec{{Name: "write", RollbackMethod: "restore"}}, nil
+}
+func (d *diskWriteHandler) Recheck(context.Context, *jobs.Job, *jobs.Step) error { return nil }
+func (d *diskWriteHandler) Execute(_ context.Context, _ *jobs.Job, _ *jobs.Step, rep jobs.Reporter) error {
+	rep.Log("writing")
+	<-d.release
+	return nil
+}
+func (d *diskWriteHandler) Rollback(context.Context, *jobs.Job, *jobs.Step, jobs.Reporter) error {
+	return nil
+}
+func (d *diskWriteHandler) Reconcile(_ context.Context, _ *jobs.Job, s *jobs.Step) (jobs.StepReport, error) {
+	return jobs.StepReport{Index: s.Index}, nil
+}
+func (d *diskWriteHandler) Verify(context.Context, *jobs.Job) (jobs.CompletionReport, error) {
+	return jobs.CompletionReport{Checks: []jobs.Check{{Name: "written", Required: true, Passed: true}}}, nil
+}
+
+// waitTerminal waits until the job is no longer active.
+func (ch *contractHarness) waitTerminal(id string) *jobs.Job {
+	ch.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if j, err := ch.engine.Get(context.Background(), id); err == nil && !j.State.IsActive() {
+			return j
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	j, _ := ch.engine.Get(context.Background(), id)
+	ch.t.Fatalf("job %s is still %s", id, j.State)
 	return nil
 }
 
@@ -624,9 +672,10 @@ func newStoppedHarness(t *testing.T) (*contractHarness, func()) {
 	hs := &harness{t: t, clock: time.Now().UTC().Truncate(time.Second), totp: map[string]*totpDevice{}}
 	svc := newIAMService(t, st, hs)
 	bh := &blockingHandler{release: make(chan struct{})}
+	dw := &diskWriteHandler{release: make(chan struct{})}
 	e := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{PollInterval: 10 * time.Millisecond})
 	lq := NewListQueries(st.DB, svc, e)
-	for _, h := range []jobs.Handler{bh, lq} {
+	for _, h := range []jobs.Handler{bh, dw, lq} {
 		if err := e.Register(h); err != nil {
 			t.Fatal(err)
 		}

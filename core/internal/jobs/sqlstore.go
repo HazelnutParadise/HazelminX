@@ -118,6 +118,10 @@ func jobFilter(opts ListOptions) (where []string, args []any) {
 		where = append(where, "node=?")
 		args = append(args, opts.Node)
 	}
+	if opts.Requester != "" {
+		where = append(where, "requester=?")
+		args = append(args, opts.Requester)
+	}
 	return where, args
 }
 

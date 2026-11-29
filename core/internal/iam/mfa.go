@@ -396,6 +396,18 @@ func (cs *challengeStore) setPasskey(token string, pk *passkeyCeremony) bool {
 	return true
 }
 
+// dropUser ends the pending second step of an account, if it has one: a
+// password that was just replaced, or an account that was just disabled,
+// must not finish a sign-in started before.
+func (cs *challengeStore) dropUser(userID string) {
+	cs.mu.Lock()
+	defer cs.mu.Unlock()
+	if h, ok := cs.byUser[userID]; ok {
+		delete(cs.byHash, h)
+		delete(cs.byUser, userID)
+	}
+}
+
 func (cs *challengeStore) drop(token string) {
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
