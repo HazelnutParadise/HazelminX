@@ -52,7 +52,14 @@ export interface JobQuery {
   kind?: string;
   /** Host fingerprint (Job.node). */
   node?: string;
+  /** Project id (Job.labels.project). */
+  project?: string;
+  /** Start of a commit, or any part of a branch or tag name. */
+  search?: string;
 }
+
+/** Longest search text sent; a commit is 40 characters, a ref rarely more. */
+export const SEARCH_MAX = 200;
 
 /** Rows read per request. */
 export const PAGE = 50;
@@ -62,6 +69,8 @@ function listUrl(q: JobQuery, limit: number, cursor?: string): string {
   for (const s of q.group ? GROUP_STATES[q.group] : []) sp.append("state", s);
   if (q.kind) sp.set("kind", q.kind);
   if (q.node) sp.set("node", q.node);
+  if (q.project) sp.set("project", q.project);
+  if (q.search) sp.set("q", q.search);
   sp.set("sort", "-createdAt");
   sp.set("limit", String(limit));
   if (cursor) sp.set("cursor", cursor);
@@ -80,7 +89,9 @@ export const jobsApi = {
 
 export const jobKeys = {
   all: ["jobs"] as const,
-  list: (q: JobQuery) => ["jobs", "list", q.group ?? "", q.kind ?? "", q.node ?? ""] as const,
+  // Every field of the query: a filter left out of the key would show the rows of another filter.
+  list: (q: JobQuery) =>
+    ["jobs", "list", q.group ?? "", q.kind ?? "", q.node ?? "", q.project ?? "", q.search ?? ""] as const,
   count: (group: JobGroup) => ["jobs", "count", group] as const,
   // The same key the deploy screen reads a job under, so both stay in step.
   one: (id: string) => ["jobs", id] as const,

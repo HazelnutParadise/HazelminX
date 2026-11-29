@@ -211,6 +211,71 @@ describe("activity › jobs", () => {
     expect(filtered.at(-1)!.query.get("sort")).toBe("-createdAt");
   });
 
+  it("filters by project and finds jobs by commit or branch, keeping both in the address (ticket 017.1)", async () => {
+    const core = coreWith([running, failed, done]);
+    core.on(`GET ${B}/projects`, {
+      status: 200,
+      body: page([{ id: "prj_1", name: "shop", displayName: "Shop site" }] as never),
+    });
+    const router = renderAt("/activity");
+    await screen.findByRole("table");
+    await userEvent.click(await screen.findByRole("combobox", { name: "專案" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Shop site" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?project=prj_1"));
+    await userEvent.type(screen.getByLabelText("commit 或分支"), "  3F9a ");
+    // Sent once typing pauses, trimmed.
+    await waitFor(() => expect(router.state.location.search).toBe("?project=prj_1&q=3F9a"), { timeout: 3000 });
+    await waitFor(() => {
+      const last = core
+        .callsTo(`GET ${B}/jobs`)
+        .filter((c) => c.query.get("limit") === "50")
+        .at(-1)!;
+      expect(last.query.get("project")).toBe("prj_1");
+      expect(last.query.get("q")).toBe("3F9a");
+    });
+    // Not one request per key: "3F9a" was typed in six key presses.
+    const searches = core.callsTo(`GET ${B}/jobs`).filter((c) => c.query.get("limit") === "50" && c.query.has("q"));
+    expect(new Set(searches.map((c) => c.query.get("q")))).toEqual(new Set(["3F9a"]));
+  });
+
+  it("opens with the project and search from the address, and shows the branch and short commit of a deployment", async () => {
+    const fromGit = {
+      ...done,
+      id: "job_git",
+      labels: { project: "prj_1", ref: "refs/heads/main", commit: "3f9a2c1d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b" },
+    } as Job;
+    const core = coreWith([fromGit]);
+    renderAt("/activity?project=prj_1&q=main");
+    const table = await screen.findByRole("table");
+    expect(await within(table).findByText("main · 3f9a2c1")).toBeInTheDocument();
+    expect(screen.getByLabelText("commit 或分支")).toHaveValue("main");
+    const first = core.callsTo(`GET ${B}/jobs`).find((c) => c.query.get("limit") === "50")!;
+    expect(first.query.get("project")).toBe("prj_1");
+    expect(first.query.get("q")).toBe("main");
+  });
+
+  it("a search that finds nothing says nothing matches, and clearing empties the box too", async () => {
+    const core = coreWith([]);
+    const router = renderAt("/activity?q=zzz");
+    expect(await screen.findByText("沒有符合的工作")).toBeInTheDocument();
+    expect(screen.queryByText("還沒有任何工作")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "清除篩選" }));
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    expect(screen.getByLabelText("commit 或分支")).toHaveValue("");
+    // The cleared box does not put the old search back.
+    await new Promise((r) => setTimeout(r, 450));
+    expect(router.state.location.search).toBe("");
+    expect(core.callsTo(`GET ${B}/jobs`).at(-1)!.query.has("q")).toBe(false);
+  });
+
+  it("an account that reads no project gets no project filter, and the search is still there", async () => {
+    coreWith([running]);
+    renderAt("/activity");
+    await screen.findByRole("table");
+    expect(screen.queryByRole("combobox", { name: "專案" })).toBeNull();
+    expect(screen.getByLabelText("commit 或分支")).toBeInTheDocument();
+  });
+
   it("says so when nothing matches, and offers to clear the filters", async () => {
     coreWith([done]);
     renderAt("/activity?result=failed");

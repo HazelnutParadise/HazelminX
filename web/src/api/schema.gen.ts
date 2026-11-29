@@ -2826,6 +2826,9 @@ export interface components {
             finishedAt?: string;
             id: string;
             kind: string;
+            labels?: {
+                [key: string]: string;
+            };
             /** Format: int64 */
             lastEventSeq: number;
             /** Format: date-time */
@@ -8456,6 +8459,10 @@ export interface operations {
                 limit?: number;
                 /** @description only jobs on this node */
                 node?: string;
+                /** @description only jobs of this project (its id) */
+                project?: string;
+                /** @description only jobs whose commit starts with this text or whose branch or tag contains it; case-insensitive, no wildcards */
+                q?: string;
                 /** @description comma-separated fields, '-' for descending; default -createdAt */
                 sort?: string;
                 /** @description only jobs in these states */

@@ -1,7 +1,9 @@
 import { Button } from "@cloudflare/kumo/components/button";
 import { Select } from "@cloudflare/kumo/components/select";
 import { Table } from "@cloudflare/kumo/components/table";
-import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Input } from "@cloudflare/kumo/components/input";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { useSession } from "../auth/session";
@@ -16,10 +18,11 @@ import { ListFoot } from "../lists/ListFoot";
 import { LoadFailure, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
 import { useNow } from "../shell/useNow";
-import { groupOf, type Job, type JobGroup, type JobQuery } from "./api";
+import { projectKeys, projectsApi } from "../projects/api";
+import { groupOf, SEARCH_MAX, type Job, type JobGroup, type JobQuery } from "./api";
 import { useCanReadJobs, useJobCount, useJobList } from "./hooks";
 import { JobPanel } from "./JobPanel";
-import { kindLabel, requesterLabel, stateLabel, stateTone, stepProgress, targetOf } from "./model";
+import { kindLabel, requesterLabel, sourceOf, stateLabel, stateTone, stepProgress, targetOf } from "./model";
 import "./jobs.css";
 
 const GROUPS: JobGroup[] = ["active", "failed", "done", "cancelled"];
@@ -31,6 +34,8 @@ function readQuery(sp: URLSearchParams): JobQuery {
     group: GROUPS.includes(g as JobGroup) ? (g as JobGroup) : undefined,
     kind: sp.get("kind") || undefined,
     node: sp.get("host") || undefined,
+    project: sp.get("project") || undefined,
+    search: (sp.get("q") || "").trim().slice(0, SEARCH_MAX) || undefined,
   };
 }
 
@@ -46,7 +51,24 @@ export function ActivityPage() {
   const running = useJobCount("active", allowed === true);
   const failed = useJobCount("failed", allowed === true);
   const nodes = useNodeList({}, allowed === true);
+  // Projects the account may read; someone who reads jobs but no project gets no project filter.
+  const projects = useQuery({
+    queryKey: projectKeys.list,
+    queryFn: ({ signal }) => projectsApi.list(signal),
+    enabled: allowed === true,
+  });
   const session = useSession();
+  // What is typed goes to the address once typing pauses, not on every key.
+  const [typed, setTyped] = useState(sp.get("q") ?? "");
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const next = typed.trim();
+      if (next !== (sp.get("q") ?? "")) set("q", next || undefined);
+    }, 300);
+    return () => window.clearTimeout(id);
+    // Only typing starts the timer; the address changing for another reason must not resend it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed]);
 
   const set = (key: string, value: string | undefined) => {
     const next = new URLSearchParams(sp);
@@ -71,7 +93,8 @@ export function ActivityPage() {
     () => [...new Set([...(q.kind ? [q.kind] : []), ...list.items.map((j) => j.kind)])].sort(),
     [list.items, q.kind],
   );
-  const filtered = !!(q.group || q.kind || q.node);
+  // Every filter counts: an empty answer to a search is "nothing matches", not "no jobs yet".
+  const filtered = !!(q.group || q.kind || q.node || q.project || q.search);
 
   if (allowed === false) {
     return (
@@ -135,6 +158,31 @@ export function ActivityPage() {
             value={q.node ?? ""}
             onValueChange={(v: unknown) => set("host", typeof v === "string" && v ? v : undefined)}
           />
+          {(projects.data?.items ?? []).length > 0 && (
+            <Select
+              className="hx-filter-select"
+              label={t("jobs.filter.project")}
+              items={[
+                { value: "", label: t("jobs.filter.any") },
+                ...(projects.data?.items ?? []).map((p) => ({
+                  value: p.id ?? "",
+                  label: p.displayName || p.name || "",
+                })),
+              ]}
+              value={q.project ?? ""}
+              onValueChange={(v: unknown) => set("project", typeof v === "string" && v ? v : undefined)}
+            />
+          )}
+          <Input
+            className="hx-filter-search"
+            label={t("jobs.filter.search")}
+            description={t("jobs.filter.searchHint")}
+            value={typed}
+            maxLength={SEARCH_MAX}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTyped(e.target.value)}
+          />
         </div>
         {list.isError && list.items.length > 0 && (
           <div className="hx-panel-body">
@@ -167,7 +215,13 @@ export function ActivityPage() {
               detail={<p className="hx-note">{t(filtered ? "jobs.noMatch.detail" : "jobs.empty.detail")}</p>}
               actions={
                 filtered && (
-                  <Button variant="secondary" onClick={() => setSp(new URLSearchParams(), { replace: true })}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setTyped("");
+                      setSp(new URLSearchParams(), { replace: true });
+                    }}
+                  >
                     {t("jobs.noMatch.clear")}
                   </Button>
                 )
@@ -230,6 +284,11 @@ function JobTable({
                 <Table.Cell>
                   <UntrustedName className="hx-name" value={what} />
                   {stepProgress(j, t) && <div className="hx-sub">{stepProgress(j, t)}</div>}
+                  {sourceOf(j) && (
+                    <div className="hx-sub hx-mono">
+                      <UntrustedName value={sourceOf(j)} />
+                    </div>
+                  )}
                   {/* Phones hide the target column; without this line two deployments look the same. */}
                   {(target || host) && (
                     <div className="hx-sub hx-job-on">

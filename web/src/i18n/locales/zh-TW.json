@@ -1884,7 +1884,10 @@
       "all": "全部",
       "kind": "工作類型",
       "host": "主機",
-      "any": "全部"
+      "any": "全部",
+      "project": "專案",
+      "search": "commit 或分支",
+      "searchHint": "commit 的開頭，或分支、標籤名稱的任一段"
     },
     "col": {
       "what": "做什麼",

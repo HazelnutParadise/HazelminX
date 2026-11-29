@@ -1912,7 +1912,10 @@
       "all": "All",
       "kind": "Job type",
       "host": "Host",
-      "any": "All"
+      "any": "All",
+      "project": "Project",
+      "search": "Commit or branch",
+      "searchHint": "The start of a commit, or any part of a branch or tag name"
     },
     "col": {
       "what": "What",
