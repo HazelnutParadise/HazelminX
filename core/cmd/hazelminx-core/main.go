@@ -261,6 +261,11 @@ func run(args []string) error {
 	// Platform degradation (addendum 03 機制四): while the database takes no
 	// writes, state-changing calls answer PLATFORM_DEGRADED.
 	router.SetPlatformState(platformState(api.DatabaseWriteProbe(st.CheckWritable, 5*time.Second, nil), guard))
+	// The host this server runs on, to tell a node on the same machine from
+	// the others (SYS-010). Unreadable off Linux: the answer is then unknown.
+	if id, err := os.ReadFile("/etc/machine-id"); err == nil {
+		router.SetOwnMachineID(string(id))
+	}
 	// Jobs mount on the authenticated group, so MountIAM must run first.
 	router.RegisterJobs(engine)
 	router.RegisterAgentConnections(hub)

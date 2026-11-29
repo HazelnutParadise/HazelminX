@@ -398,6 +398,28 @@ func (r *Registry) NodeIDByFingerprint(ctx context.Context, fp string) (string, 
 	return id, err
 }
 
+// unfinishedStates are the states of a job that is still doing something on
+// its node, or may be.
+var unfinishedStates = []jobs.State{jobs.StatePrechecking, jobs.StateQueued, jobs.StateRunning, jobs.StateVerifying, jobs.StateRollingBack, jobs.StateCancelRequested, jobs.StateUnknown}
+
+func (r *Registry) unfinishedJobs(ctx context.Context, fingerprint string) ([]*jobs.Job, error) {
+	return r.opts.Jobs.List(ctx, jobs.ListOptions{Node: fingerprint, States: unfinishedStates})
+}
+
+// UnfinishedJobs lists the jobs still at work on a node: what maintenance
+// lets finish, and what a restart of the host would cut off. Without a jobs
+// source there are none to list.
+func (r *Registry) UnfinishedJobs(ctx context.Context, id string) ([]*jobs.Job, error) {
+	n, err := r.GetNode(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if r.opts.Jobs == nil {
+		return nil, nil
+	}
+	return r.unfinishedJobs(ctx, n.Fingerprint)
+}
+
 // ListNodes returns the nodes matching f, by name.
 func (r *Registry) ListNodes(ctx context.Context, f NodeFilter) ([]Node, error) {
 	rows, err := r.db.QueryContext(ctx, `SELECT `+nodeColumns+` FROM nodes ORDER BY name, id`)
@@ -557,8 +579,7 @@ func (r *Registry) SetMaintenance(ctx context.Context, id string, on bool, reaso
 	}
 	var affected []*jobs.Job
 	if on && r.opts.Jobs != nil {
-		affected, err = r.opts.Jobs.List(ctx, jobs.ListOptions{Node: n.Fingerprint,
-			States: []jobs.State{jobs.StatePrechecking, jobs.StateQueued, jobs.StateRunning, jobs.StateVerifying, jobs.StateRollingBack, jobs.StateCancelRequested, jobs.StateUnknown}})
+		affected, err = r.unfinishedJobs(ctx, n.Fingerprint)
 		if err != nil {
 			return Node{ID: id}, nil, afterCommit(err)
 		}

@@ -107,6 +107,20 @@ type maintenanceResponse struct {
 	AffectedServices []composedeploy.OnNode `json:"affectedServices"`
 }
 
+type powerImpactResponse struct {
+	NodeID string `json:"nodeId"`
+	// Connection is the node's channel state; offline says nothing about
+	// whether the host is running.
+	Connection string `json:"connection"`
+	// UnfinishedJobs are the jobs a restart would cut off.
+	UnfinishedJobs []affectedJob `json:"unfinishedJobs"`
+	// Applications are the Compose projects last deployed to the node.
+	Applications []composedeploy.OnNode `json:"applications"`
+	// HostsPlatform is yes when the HazelminX server runs on this host, no
+	// when it runs elsewhere, unknown when either machine-id is missing.
+	HostsPlatform string `json:"hostsPlatform"`
+}
+
 type removeNodeRequest struct {
 	// Mode is unmanage, remove-agent, remove-cluster-node or delete-workloads.
 	Mode string `json:"mode"`
@@ -138,6 +152,17 @@ func (s *Server) RegisterNodes(reg *nodereg.Registry) {
 	s.nodePurpose = func(ctx context.Context, id string) (string, bool) {
 		n, err := reg.GetNode(ctx, id)
 		return n.Purpose, err == nil
+	}
+	s.nodeCounts = func(ctx context.Context) (map[string]int, error) {
+		all, err := reg.ListNodes(ctx, nodereg.NodeFilter{})
+		if err != nil {
+			return nil, err
+		}
+		counts := map[string]int{}
+		for _, n := range all {
+			counts[n.Connection.State]++
+		}
+		return counts, nil
 	}
 	nodeScope := func(c *gin.Context) (iam.Scope, bool, error) {
 		if _, err := reg.GetNode(c.Request.Context(), c.Param("id")); err != nil {
@@ -175,6 +200,10 @@ func (s *Server) RegisterNodes(reg *nodereg.Registry) {
 		Summary:    "turn maintenance on (jobs created from now on are refused; unfinished ones are listed and continue) or off (the agent reconnects and declares its capabilities again, then a node.recheck job checks its identity and reads the host's basic values; see maintenance.recheck)",
 		Permission: "nodes:write on the node", Request: maintenanceRequest{},
 		Responses: []Response{{Status: 200, Body: maintenanceResponse{}}}, Errors: []string{CodePrecheckFailed}}), write, h.maintenance)
+	s.handle(p, base, op(Operation{Method: "GET", Path: base + "/nodes/{id}/power-impact", ID: "getNodePowerImpact",
+		Summary:    "what a restart or a shutdown of this host would cut off: its unfinished jobs, the applications deployed to it, and whether the HazelminX server itself runs there (yes, no, or unknown when either machine-id is missing)",
+		Permission: "nodes:read on the node",
+		Responses:  []Response{{Status: 200, Body: powerImpactResponse{}}}}), read, h.powerImpact)
 	s.handle(p, base, op(Operation{Method: "POST", Path: base + "/nodes/{id}/recheck", ID: "recheckNode",
 		Summary:    "check the node again now (or at its next connection): the agent answering is this node's, and the host's uptime, load, memory and root filesystem are read; the same check runs by itself when maintenance ends; the result is maintenance.recheck",
 		Permission: "nodes:write on the node",
@@ -481,6 +510,45 @@ func (h *nodeRoutes) maintenance(c *gin.Context) {
 	h.auditChange(c, err, "nodes.maintenance", "node", n.ID, nodeScopeOf(n.ID), map[string]any{"enabled": in.Enabled, "reason": in.Reason, "affectedJobs": len(out.AffectedJobs), "affectedServices": len(out.AffectedServices)})
 	if h.failedAfter(c, err) {
 		return
+	}
+	c.JSON(http.StatusOK, out)
+}
+
+// powerImpact answers what stops when the host restarts or shuts down
+// (SYS-010). A list that cannot be read fails the request: an empty list
+// would read as "nothing is affected".
+func (h *nodeRoutes) powerImpact(c *gin.Context) {
+	ctx := c.Request.Context()
+	n, err := h.reg.GetNode(ctx, c.Param("id"))
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	unfinished, err := h.reg.UnfinishedJobs(ctx, n.ID)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	out := powerImpactResponse{NodeID: n.ID, Connection: n.Connection.State, HostsPlatform: "unknown",
+		UnfinishedJobs: []affectedJob{}, Applications: []composedeploy.OnNode{}}
+	for _, j := range unfinished {
+		out.UnfinishedJobs = append(out.UnfinishedJobs, affectedJob{ID: j.ID, Kind: j.Kind, State: j.State})
+	}
+	if h.s.nodeServices != nil {
+		apps, err := h.s.nodeServices(ctx, n.ID)
+		if err != nil {
+			h.fail(c, err)
+			return
+		}
+		if apps != nil {
+			out.Applications = apps
+		}
+	}
+	if n.MachineID != "" && h.s.ownMachineID != "" {
+		out.HostsPlatform = "no"
+		if n.MachineID == h.s.ownMachineID {
+			out.HostsPlatform = "yes"
+		}
 	}
 	c.JSON(http.StatusOK, out)
 }
