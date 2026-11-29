@@ -715,6 +715,35 @@ mod tests {
             && d.reason.as_deref().unwrap().contains("ran out of time")));
     }
 
+    /// Names under /sys/block come from the kernel, but nothing that is not
+    /// plain letters and digits is ever put on a command line.
+    #[tokio::test]
+    async fn hostile_block_device_names_never_reach_a_command_line() {
+        let dir = tempfile::tempdir().unwrap();
+        host(
+            dir.path(),
+            &[
+                "sda;reboot",
+                "$(id)",
+                "-h",
+                "sd a",
+                "sda|id",
+                "nvme0n1`id`",
+                "sdb",
+            ],
+            true,
+        );
+        let runner = Arc::new(RecordingRunner::with_replies([output(0, ATA_OK)]));
+        let r = read(runner.clone(), dir.path()).await;
+        assert_eq!(r.disks.len(), 1);
+        assert_eq!(r.disks[0].name, "sdb");
+        let calls = runner.calls();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].args.last().unwrap().to_string_lossy(), "/dev/sdb");
+        // Never through a shell: the program is smartctl itself.
+        assert_eq!(calls[0].program, std::path::PathBuf::from(SMARTCTL));
+    }
+
     #[tokio::test]
     async fn more_disks_than_the_limit_are_counted_not_read() {
         let dir = tempfile::tempdir().unwrap();
