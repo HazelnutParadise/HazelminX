@@ -61,6 +61,9 @@ type Server struct {
 	nodePurpose func(ctx context.Context, nodeID string) (level string, ok bool)
 	// nodeControl returns a node's standing against the control generation.
 	nodeControl func(ctx context.Context, fingerprint string) (*NodeControl, error)
+	// ownMachineID is the machine-id of the host this server runs on, or ""
+	// when it could not be read (set by SetOwnMachineID).
+	ownMachineID string
 	// nodeCounts counts the enrolled nodes by connection state (set by
 	// RegisterNodes).
 	nodeCounts func(ctx context.Context) (map[string]int, error)
