@@ -105,7 +105,7 @@ function ProjectTable({ rows }: { rows: Project[] }) {
           retrying={failed.some((e) => e.isFetching)}
         />
       )}
-      <Table className="hx-table hx-projects">
+      <Table className="hx-table hx-projects hx-cards-sm">
         <Table.Header>
           <Table.Row>
             <Table.Head>{t("projects.col.project")}</Table.Head>
@@ -125,7 +125,7 @@ function ProjectTable({ rows }: { rows: Project[] }) {
                   </Link>
                   {p.displayName && <div className="hx-sub">{p.displayName}</div>}
                 </Table.Cell>
-                <Table.Cell>
+                <Table.Cell data-label={t("projects.col.environments")}>
                   {e?.isError && !e.data ? (
                     <span className="hx-muted">{t("projects.envLoadFailed")}</span>
                   ) : !e?.data ? (
@@ -144,8 +144,10 @@ function ProjectTable({ rows }: { rows: Project[] }) {
                     </ul>
                   )}
                 </Table.Cell>
-                <Table.Cell className="c5">{p.description || <span aria-hidden="true">—</span>}</Table.Cell>
-                <Table.Cell className="c5 hx-nowrap">
+                <Table.Cell className="c5" data-label={t("projects.col.description")}>
+                  {p.description || <span aria-hidden="true">—</span>}
+                </Table.Cell>
+                <Table.Cell className="c5 hx-nowrap" data-label={t("projects.col.createdAt")}>
                   <When iso={p.createdAt} />
                 </Table.Cell>
               </Table.Row>

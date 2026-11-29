@@ -257,7 +257,7 @@ function HostTable({
   const { t } = useTranslation();
   return (
     <div className="hx-table-wrap">
-      <Table className="hx-table hx-hosts">
+      <Table className="hx-table hx-hosts hx-cards-sm">
         <Table.Header>
           <Table.Row>
             <Table.Head>{t("nodes.col.host")}</Table.Head>
@@ -294,17 +294,17 @@ function HostTable({
                     </ul>
                   )}
                 </Table.Cell>
-                <Table.Cell>
+                <Table.Cell data-label={t("nodes.col.status")}>
                   <HostStatusPill node={n} />
                   {note && <div className="hx-sub">{note}</div>}
                 </Table.Cell>
-                <Table.Cell className="hx-nowrap c4">
+                <Table.Cell className="hx-nowrap c4" data-label={t("nodes.col.lastContact")}>
                   <LastContact node={n} />
                 </Table.Cell>
-                <Table.Cell className="c5">
+                <Table.Cell className="c5" data-label={t("nodes.col.certificate")}>
                   <CertificatePill node={n} />
                 </Table.Cell>
-                <Table.Cell className="c5">
+                <Table.Cell className="c5" data-label={t("nodes.col.pending")}>
                   <PendingSync node={n} />
                 </Table.Cell>
                 <Table.Cell className="hx-acts">
