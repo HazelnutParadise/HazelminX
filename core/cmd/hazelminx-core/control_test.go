@@ -146,3 +146,34 @@ func TestPlatformStateReportsReadOnlyFirstThenSuperseded(t *testing.T) {
 		t.Fatalf("read-only wins: %+v", d)
 	}
 }
+
+func TestNodeControlStates(t *testing.T) {
+	ctx := context.Background()
+	s := controlStore(t, filepath.Join(t.TempDir(), "core.db"))
+	get := nodeControl(s)
+	state := func(node string) string {
+		t.Helper()
+		c, err := get(ctx, node)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.State
+	}
+	if got := state("node-a"); got != api.NodeControlPending {
+		t.Fatalf("a node that accepted nothing yet: %s", got)
+	}
+	_ = s.RecordClaim(ctx, "node-a", 1)
+	_, _ = s.MarkRefused(ctx, "node-b", 1)
+	if a, b := state("node-a"), state("node-b"); a != api.NodeControlConfirmed || b != api.NodeControlRefused {
+		t.Fatalf("a %s b %s", a, b)
+	}
+	if c, _ := get(ctx, "node-b"); c.RefusedAt == nil || c.CurrentGeneration != 1 {
+		t.Fatalf("refused node: %+v", c)
+	}
+	if _, _, err := s.TakeOver(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if a, b := state("node-a"), state("node-b"); a != api.NodeControlPending || b != api.NodeControlPending {
+		t.Fatalf("after takeover: a %s b %s", a, b)
+	}
+}

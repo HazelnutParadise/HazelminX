@@ -23,6 +23,38 @@ import (
 
 type nodeResponse struct {
 	Node nodereg.Node `json:"node"`
+	// Control is where the node stands against the control generation
+	// (ENG-010); only the node's own page asks for it.
+	Control *NodeControl `json:"control,omitempty"`
+}
+
+// NodeControl is a node's standing against the platform's control
+// generation (decision 0040).
+type NodeControl struct {
+	// State is "confirmed" when the node has accepted a step of the current
+	// generation, "pending" when it has not yet (it is asked on its next
+	// connection), and "refused" when it refused this server because it
+	// accepted a newer one.
+	State string `json:"state"`
+	// CurrentGeneration is the platform's; ClaimedGeneration is the highest
+	// the node is known to have accepted, 0 when none.
+	CurrentGeneration int64 `json:"currentGeneration"`
+	ClaimedGeneration int64 `json:"claimedGeneration"`
+	// RefusedAt is set when State is "refused".
+	RefusedAt *time.Time `json:"refusedAt,omitempty"`
+}
+
+// Node control states.
+const (
+	NodeControlConfirmed = "confirmed"
+	NodeControlPending   = "pending"
+	NodeControlRefused   = "refused"
+)
+
+// SetNodeControl installs the source of a node's control standing, by node
+// fingerprint. Without it node responses carry none.
+func (s *Server) SetNodeControl(f func(ctx context.Context, fingerprint string) (*NodeControl, error)) {
+	s.nodeControl = f
 }
 
 type enrollmentResponse struct {
@@ -329,8 +361,15 @@ func (h *nodeRoutes) get(c *gin.Context) {
 		h.fail(c, err)
 		return
 	}
+	out := nodeResponse{Node: n}
+	if h.s.nodeControl != nil {
+		if out.Control, err = h.s.nodeControl(c.Request.Context(), n.Fingerprint); err != nil {
+			h.fail(c, err)
+			return
+		}
+	}
 	setETag(c, n.Version)
-	c.JSON(http.StatusOK, nodeResponse{Node: n})
+	c.JSON(http.StatusOK, out)
 }
 
 func (h *nodeRoutes) update(c *gin.Context) {

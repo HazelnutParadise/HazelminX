@@ -238,6 +238,10 @@
       "title": "The platform is read-only",
       "detail": "The platform database takes no writes, so every change is disabled for now. Viewing and logs work as usual, and what runs on the hosts is not affected. This bar leaves by itself on recovery."
     },
+    "superseded": {
+      "title": "Another HazelminX server has taken over hosts",
+      "detail": "A host refused this server's commands because it has accepted a newer server. This server sends those hosts no more work; other hosts go on. Decide which server is the one to use, stop the other, then start the one to use with --take-over-control."
+    },
     "other": {
       "title": "The platform is degraded",
       "detail": "Mode: {{mode}}. Some new work cannot be submitted for now; everything else works as usual."
@@ -1160,7 +1164,16 @@
     },
     "listFailed": "The host list could not be read",
     "listFailedImpact": "The hosts themselves are not affected; what runs on them keeps running.",
-    "detailFailedImpact": "The host itself is not affected; what runs on it keeps running."
+    "detailFailedImpact": "The host itself is not affected; what runs on it keeps running.",
+    "control": {
+      "label": "Control",
+      "confirmed": "Controlled by this server",
+      "confirmedDetail": "This host has confirmed the current control generation and refuses commands from an older server.",
+      "pending": "Not confirmed yet",
+      "pendingDetail": "This host has not confirmed the current control generation yet; it does so when it connects. Until then an older server can still command it.",
+      "refused": "Taken over by another server",
+      "refusedDetail": "{{when}} this host refused this server's commands because it accepted a newer server. This server sends it no more work."
+    }
   },
   "projects": {
     "add": "New project",

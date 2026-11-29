@@ -262,6 +262,7 @@ func run(args []string) error {
 	router.RegisterJobs(engine)
 	router.RegisterAgentConnections(hub)
 	router.RegisterNodes(registry)
+	router.SetNodeControl(nodeControl(controlStore))
 	router.RegisterHostMetrics(registry, hostMetrics)
 	router.RegisterHostStorage(registry, hostStorage, hostMetrics)
 	router.RegisterHostEngines(registry, engineStore, engineProber)

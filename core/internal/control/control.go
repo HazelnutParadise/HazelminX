@@ -162,3 +162,43 @@ func (s *Store) RecordClaim(ctx context.Context, node string, generation int64) 
 		node, generation, s.now().UTC().Format(stampLayout))
 	return err
 }
+
+// NodeStatus is where one node stands against the current generation.
+type NodeStatus struct {
+	// Current is the platform's generation.
+	Current int64
+	// Claimed is the highest generation the node accepted a step of, 0 when
+	// none is known.
+	Claimed int64
+	// RefusedAt is when the node refused the current generation; nil when
+	// it has not.
+	RefusedAt *time.Time
+}
+
+// NodeStatus returns node's standing. A node Core has no row for has
+// claimed nothing and refused nothing.
+func (s *Store) NodeStatus(ctx context.Context, node string) (NodeStatus, error) {
+	st, err := read(ctx, s.db)
+	if err != nil {
+		return NodeStatus{}, err
+	}
+	out := NodeStatus{Current: st.Generation}
+	var refusedGen int64
+	var refusedAt sql.NullString
+	err = s.db.QueryRowContext(ctx, `SELECT claimed_generation, refused_generation, refused_at FROM node_control WHERE node = ?`, node).
+		Scan(&out.Claimed, &refusedGen, &refusedAt)
+	if err == sql.ErrNoRows {
+		return out, nil
+	}
+	if err != nil {
+		return NodeStatus{}, fmt.Errorf("control: node status: %w", err)
+	}
+	if refusedGen == st.Generation && refusedAt.Valid {
+		t, err := time.Parse(stampLayout, refusedAt.String)
+		if err != nil {
+			return NodeStatus{}, fmt.Errorf("control: refused_at %q: %w", refusedAt.String, err)
+		}
+		out.RefusedAt = &t
+	}
+	return out, nil
+}
