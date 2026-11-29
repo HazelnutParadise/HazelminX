@@ -13,9 +13,9 @@
 
 ## Acceptance criteria
 
-- [ ] 同一步驟的對帳重跑次數有上限，超過後工作轉「需要處理」，並說明原因。
-- [ ] 重跑次數跨 Core 重新啟動仍然保留。
-- [ ] 有一條模擬結束紀錄一直寫不進去的測試。
+- [x] 同一步驟的對帳重跑次數有上限，超過後工作轉「需要處理」，並說明原因。 — 證據：`TestReconcileStopsRerunningAStepThatNeverRecordsItsEnd`（預設上限 3，錯誤碼 `RECONCILE_RERUN_LIMIT`，原因寫出步驟名與次數）；「從沒開始」的回報共用同一個上限：`TestReconcileStopsRerunningAStepTheExecutorSaysNeverBegan`
+- [x] 重跑次數跨 Core 重新啟動仍然保留。 — 證據：次數存在工作文件的 `steps[].reconcileReruns`；同一條測試在第 2 次重跑後重開 Core，計數仍是 2
+- [x] 有一條模擬結束紀錄一直寫不進去的測試。 — 證據：同上（步驟每次都回 `ErrDisconnected`，對帳每次回報「開始過、沒結束」）；重跑後正常結束不受影響：`TestReconcileRerunThatFinishesSucceeds`
 
 ## Delivery record
 
