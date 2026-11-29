@@ -49,7 +49,9 @@ for (const path of PAGES) {
 for (const c of cases) {
   test(`scan ${c.path} @${c.width} ${c.mode} ${c.lang} ${c.sidebar}`, async ({ page }) => {
     const errors: string[] = [];
-    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("pageerror", (e) => {
+      if (!isCancelledFetchNoise(e.message, page.url())) errors.push(e.message);
+    });
     // React reports errors caught by an error boundary on the console, not as page errors.
     page.on("console", (m) => {
       if (m.type() === "error" && !isCancelledFetchNoise(m.text(), page.url())) errors.push(m.text());

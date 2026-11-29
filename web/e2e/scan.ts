@@ -241,7 +241,9 @@ export function isCancelledFetchNoise(text: string, pageUrl: string): boolean {
 
 export function watchErrors(page: Page, { signedOut = false }: { signedOut?: boolean } = {}): string[] {
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) => {
+    if (!isCancelledFetchNoise(e.message, page.url())) errors.push(e.message);
+  });
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     if (signedOut && m.text().includes("status of 401")) return;
