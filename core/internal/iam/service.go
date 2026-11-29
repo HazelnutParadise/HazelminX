@@ -68,6 +68,10 @@ type Service struct {
 	db      *sql.DB
 	cfg     Config
 	limiter *Limiter
+	// guesses caps wrong second-factor codes per account (ticket 118).
+	guesses *guessBudget
+	// recoveryGuesses caps wrong recovery codes per account the same way.
+	recoveryGuesses *guessBudget
 
 	setupMu      sync.Mutex
 	setupCode    string
@@ -93,8 +97,10 @@ func New(db *sql.DB, cfg Config) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{db: db, cfg: cfg, limiter: NewLimiter(cfg.Limiter, cfg.Now), dummyHash: dummy,
-		challenges: newChallengeStore(), ceremonies: newCeremonyStore(), locks: newKeyedLocks()}, nil
+	return &Service{db: db, cfg: cfg, limiter: NewLimiter(cfg.Limiter, cfg.Now), guesses: newGuessBudget(cfg.Limiter.SecondFactorGuesses, cfg.Limiter.SecondFactorWindow, cfg.Now),
+		recoveryGuesses: newGuessBudget(cfg.Limiter.RecoveryCodeGuesses, cfg.Limiter.SecondFactorWindow, cfg.Now),
+		dummyHash:       dummy,
+		challenges:      newChallengeStore(), ceremonies: newCeremonyStore(), locks: newKeyedLocks()}, nil
 }
 
 // Limiter exposes the attempt limiter so ticket 014 can throttle recovery codes with the same policy.

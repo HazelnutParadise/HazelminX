@@ -25,10 +25,12 @@ import (
 //   - A password login of a user with a factor yields a challenge, not a
 //     session. The challenge is single use, lives in memory for
 //     Config.ChallengeTTL and allows MaxChallengeAttempts wrong answers.
-//   - Wrong second-factor answers count against a per-user limiter key that
-//     the trusted-source bypass does not apply to: behind a reverse proxy
-//     every client shares one address, and a six-digit code must not be
-//     guessable from the owner's "known" address.
+//   - Wrong second-factor answers cool down the source they came from, per
+//     account, and the trusted-source bypass of the password step does not
+//     apply: behind a reverse proxy every client shares one address, and a
+//     six-digit code must not be guessable from the owner's "known"
+//     address. Codes and recovery codes also have a cap per account across
+//     sources; passkey answers are counted apart (decision 0041).
 //   - Holders of the roles in enforcedRoles must have a factor. Until they
 //     do, their session is limited to enrolment (the API layer enforces the
 //     route allow-list), and they cannot remove their last factor.
@@ -226,8 +228,10 @@ func (s *Service) Reauthenticate(ctx context.Context, p *Principal, password str
 	}
 	unlock := s.lockUser(p.User.ID)
 	defer unlock()
-	key := secondFactorKey(p.User.ID)
-	attempt, _ := s.limiter.Begin(key, src.IP, false)
+	attempt, _, err := s.beginSecondFactor(ctx, p.User.ID, src, MethodTOTP)
+	if err != nil {
+		return err
+	}
 	if attempt == nil {
 		return ErrThrottled
 	}
@@ -297,8 +301,85 @@ func (s *Service) Reauthenticate(ctx context.Context, p *Principal, password str
 }
 
 // secondFactorKey is the limiter account key for second-factor and
-// reauthentication attempts; '#' never occurs in a username.
-func secondFactorKey(userID string) string { return "#2fa:" + userID }
+// reauthentication attempts of one user from one source; '#' never occurs
+// in a username. The source is part of the key so that wrong answers from
+// one address cool down that address, not the account: someone who has the
+// password cannot keep the owner out by sending wrong codes (ticket 118,
+// decision 0041).
+func secondFactorKey(userID, source string) string { return "#2fa:" + userID + "|" + source }
+
+// passkeyKey is the same for passkey answers, counted apart from codes: a
+// passkey answer is a signature and cannot be guessed, so wrong codes must
+// not cool it down. Where everyone shares one address (a reverse proxy that
+// is not configured as trusted), this is what still lets an owner with a
+// passkey in while someone sends wrong codes.
+func passkeyKey(userID, source string) string { return "#2fa-passkey:" + userID + "|" + source }
+
+// secondAttempt is one admitted second-step attempt: its place in the
+// per-source cool-down and, for a guessable answer from a source that has
+// not signed into the account before, in the account's guess budget.
+type secondAttempt struct {
+	attempt *Attempt
+	guess   *guess
+}
+
+// Failure counts a wrong answer; Success clears the source's cool-down;
+// Done settles without an outcome and is safe to defer.
+func (a *secondAttempt) Failure() { a.attempt.Failure(); a.guess.failed() }
+func (a *secondAttempt) Success() { a.attempt.Success(); a.guess.done() }
+func (a *secondAttempt) Done()    { a.attempt.Done(); a.guess.done() }
+
+// beginSecondFactor admits a second-step attempt for the user from src, or
+// returns nil and how long to wait.
+//
+// method is what the answer is. A six-digit code, a password and a recovery
+// code can be guessed, so wrong ones also count against the account's
+// budget for that kind (codes and passwords share one; recovery codes have
+// their own, much larger, because they are 40 bits). A source that has
+// signed into this account before is not held to the budgets: the owner's
+// own devices keep working while someone else guesses. A passkey answer
+// cannot be guessed and is only subject to the per-source cool-down, so an
+// owner with a passkey always has a way in.
+func (s *Service) beginSecondFactor(ctx context.Context, userID string, src Source, method string) (*secondAttempt, time.Duration, error) {
+	var g *guess
+	if method != MethodPasskey {
+		known, err := s.knownSource(ctx, userID, src.IP)
+		if err != nil {
+			return nil, 0, err
+		}
+		if !known {
+			budget := s.guesses
+			if method == MethodRecovery {
+				budget = s.recoveryGuesses
+			}
+			var wait time.Duration
+			if g, wait = budget.take(userID); g == nil {
+				return nil, wait, nil
+			}
+		}
+	}
+	key := secondFactorKey(userID, src.IP)
+	if method == MethodPasskey {
+		key = passkeyKey(userID, src.IP)
+	}
+	attempt, wait := s.limiter.Begin(key, src.IP, false)
+	if attempt == nil {
+		g.done()
+		return nil, wait, nil
+	}
+	return &secondAttempt{attempt: attempt, guess: g}, 0, nil
+}
+
+// knownSource is true when a session of this user was made from ip: the
+// user has completed a sign-in from there before.
+func (s *Service) knownSource(ctx context.Context, userID, ip string) (bool, error) {
+	if ip == "" {
+		return false, nil
+	}
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM sessions WHERE user_id=? AND source_ip=?`, userID, ip).Scan(&n)
+	return n > 0, err
+}
 
 // checkProof verifies one second factor for u without spending it and
 // returns the statement that spends it (TOTP step advanced, recovery code
@@ -491,8 +572,12 @@ func (s *Service) CompleteSecondFactor(ctx context.Context, challengeToken strin
 	if c = s.challenges.get(challengeToken, s.now()); c == nil {
 		return nil, ErrChallengeInvalid
 	}
-	key := secondFactorKey(c.userID)
-	attempt, retry := s.limiter.Begin(key, src.IP, false)
+	// A method the challenge does not offer is refused below without being
+	// checked, and counts like a code.
+	attempt, retry, err := s.beginSecondFactor(ctx, c.userID, src, proof.Method)
+	if err != nil {
+		return nil, err
+	}
 	if attempt == nil {
 		return &LoginResult{RetryAfter: retry}, ErrThrottled
 	}
@@ -634,15 +719,17 @@ func (s *Service) ConfirmTOTP(ctx context.Context, p *Principal, code string, sr
 	}
 	unlock := s.lockUser(p.User.ID)
 	defer unlock()
-	key := secondFactorKey(p.User.ID)
-	attempt, _ := s.limiter.Begin(key, src.IP, false)
+	attempt, _, err := s.beginSecondFactor(ctx, p.User.ID, src, MethodTOTP)
+	if err != nil {
+		return nil, err
+	}
 	if attempt == nil {
 		return nil, ErrThrottled
 	}
 	defer attempt.Done()
 	var id, secretID, created string
 	var confirmed sql.NullString
-	err := s.db.QueryRowContext(ctx, `SELECT id,secret_id,created_at,confirmed_at FROM totp_credentials WHERE user_id=?`, p.User.ID).Scan(&id, &secretID, &created, &confirmed)
+	err = s.db.QueryRowContext(ctx, `SELECT id,secret_id,created_at,confirmed_at FROM totp_credentials WHERE user_id=?`, p.User.ID).Scan(&id, &secretID, &created, &confirmed)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && confirmed.Valid) {
 		return nil, fmt.Errorf("%w: no authenticator app enrolment is pending", ErrConflict)
 	}

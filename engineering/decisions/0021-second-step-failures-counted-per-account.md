@@ -1,6 +1,6 @@
 # 0021 — 第二步失敗按帳號計數，一次只處理一個
 
-**Status:** accepted
+**Status:** superseded by [0041](0041-second-factor-limits-per-source-with-account-caps.md)（2026-11-29）。「一次只處理一個」與「不套用曾登入來源的冷卻豁免」仍然有效；計數的單位從帳號改成「帳號＋來源」。
 **Date:** 2026-11-08
 
 ## Context

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -402,5 +403,40 @@ func TestSlidingSessionRenewsCookie(t *testing.T) {
 		if got := maxAge(r); got != 900 {
 			t.Fatalf("after %d minutes the session cookie must be re-sent with Max-Age=900, got %d (%v)", 5*(i+1), got, r.Hdr.Values("Set-Cookie"))
 		}
+	}
+}
+
+// Ticket 118: the source that is cooled down is the address the request
+// really came from. A forged X-Forwarded-For (no proxy is trusted unless
+// configured) does not make each guess look like a new address, and an
+// owner signing in from another real address is not kept out.
+func TestSecondFactorCoolDownIgnoresForgedForwardingHeaders(t *testing.T) {
+	hs := newHarness(t)
+	hs.bootstrap()
+	dev := hs.totp["owner"]
+	attacker := hs.client("203.0.113.7")
+	checked, throttled := 0, 0
+	for i := 0; i < 30; i++ {
+		ch := attacker.passwordStep("owner", ownerPW).Body["challengeToken"].(string)
+		r := attacker.do(http.MethodPost, "/management/v1/auth/login/second-factor",
+			map[string]string{"challengeToken": ch, "method": "totp", "code": "000000"},
+			map[string]string{"X-Forwarded-For": fmt.Sprintf("198.51.100.%d", i+1), "X-Real-IP": fmt.Sprintf("198.51.100.%d", i+1)})
+		switch r.Code {
+		case http.StatusUnauthorized:
+			checked++
+		case http.StatusTooManyRequests:
+			throttled++
+		default:
+			t.Fatalf("guess %d: %+v", i, r)
+		}
+	}
+	if checked == 0 || checked > iam.DefaultLimiterPolicy.AccountFreeFailures || throttled == 0 {
+		t.Fatalf("forged addresses: %d guesses checked, %d refused", checked, throttled)
+	}
+	// The owner, from a real address never used before, with the right code.
+	owner := hs.client("192.0.2.44")
+	ch := owner.passwordStep("owner", ownerPW).Body["challengeToken"].(string)
+	if r := owner.secondStep(ch, "totp", hs.nextCode(dev)); r.Code != http.StatusOK || r.Body["step"] != "signed-in" {
+		t.Fatalf("the owner is kept out from another address: %+v", r)
 	}
 }

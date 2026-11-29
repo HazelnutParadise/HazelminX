@@ -29,6 +29,16 @@ type LimiterPolicy struct {
 	SourceMaxFailures   int
 	SourceWindow        time.Duration
 	SourceBlock         time.Duration
+	// SecondFactorGuesses is how many wrong six-digit codes are checked for
+	// one account within SecondFactorWindow, across all sources that have
+	// not signed into the account before (ticket 118). Zero is no cap.
+	SecondFactorGuesses int
+	SecondFactorWindow  time.Duration
+	// RecoveryCodeGuesses is the same cap for wrong recovery codes. They
+	// are 40 bits, so the cap can be far higher and still leave guessing
+	// hopeless; without one, an attacker who keeps changing address would
+	// get a few guesses per address without end.
+	RecoveryCodeGuesses int
 }
 
 // DefaultLimiterPolicy is the production setting.
@@ -40,6 +50,14 @@ var DefaultLimiterPolicy = LimiterPolicy{
 	SourceMaxFailures:   20,
 	SourceWindow:        15 * time.Minute,
 	SourceBlock:         15 * time.Minute,
+	// 30 a day: with three codes accepted at any moment out of a million,
+	// a year of guessing from unlimited addresses succeeds about once in
+	// thirty tries.
+	SecondFactorGuesses: 30,
+	SecondFactorWindow:  24 * time.Hour,
+	// 1000 a day against 2^40 codes (ten of them valid): about one chance
+	// in thirty thousand over a year.
+	RecoveryCodeGuesses: 1000,
 }
 
 type attemptState struct {
