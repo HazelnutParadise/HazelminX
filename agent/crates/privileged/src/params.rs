@@ -95,6 +95,70 @@ impl From<UnitName> for String {
     }
 }
 
+/// Services whose start changes the host's power or run state. Starting one
+/// of them restarts, halts or suspends the host, or drops it to a rescue
+/// shell.
+pub const POWER_STATE_SERVICES: &[&str] = &[
+    "systemd-reboot.service",
+    "systemd-poweroff.service",
+    "systemd-halt.service",
+    "systemd-kexec.service",
+    "systemd-soft-reboot.service",
+    "systemd-exit.service",
+    "systemd-suspend.service",
+    "systemd-hibernate.service",
+    "systemd-hybrid-sleep.service",
+    "systemd-suspend-then-hibernate.service",
+    "emergency.service",
+    "rescue.service",
+];
+
+/// A unit `restart_service` may restart: a [`UnitName`] that is not a
+/// target and not one of [`POWER_STATE_SERVICES`]. `systemctl restart
+/// reboot.target` restarts the host, so without this rule the permission to
+/// manage services would also be the permission to power the host off.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct RestartableUnit(UnitName);
+
+impl RestartableUnit {
+    pub fn as_str(&self) -> &str {
+        self.0.as_str()
+    }
+
+    pub fn unit(&self) -> &UnitName {
+        &self.0
+    }
+
+    pub fn into_unit(self) -> UnitName {
+        self.0
+    }
+}
+
+impl TryFrom<String> for RestartableUnit {
+    type Error = ParamError;
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        let unit = UnitName::try_from(value)?;
+        if unit.as_str().ends_with(".target") {
+            return Err(ParamError::new(
+                "a target is not restarted with this action: starting one can restart or power off the host",
+            ));
+        }
+        if POWER_STATE_SERVICES.contains(&unit.as_str()) {
+            return Err(ParamError::new(
+                "this unit changes the host's power or run state and is not restarted with this action",
+            ));
+        }
+        Ok(RestartableUnit(unit))
+    }
+}
+
+impl From<RestartableUnit> for String {
+    fn from(v: RestartableUnit) -> String {
+        v.0.into()
+    }
+}
+
 pub const USER_NAME_MAX: usize = 32;
 
 /// A Linux account name (`useradd` portable rules plus an optional trailing `$`).
@@ -311,6 +375,61 @@ mod tests {
             "a\\x2db.service",
         ] {
             assert!(unit(ok).is_ok(), "{ok}");
+        }
+    }
+
+    // Issue #262: the permission to manage services must not restart or
+    // power off the host.
+    #[test]
+    fn a_restartable_unit_is_never_a_target_or_a_power_state_service() {
+        for bad in [
+            "reboot.target",
+            "poweroff.target",
+            "halt.target",
+            "kexec.target",
+            "soft-reboot.target",
+            "ctrl-alt-del.target",
+            "runlevel0.target",
+            "runlevel6.target",
+            "rescue.target",
+            "emergency.target",
+            "suspend.target",
+            "multi-user.target",
+            "systemd-reboot.service",
+            "systemd-poweroff.service",
+            "systemd-halt.service",
+            "systemd-kexec.service",
+            "systemd-soft-reboot.service",
+            "systemd-exit.service",
+            "systemd-suspend.service",
+            "systemd-hibernate.service",
+            "systemd-hybrid-sleep.service",
+            "systemd-suspend-then-hibernate.service",
+            "emergency.service",
+            "rescue.service",
+            "nginx.service; reboot",
+            "",
+        ] {
+            assert!(
+                RestartableUnit::try_from(bad.to_string()).is_err(),
+                "accepted {bad:?}"
+            );
+            assert!(
+                serde_json::from_value::<RestartableUnit>(serde_json::json!(bad)).is_err(),
+                "deserialized {bad:?}"
+            );
+        }
+        for good in [
+            "nginx.service",
+            "getty@tty1.service",
+            "docker.socket",
+            "logrotate.timer",
+            "reboot-notifier.service",
+            "systemd-resolved.service",
+        ] {
+            let u = RestartableUnit::try_from(good.to_string()).expect(good);
+            assert_eq!(u.as_str(), good);
+            assert_eq!(serde_json::to_value(&u).unwrap(), serde_json::json!(good));
         }
     }
 

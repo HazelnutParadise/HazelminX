@@ -12,7 +12,7 @@ use crate::compose_manifest::{
 };
 use crate::ledger::entry::{ChangeKind, Target};
 use crate::ledger::recorder::{Declared, LedgerDecl};
-use crate::params::{HostPath, UnitName};
+use crate::params::{HostPath, RestartableUnit};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -41,7 +41,9 @@ pub enum Action {
     /// Packages with a newer candidate version, via the detected package manager.
     ListPackageUpdates {},
     /// `systemctl restart <unit>` followed by `systemctl is-active <unit>`.
-    RestartService { unit: UnitName },
+    /// Targets and the units that change the host's power state are refused
+    /// when the parameters are read.
+    RestartService { unit: RestartableUnit },
     /// Raw host-ledger lines after `after_seq`, for Core's copy (55.1).
     LedgerExport {
         after_seq: u64,
@@ -175,7 +177,9 @@ impl Action {
                 change: ChangeKind::Modify,
             }]),
             Action::RestartService { unit } => LedgerDecl::Changes(vec![Declared {
-                target: Target::SystemdUnit { unit: unit.clone() },
+                target: Target::SystemdUnit {
+                    unit: unit.unit().clone(),
+                },
                 change: ChangeKind::Restart,
             }]),
         }
@@ -268,7 +272,7 @@ mod tests {
 
     #[test]
     fn every_action_declares_its_host_changes() {
-        let unit = UnitName::try_from("nginx.service".to_string()).unwrap();
+        let unit = RestartableUnit::try_from("nginx.service".to_string()).unwrap();
         assert_eq!(Action::SystemInfo {}.ledger_decl(), LedgerDecl::ReadOnly);
         assert_eq!(
             Action::ListPackageUpdates {}.ledger_decl(),
@@ -286,7 +290,9 @@ mod tests {
         assert_eq!(
             Action::RestartService { unit: unit.clone() }.ledger_decl(),
             LedgerDecl::Changes(vec![Declared {
-                target: Target::SystemdUnit { unit },
+                target: Target::SystemdUnit {
+                    unit: unit.into_unit()
+                },
                 change: ChangeKind::Restart
             }])
         );
@@ -325,5 +331,13 @@ mod tests {
             .is_err()
         );
         assert!(serde_json::from_value::<Action>(json!({"kind": "restart_service"})).is_err());
+        // Issue #262: no grant for restart_service reaches the host's power state.
+        for unit in ["reboot.target", "poweroff.target", "systemd-halt.service"] {
+            assert!(
+                serde_json::from_value::<Action>(json!({"kind": "restart_service", "unit": unit}))
+                    .is_err(),
+                "{unit}"
+            );
+        }
     }
 }

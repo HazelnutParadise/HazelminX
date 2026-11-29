@@ -20,7 +20,7 @@ use hazelminx_privileged::ledger::probe::{Capture, HostProbe, Probe};
 use hazelminx_privileged::ledger::recorder::{ChangeContext, Declared, Recorder};
 use hazelminx_privileged::ledger::store::{Ledger, Security};
 use hazelminx_privileged::ledger::sync::LedgerBatch;
-use hazelminx_privileged::params::{HostPath, PackageName, UnitName, UserName};
+use hazelminx_privileged::params::{HostPath, PackageName, RestartableUnit, UserName};
 use hazelminx_privileged::protocol::ErrorCode;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -213,7 +213,7 @@ async fn executor_records_refuses_and_snapshots_on_a_real_host() {
         "g-e2e",
         &[PERM_HOST_SERVICES_MANAGE, PERM_HOST_LEDGER_READ],
     );
-    let unit = UnitName::try_from(UNIT.to_string()).unwrap();
+    let unit = RestartableUnit::try_from(UNIT.to_string()).unwrap();
     let r = ex
         .client
         .execute_for_job(
@@ -307,7 +307,7 @@ async fn executor_records_refuses_and_snapshots_on_a_real_host() {
             "req-e2e-3",
             &g,
             &Action::RestartService {
-                unit: UnitName::try_from(UNIT.to_string()).unwrap(),
+                unit: RestartableUnit::try_from(UNIT.to_string()).unwrap(),
             },
             |_, _| {},
         )
@@ -409,7 +409,7 @@ async fn real_probes_and_user_edit_detection() {
     let TargetState::SystemdUnit(s) = probe
         .probe(
             &Target::SystemdUnit {
-                unit: UnitName::try_from("hzx-no-such.service".to_string()).unwrap(),
+                unit: RestartableUnit::try_from("hzx-no-such.service".to_string()).unwrap(),
             },
             Capture::Before,
         )
