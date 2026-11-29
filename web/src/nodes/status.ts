@@ -4,7 +4,7 @@
  */
 import type { StatusTone } from "../components/StatusPill";
 import { activeLocale } from "../i18n";
-import { browserTimeZone, formatDateTime } from "../lib/time";
+import { displayTimeZone, formatDateTime } from "../lib/time";
 import { CONNECTION, NODE_STATE, type Node, type RoleInfo } from "./api";
 
 /** One status pill: an i18n key under `nodes.status`, its tone, and the time it refers to. */
@@ -218,7 +218,7 @@ export function hostStatusNote(node: Node, t: (k: string) => string): string | u
 /** Absolute local time of an RFC 3339 value, or undefined. */
 export function at(iso: string | null | undefined): string | undefined {
   if (!iso) return undefined;
-  return formatDateTime(iso, activeLocale(), browserTimeZone()) ?? iso;
+  return formatDateTime(iso, activeLocale(), displayTimeZone()) ?? iso;
 }
 
 /** Actions a host offers; each opens one dialog. */

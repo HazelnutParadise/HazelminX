@@ -45,9 +45,9 @@ vp build              # 產出 dist/
 | `tools/openapi/`                 | API 型別產生器（獨立小套件，見下）                                                                                                                                 |
 | `public/boot.js`                 | 首次繪製前套用已存的深淺色與語言，避免閃爍                                                                                                                         |
 | `src/auth/`                      | 登入、首次設定、二次驗證綁定（`/login`、`/setup`、`/enroll`）、路由守衛、重新驗證對話框、WebAuthn 轉換（畫板 Login、Setup、MfaDialogs）                            |
-| `src/account/`                   | `/account/security`：第二驗證、復原碼、登入中的裝置、閒置登出（畫板 AccountSecurity）                                                                              |
+| `src/account/`                   | `/account/security`：第二驗證、復原碼、登入中的裝置、閒置登出（畫板 AccountSecurity）、密碼、時區                                                                  |
 | `src/jobs/`                      | 「活動 › 工作」頁與工作面板：清單、依結果／類型／主機篩選、步驟與耗時、失敗原因與下一步、取消；頂列的進行中工作數（畫板 E-Jobs、E-Job）                            |
-| `src/members/`                   | 設定 › 成員：帳號與角色、邀請（連結只顯示一次）、重寄與撤回、停用與啟用；接受邀請的頁面 `/invite`（畫板 E-Members）                                                |
+| `src/members/`                   | 設定 › 成員：帳號與角色、邀請（連結只顯示一次）、重寄與撤回、停用與啟用；接受邀請的頁面 `/invite`；設定 › 開發者的 API Token（畫板 E-Members、E-Developer）        |
 | `e2e/`                           | Playwright 測試                                                                                                                                                    |
 
 ## 深淺色與語言

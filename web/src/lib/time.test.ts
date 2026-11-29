@@ -170,3 +170,21 @@ describe("browserTimeZone", () => {
     }
   });
 });
+
+describe("account time zone", () => {
+  it("times follow the account's zone, and go back to the browser's when it is cleared or unknown", async () => {
+    const { browserTimeZone, displayTimeZone, formatDateTime, setAccountTimeZone } = await import("./time");
+    const iso = "2026-11-29T23:30:00Z";
+    setAccountTimeZone("Pacific/Kiritimati"); // UTC+14: already the 30th
+    expect(displayTimeZone()).toBe("Pacific/Kiritimati");
+    expect(formatDateTime(iso, "en-GB", displayTimeZone(), "date")).toContain("30");
+    setAccountTimeZone("Pacific/Pago_Pago"); // UTC-11: still the 29th
+    expect(formatDateTime(iso, "en-GB", displayTimeZone(), "date")).toContain("29");
+    setAccountTimeZone("");
+    expect(displayTimeZone()).toBe(browserTimeZone());
+    setAccountTimeZone("Mars/Olympus");
+    expect(displayTimeZone()).toBe(browserTimeZone());
+    setAccountTimeZone(null);
+    expect(displayTimeZone()).toBe(browserTimeZone());
+  });
+});

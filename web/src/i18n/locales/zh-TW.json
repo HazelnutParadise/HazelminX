@@ -312,7 +312,30 @@
     "menu": "帳號選單",
     "section": {
       "factors": "二次驗證",
-      "devices": "登入中的裝置"
+      "devices": "登入中的裝置",
+      "password": "密碼",
+      "display": "時區"
+    },
+    "password": {
+      "title": "密碼",
+      "what": "改完後，這個帳號在其他裝置上都會被登出。",
+      "current": "目前的密碼",
+      "new": "新密碼",
+      "hint_one": "至少 {{count}} 個字。",
+      "hint_other": "至少 {{count}} 個字。",
+      "again": "再輸入一次新密碼",
+      "keepTokens": "保留這個帳號的 API Token（預設會一起撤銷）",
+      "mismatch": "兩次輸入的新密碼不一樣。",
+      "wrongCurrent": "目前的密碼不對。",
+      "rejected": "新密碼不符合規則，或和目前的密碼相同。",
+      "done": "密碼已更改。登出了 {{sessions}} 個其他裝置，撤銷了 {{tokens}} 個 API Token。",
+      "submit": "更改密碼"
+    },
+    "timeZone": {
+      "title": "時區",
+      "what": "畫面上的時間用這個時區顯示。",
+      "label": "顯示時間的時區",
+      "browser": "跟著這台裝置（{{zone}}）"
     }
   },
   "kumo": {
@@ -2012,6 +2035,54 @@
       "title": "帳號建立好了",
       "detail": "用 {{username}} 和剛才設定的密碼登入。有些角色第一次登入時要先設定二次驗證。",
       "signIn": "前往登入"
+    }
+  },
+  "tokens": {
+    "title_one": "API Token · {{count}}",
+    "title_other": "API Token · {{count}}",
+    "neverUsed": "還沒用過",
+    "empty": {
+      "title": "還沒有 API Token",
+      "detail": "給程式或腳本用的憑證。它只帶你選的角色，而且不會超過你自己的權限。"
+    },
+    "col": {
+      "name": "名稱",
+      "grants": "能做什麼",
+      "lastUsed": "上次使用",
+      "expires": "到期"
+    },
+    "state": {
+      "active": "可用",
+      "expired": "已過期",
+      "revoked": "已撤銷"
+    },
+    "days_one": "{{count}} 天",
+    "days_other": "{{count}} 天",
+    "fields": {
+      "name": "用途",
+      "nameHint": "寫這個 Token 給誰用、做什麼，例如「部署機器人」。",
+      "grants": "能做什麼",
+      "grantsHint": "只能從你自己的角色裡選。你之後失去某個角色，這個 Token 也跟著失去。",
+      "expires": "多久後到期"
+    },
+    "new": {
+      "open": "新增",
+      "title": "新增 API Token",
+      "submit": "建立",
+      "reauth": "建立 API Token 前先確認是你",
+      "noRoles": "你的帳號沒有任何角色，沒有東西可以給 Token。"
+    },
+    "created": {
+      "title": "{{name}} 的 Token",
+      "once": "這個 Token 只顯示這一次，關掉後就看不到了。",
+      "use": "呼叫 API 時放在標頭：Authorization: Bearer 加上這個 Token。"
+    },
+    "revoke": {
+      "open": "撤銷",
+      "of": "撤銷 {{name}}",
+      "title": "撤銷 {{name}}",
+      "what": "撤銷後，用這個 Token 的程式會立刻被拒絕，不能復原。",
+      "submit": "撤銷 Token"
     }
   }
 }

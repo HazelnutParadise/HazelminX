@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { activeLocale } from "../i18n";
-import { browserTimeZone, formatDateTime, parseRfc3339, toRfc3339Utc } from "../lib/time";
+import { displayTimeZone, formatDateTime, parseRfc3339, toRfc3339Utc } from "../lib/time";
 import { useNow } from "../shell/useNow";
 import { authApi, isApiError, type EnrollmentResult } from "./api";
 import { AuthError, Notice, OtpInput, QrCode } from "./parts";
@@ -107,7 +107,7 @@ export function TotpSetup({
 
   const secret = groupSecret(e!.secret);
   const serverTime = serverNow
-    ? formatDateTime(toRfc3339Utc(serverNow), activeLocale(), browserTimeZone(), "time")
+    ? formatDateTime(toRfc3339Utc(serverNow), activeLocale(), displayTimeZone(), "time")
     : "";
   const keyBlock = (
     <>

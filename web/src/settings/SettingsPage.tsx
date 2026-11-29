@@ -3,6 +3,7 @@ import { NavLink, Navigate, useParams } from "react-router";
 import { PAGES } from "../app/navigation";
 import { ConnectionsSection } from "../github/ConnectionsSection";
 import { MembersSection } from "../members/MembersSection";
+import { TokensSection } from "../members/TokensSection";
 import { PageHead } from "../shell/PageShell";
 import { StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
@@ -43,6 +44,7 @@ function SectionBody({ section }: { section: Section }) {
   const { t } = useTranslation();
   if (section === "connections") return <ConnectionsSection />;
   if (section === "members") return <MembersSection />;
+  if (section === "developer") return <TokensSection />;
   const name = t(`settings.section.${section}`);
   return (
     <StateBlock

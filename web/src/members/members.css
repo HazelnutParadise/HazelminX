@@ -88,6 +88,19 @@
 }
 
 /* The invite button sits at the right end of the panel head. */
-#hx-members-title {
+#hx-members-title,
+.hx-panel-head .hx-members-head {
   margin-right: auto;
+}
+.hx-tokens-grants {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hx-tokens-grants > legend {
+  padding: 0;
+  font-weight: 600;
 }

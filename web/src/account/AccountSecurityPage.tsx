@@ -25,14 +25,15 @@ import { useSession } from "../auth/session";
 import { describeUserAgent } from "../auth/webauthn";
 import { StatusPill, type StatusTone } from "../components/StatusPill";
 import { activeLocale } from "../i18n";
-import { browserTimeZone, formatDateTime, formatRelative } from "../lib/time";
+import { displayTimeZone, formatDateTime, formatRelative } from "../lib/time";
+import { PasswordPanel, TimeZonePanel } from "./AccountPanels";
 import { PageHead } from "../shell/PageShell";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
 import { useNow } from "../shell/useNow";
 import "./account.css";
 
 function shortDate(iso: string): string {
-  return formatDateTime(iso, activeLocale(), browserTimeZone(), "date") ?? iso;
+  return formatDateTime(iso, activeLocale(), displayTimeZone(), "date") ?? iso;
 }
 
 /** One row of the second-factor table: the authenticator app or one passkey. */
@@ -69,7 +70,9 @@ function factorRows(f: FactorSummary, t: TFunction): FactorRow[] {
 
 const SECTIONS = [
   { key: "factors", path: "" },
+  { key: "password", path: "password" },
   { key: "devices", path: "devices" },
+  { key: "display", path: "display" },
 ] as const;
 
 /**
@@ -80,7 +83,7 @@ export function AccountSecurityPage() {
   const { t } = useTranslation();
   const session = useSession();
   const { "*": rest = "" } = useParams();
-  const section = rest === "devices" ? "devices" : "factors";
+  const section = SECTIONS.find((x) => x.path !== "" && x.path === rest)?.key ?? "factors";
   const username = session.status === "signed-in" ? session.session.user.username : "";
   const title = username ? t("account.title", { username }) : t("nav.accountSecurity");
   useDocumentTitle(t("nav.accountSecurity"));
@@ -105,6 +108,10 @@ export function AccountSecurityPage() {
               <FactorsPanel />
               <RecoveryPanel />
             </>
+          ) : section === "password" ? (
+            <PasswordPanel />
+          ) : section === "display" ? (
+            <TimeZonePanel />
           ) : (
             <>
               <SessionsPanel />

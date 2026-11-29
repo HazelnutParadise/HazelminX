@@ -1,7 +1,7 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { activeLocale } from "../../i18n";
-import { browserTimeZone, formatDateTime } from "../../lib/time";
+import { displayTimeZone, formatDateTime } from "../../lib/time";
 import type { Point } from "./api";
 import { niceMax } from "./format";
 
@@ -43,7 +43,7 @@ const W = 1000;
 const H = 100;
 
 const time = (ms: number, withDate: boolean) =>
-  formatDateTime(new Date(ms).toISOString(), activeLocale(), browserTimeZone(), withDate ? "datetime" : "time") ?? "";
+  formatDateTime(new Date(ms).toISOString(), activeLocale(), displayTimeZone(), withDate ? "datetime" : "time") ?? "";
 
 /**
  * A time series chart by DESIGN.md「時間序列圖」: the plot stretches in a 1000×100 box with non-scaling lines; axis

@@ -131,3 +131,25 @@ export function formatRelative(fromIso: string | undefined, now: Date, locale: s
 export function browserTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 }
+
+let accountTimeZone = "";
+
+/**
+ * Sets the zone the signed-in account chose (User.timeZone); "" or a zone this runtime does not know goes back
+ * to the browser's. Called by the route guard whenever the session is read.
+ */
+export function setAccountTimeZone(zone: string | null | undefined): void {
+  accountTimeZone = "";
+  if (!zone) return;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: zone });
+    accountTimeZone = zone;
+  } catch {
+    // An unknown zone must not break every time on the page.
+  }
+}
+
+/** The zone times are shown in: the account's choice, else the browser's. */
+export function displayTimeZone(): string {
+  return accountTimeZone || browserTimeZone();
+}
