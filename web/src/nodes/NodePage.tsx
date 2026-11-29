@@ -27,6 +27,7 @@ import {
 } from "./parts";
 import { at, availableActions, hostStatusNote, type NodeAction } from "./status";
 import "./nodes.css";
+import { UntrustedName } from "../components/UntrustedText";
 
 /**
  * One host: the 概況 tab with facts, hardware and trends (ticket 020.4) and the 系統 tab with what Core knows
@@ -401,7 +402,9 @@ function ComponentsPanel({ node: n }: { node: Node }) {
                 <Table.Row key={`${c.kind}:${c.name}`}>
                   <Table.Cell>
                     <div className="hx-name">{t(`nodes.component.${c.kind}`, { defaultValue: c.name })}</div>
-                    <div className="hx-sub hx-mono">{c.name}</div>
+                    <div className="hx-sub hx-mono">
+                      <UntrustedName value={c.name} />
+                    </div>
                   </Table.Cell>
                   <Table.Cell className="hx-mono">{c.version || "—"}</Table.Cell>
                   <Table.Cell>{t(`nodes.componentState.${c.state}`, { defaultValue: c.state })}</Table.Cell>

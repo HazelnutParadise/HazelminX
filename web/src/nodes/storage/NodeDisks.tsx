@@ -29,6 +29,7 @@ import {
   type UsageBreakdown,
 } from "./model";
 import "./storage.css";
+import { UntrustedName } from "../../components/UntrustedText";
 
 /** The inventory changes rarely (the agent re-sends it when it changes); usage is measured every 6 hours. */
 const STORAGE_MS = 60_000;
@@ -262,7 +263,9 @@ function DevicesPanel({ view: v }: { view: StorageView }) {
                   <Table.Row key={d.name ?? d.dev}>
                     <Table.Cell>
                       <div className={part ? "hx-disk-part" : undefined}>
-                        <div className="hx-name hx-mono hx-disk-nowrap">{d.name}</div>
+                        <div className="hx-name hx-mono hx-disk-nowrap">
+                          <UntrustedName value={d.name ?? ""} />
+                        </div>
                         {about && <div className="hx-sub hx-mono">{about}</div>}
                       </div>
                     </Table.Cell>
@@ -369,7 +372,9 @@ function MountsPanel({ view: v }: { view: StorageView }) {
                 return (
                   <Table.Row key={m.mountPoint}>
                     <Table.Cell>
-                      <div className="hx-name hx-mono">{m.mountPoint}</div>
+                      <div className="hx-name hx-mono">
+                        <UntrustedName value={m.mountPoint ?? ""} />
+                      </div>
                       <div className="hx-sub">
                         <Reference mount={m} spec={cs[0]?.spec ?? m.source ?? ""} />
                       </div>
@@ -550,7 +555,7 @@ function UsageCard({ mount: m, configs }: { mount: MountView; configs: ReturnTyp
   return (
     <article className="hx-disk-card" aria-labelledby={`hx-disk-card-${m.mountPoint}`}>
       <h3 id={`hx-disk-card-${m.mountPoint}`} className="hx-mono">
-        {m.mountPoint}
+        <UntrustedName value={m.mountPoint ?? ""} />
       </h3>
       <div className="hx-sub">
         <Reference mount={m} spec={configs[0]?.spec ?? m.source ?? ""} /> · <span className="hx-mono">{m.fsType}</span>

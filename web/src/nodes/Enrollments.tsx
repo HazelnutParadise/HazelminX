@@ -7,6 +7,7 @@ import { ENROLLMENT, nodeKeys, nodesApi, type Enrollment } from "./api";
 import { REFRESH_MS, usePermission } from "./hooks";
 import { ADD_NODE_PATH } from "./paths";
 import { at } from "./status";
+import { UntrustedName } from "../components/UntrustedText";
 
 function useEnrollments(state: string, enabled: boolean) {
   return useQuery({
@@ -53,7 +54,9 @@ export function Enrollments() {
               return (
                 <Table.Row key={e.id}>
                   <Table.Cell>
-                    <div className="hx-name">{name}</div>
+                    <div className="hx-name">
+                      <UntrustedName value={name} />
+                    </div>
                     <div className="hx-sub">{t("nodes.enrollments.codeId", { codeId: e.codeId })}</div>
                   </Table.Cell>
                   <Table.Cell>

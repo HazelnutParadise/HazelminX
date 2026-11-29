@@ -8,10 +8,36 @@ export interface TextPart {
   /** Plain text, or the visible mark of one hidden character. */
   text: string;
   /** Set for a mark: what the character is, e.g. "U+202E 由右至左覆寫". */
-  mark?: { code: string; kind: MarkKind };
+  mark?: { code: string; kind: MarkKind; count?: number };
 }
 
-export type MarkKind = "control" | "bidi" | "zero-width" | "line-break" | "tag" | "invalid";
+/** A name longer than this is drawn up to here, with the number of characters left out stated. */
+export const NAME_LIMIT = 2048;
+/** A log block longer than this is drawn from its end, with the number of characters left out stated. */
+export const LOG_LIMIT = 200_000;
+/** Marks one piece of text may draw; past it the remaining hidden characters are counted in one mark. */
+const MARK_LIMIT = 500;
+
+/**
+ * Keeps text drawable: the first `max` UTF-16 units of a name, or the last `max` of a log. A host decides
+ * how long its output is, so the page never builds an element per character of it (a 500 000 character
+ * line of direction controls did). The cut never splits a surrogate pair.
+ */
+export function clip(value: string, max: number, keep: "start" | "end"): { text: string; cut: number } {
+  if (value.length <= max) return { text: value, cut: 0 };
+  if (keep === "start") {
+    let end = max;
+    const c = value.charCodeAt(end - 1);
+    if (c >= 0xd800 && c <= 0xdbff) end--;
+    return { text: value.slice(0, end), cut: value.length - end };
+  }
+  let start = value.length - max;
+  const c = value.charCodeAt(start);
+  if (c >= 0xdc00 && c <= 0xdfff) start++;
+  return { text: value.slice(start), cut: start };
+}
+
+export type MarkKind = "control" | "bidi" | "zero-width" | "line-break" | "tag" | "invalid" | "more";
 
 const BIDI = new Set([0x061c, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069]);
 const ZERO_WIDTH = new Set([0x00ad, 0x180e, 0x200b, 0x200c, 0x200d, 0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0xfeff]);
@@ -50,6 +76,8 @@ export function visibleParts(value: string, keepLines = false): TextPart[] {
   const out: TextPart[] = [];
   const chars = Array.from(value);
   let plain = "";
+  let marks = 0;
+  let overflow = 0;
   // The last pictograph seen, skipping variation selectors, for the emoji-joiner rule.
   let prevBase = "";
   for (let i = 0; i < chars.length; i++) {
@@ -63,12 +91,27 @@ export function visibleParts(value: string, keepLines = false): TextPart[] {
       if (cp !== 0xfe0f && cp !== 0x200d && !MODIFIER.test(ch)) prevBase = ch;
       continue;
     }
+    prevBase = "";
+    const lastPart = out[out.length - 1];
+    // The same hidden character repeated is one mark with its count, not one element per repeat.
+    if (!plain && overflow === 0 && lastPart?.mark && lastPart.mark.code === hex(cp)) {
+      const count = (lastPart.mark.count ?? 1) + 1;
+      lastPart.mark.count = count;
+      lastPart.text = `${symbolOf(cp)}\u00d7${count}`;
+      continue;
+    }
     if (plain) out.push({ text: plain });
     plain = "";
-    prevBase = "";
+    if (marks >= MARK_LIMIT) {
+      // Past the limit every further hidden character is counted in one closing mark; plain text goes on.
+      overflow++;
+      continue;
+    }
+    marks++;
     out.push({ text: symbolOf(cp), mark: { code: hex(cp), kind } });
   }
   if (plain) out.push({ text: plain });
+  if (overflow > 0) out.push({ text: `\u27e8+${overflow}\u27e9`, mark: { code: "", kind: "more", count: overflow } });
   return out;
 }
 

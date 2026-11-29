@@ -33,6 +33,7 @@ import {
 } from "./status";
 import { ADD_NODE_PATH, nodeHref } from "./paths";
 import "./nodes.css";
+import { UntrustedName } from "../components/UntrustedText";
 
 /** Host list (board Nodes「主機」): summary, filters written into the URL, the table and its row actions. */
 export function NodesPage() {
@@ -252,13 +253,15 @@ function HostTable({
               <Table.Row key={n.id}>
                 <Table.Cell>
                   <Link to={nodeHref(n.id)} className="hx-name hx-row-link">
-                    {name}
+                    <UntrustedName value={name} />
                   </Link>
                   <div className="hx-sub">{osLine(n) || t("nodes.noHostInfo")}</div>
                   {(n.tags ?? []).length > 0 && (
                     <ul className="hx-tags" aria-label={t("nodes.fields.tags")}>
                       {(n.tags ?? []).map((tag) => (
-                        <li key={tag}>{tag}</li>
+                        <li key={tag}>
+                          <UntrustedName value={tag} />
+                        </li>
                       ))}
                     </ul>
                   )}

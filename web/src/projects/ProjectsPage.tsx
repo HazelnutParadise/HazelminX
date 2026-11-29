@@ -16,6 +16,7 @@ import { GuardedButton, ProjectError, When } from "./parts";
 import { envHref, projectHref } from "./paths";
 import { NAME_PATTERN } from "./names";
 import "./projects.css";
+import { UntrustedName } from "../components/UntrustedText";
 
 /** Project list (board Projects「專案與服務」): every project the account can read, with its environments. */
 export function ProjectsPage() {
@@ -92,7 +93,7 @@ function ProjectTable({ rows }: { rows: Project[] }) {
               <Table.Row key={p.id}>
                 <Table.Cell>
                   <Link to={projectHref(p.id)} className="hx-name hx-row-link hx-mono">
-                    {p.name}
+                    <UntrustedName value={p.name ?? ""} />
                   </Link>
                   {p.displayName && <div className="hx-sub">{p.displayName}</div>}
                 </Table.Cell>
@@ -108,7 +109,7 @@ function ProjectTable({ rows }: { rows: Project[] }) {
                       {e.data.items.map((env) => (
                         <li key={env.id}>
                           <Link to={envHref(p.id, env.id)} className="hx-mono">
-                            {env.name}
+                            <UntrustedName value={env.name ?? ""} />
                           </Link>
                         </li>
                       ))}

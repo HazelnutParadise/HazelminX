@@ -1,7 +1,16 @@
 import { useMemo } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { hexRows, parseAnsi, visibleParts, type TextPart } from "../lib/untrusted";
+import { clip, hexRows, LOG_LIMIT, NAME_LIMIT, parseAnsi, visibleParts, type TextPart } from "../lib/untrusted";
 import "./system.css";
+
+type Mark = NonNullable<TextPart["mark"]>;
+
+function markLabel(t: TFunction, m: Mark): string {
+  if (m.kind === "more") return t("untrusted.more", { count: m.count ?? 0 });
+  const one = t("untrusted.spoken", { code: m.code, kind: t(`untrusted.kind.${m.kind}`) });
+  return m.count && m.count > 1 ? t("untrusted.repeated", { mark: one, count: m.count }) : one;
+}
 
 function Parts({ parts }: { parts: TextPart[] }) {
   const { t } = useTranslation();
@@ -10,13 +19,7 @@ function Parts({ parts }: { parts: TextPart[] }) {
       {parts.map((p, i) =>
         p.mark ? (
           // One labelled symbol: a reader hears what the character is, a sighted user sees its mark.
-          <span
-            key={i}
-            className="hx-ctl"
-            role="img"
-            aria-label={t("untrusted.spoken", { code: p.mark.code, kind: t(`untrusted.kind.${p.mark.kind}`) })}
-            title={`${p.mark.code} · ${t(`untrusted.kind.${p.mark.kind}`)}`}
-          >
+          <span key={i} className="hx-ctl" role="img" aria-label={markLabel(t, p.mark)} title={markLabel(t, p.mark)}>
             {p.text}
           </span>
         ) : (
@@ -33,10 +36,13 @@ function Parts({ parts }: { parts: TextPart[] }) {
  * changes the direction of what stands next to it.
  */
 export function UntrustedName({ value, className }: { value: string; className?: string }) {
-  const parts = useMemo(() => visibleParts(value), [value]);
+  const { t } = useTranslation();
+  const clipped = useMemo(() => clip(value, NAME_LIMIT, "start"), [value]);
+  const parts = useMemo(() => visibleParts(clipped.text), [clipped.text]);
   return (
     <bdi className={className ? `hx-untrusted ${className}` : "hx-untrusted"}>
       <Parts parts={parts} />
+      {clipped.cut > 0 && <span className="hx-ctl">{t("untrusted.cutName", { count: clipped.cut })}</span>}
     </bdi>
   );
 }
@@ -71,9 +77,11 @@ export function RawNameText({ name }: { name: { text: string; bytes?: string | n
  */
 export function AnsiLog({ lines, label, className }: { lines: string[]; label?: string; className?: string }) {
   const { t } = useTranslation();
-  const parsed = useMemo(() => parseAnsi(lines.join("\n")), [lines]);
+  const clipped = useMemo(() => clip(lines.join("\n"), LOG_LIMIT, "end"), [lines]);
+  const parsed = useMemo(() => parseAnsi(clipped.text), [clipped.text]);
   return (
     <>
+      {clipped.cut > 0 && <p className="hx-note hx-ansi-removed">{t("untrusted.cutLog", { count: clipped.cut })}</p>}
       <pre className={className ? `hx-log ${className}` : "hx-log"} tabIndex={0} aria-label={label}>
         {parsed.spans.map((s, i) => {
           const cls = [

@@ -15,6 +15,7 @@ import { GuardedButton, ProjectError } from "./parts";
 import { NameDialog } from "./ProjectsPage";
 import { envHref, PROJECTS_PATH, projectHref } from "./paths";
 import "./projects.css";
+import { UntrustedName } from "../components/UntrustedText";
 
 /**
  * One project (board ProjectDetail): its environments as the tabs of one frame (DESIGN.md「上層的切換要把它管的
@@ -63,7 +64,7 @@ export function ProjectPage() {
       {crumbs}
       <PageHead title={p.displayName || p.name} />
       <p className="hx-project-meta">
-        <span className="hx-mono">{p.name}</span>
+        <UntrustedName className="hx-mono" value={p.name ?? ""} />
         {p.description && <span>{p.description}</span>}
       </p>
       {envs.isError ? (
