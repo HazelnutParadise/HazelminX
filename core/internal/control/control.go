@@ -18,10 +18,6 @@ import (
 // this Core's current generation: a newer Core is in control.
 const ModeSuperseded = "control-superseded"
 
-// CodeSuperseded is the error a node job gets while the platform is
-// superseded, and the job a stale refusal ended.
-const CodeSuperseded = "CONTROL_SUPERSEDED"
-
 const stampLayout = "2006-01-02T15:04:05.000000000Z"
 
 // State is the one row of control_state.

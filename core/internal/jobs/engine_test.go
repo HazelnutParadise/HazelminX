@@ -971,3 +971,32 @@ func TestLogFloodIsTruncatedAndCancelStillWorks(t *testing.T) {
 		t.Fatal("truncation must be announced as an event")
 	}
 }
+
+// ---- ENG-010: a job carries the control generation it was submitted under.
+
+func TestJobIsStampedWithTheControlGenerationAtSubmission(t *testing.T) {
+	gen := int64(7)
+	h := &fakeHandler{kind: "install", steps: simpleSteps(1)}
+	env := newEnv(t, Options{ControlGeneration: func(context.Context) (int64, error) { return gen, nil }}, h)
+	defer env.close()
+	first := env.waitFinished(env.submit(SubmitRequest{RequestID: "r1", Kind: "install"}).ID)
+	// A takeover later does not restamp what was already submitted.
+	gen = 1764410400
+	second := env.waitFinished(env.submit(SubmitRequest{RequestID: "r2", Kind: "install"}).ID)
+	again, _ := env.engine.Get(env.ctx, first.ID)
+	if first.ControlGeneration != 7 || again.ControlGeneration != 7 || second.ControlGeneration != 1764410400 {
+		t.Fatalf("generations: %d, re-read %d, later %d", first.ControlGeneration, again.ControlGeneration, second.ControlGeneration)
+	}
+}
+
+func TestSubmitFailsWhenTheControlGenerationCannotBeRead(t *testing.T) {
+	h := &fakeHandler{kind: "install", steps: simpleSteps(1)}
+	env := newEnv(t, Options{ControlGeneration: func(context.Context) (int64, error) { return 0, errors.New("database is locked") }}, h)
+	defer env.close()
+	if _, _, err := env.engine.Submit(env.ctx, SubmitRequest{RequestID: "r1", Kind: "install"}); err == nil || !strings.Contains(err.Error(), "control generation") {
+		t.Fatalf("submit without a generation: %v", err)
+	}
+	if _, err := env.engine.store.GetJobByRequestID(env.ctx, "r1"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a job was recorded anyway: %v", err)
+	}
+}
