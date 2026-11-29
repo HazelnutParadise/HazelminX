@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { axeViolations, contrastIssues, layoutIssues, seedPrefs, type Lang, type Mode } from "./scan";
+import {
+  axeViolations,
+  contrastIssues,
+  isCancelledFetchNoise,
+  layoutIssues,
+  seedPrefs,
+  type Lang,
+  type Mode,
+} from "./scan";
 
 const WIDTHS = [360, 768, 1024, 1280, 1440, 1920];
 const DEV = !process.env.HAZELMINX_E2E_URL;
@@ -44,7 +52,7 @@ for (const c of cases) {
     page.on("pageerror", (e) => errors.push(e.message));
     // React reports errors caught by an error boundary on the console, not as page errors.
     page.on("console", (m) => {
-      if (m.type() === "error") errors.push(m.text());
+      if (m.type() === "error" && !isCancelledFetchNoise(m.text(), page.url())) errors.push(m.text());
     });
     await page.setViewportSize({ width: c.width, height: 900 });
     await seedPrefs(page, { mode: c.mode, lang: c.lang, sidebar: c.sidebar });

@@ -17,6 +17,11 @@ export async function seedPrefs(page: Page, prefs: { mode?: Mode; lang?: Lang; s
 
 /** WCAG 2.1 A/AA through axe-core: contrast (with real composited backgrounds), names, lang, landmarks. */
 export async function axeViolations(page: Page): Promise<string[]> {
+  // Not in Firefox: after axe-core 4.14 has scanned a form, Playwright's Firefox 159 loses the page's process
+  // on the next fill ("Page crashed", signal 11), on macOS and on the CI's Linux alike. The cause is not known.
+  // The rules do not depend on the engine, and the Chromium and WebKit runs apply them; the layout and contrast
+  // checks below still run in Firefox (ticket 096).
+  if (page.context().browser()?.browserType().name() === "firefox") return [];
   // Base UI's focus guards are left out: in Safari the library gives these two empty, invisible elements at
   // the edges of a dialog role="button" so that VoiceOver can land on them and be sent back inside. They have
   // no name by design, and the panel cannot change them (ticket 096, design gaps).
@@ -215,12 +220,25 @@ export async function layoutIssues(page: Page): Promise<string[]> {
  * Page errors and console errors seen while the test runs. Signed-out screens ask Core who is signed in
  * and get the expected 401, which Chromium logs as a failed resource; `signedOut` ignores exactly that.
  */
+/**
+ * WebKit reports a fetch that was cut off by a navigation as "… cannot load <url> due to access control
+ * checks." The requests here go to the page's own origin, where no access control check applies, so for a
+ * same-origin URL the line only says the request was cancelled. A URL on another origin is still an error.
+ */
+export function isCancelledFetchNoise(text: string, pageUrl: string): boolean {
+  if (!text.endsWith("due to access control checks.")) return false;
+  // The URL arrives with or without its scheme ("http://localhost:5173/…" or "/localhost:5173/…").
+  const hosts = [...text.matchAll(/\/([a-z0-9.-]+(?::\d+)?)\/management\//gi)].map((m) => m[1]);
+  return hosts.length > 0 && hosts.every((h) => h === new URL(pageUrl).host);
+}
+
 export function watchErrors(page: Page, { signedOut = false }: { signedOut?: boolean } = {}): string[] {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     if (signedOut && m.text().includes("status of 401")) return;
+    if (isCancelledFetchNoise(m.text(), page.url())) return;
     errors.push(m.text());
   });
   return errors;
