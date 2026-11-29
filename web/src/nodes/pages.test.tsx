@@ -405,7 +405,15 @@ describe("host actions", () => {
     core.on(`PATCH ${B}/nodes/tw-01`, () => {
       if (first) {
         first = false;
-        return apiError(412, "VERSION_MISMATCH", { details: { currentVersion: 4 } });
+        // What Core sends (api.versionConflict): the saved values next to the ones in this edit.
+        return apiError(412, "VERSION_MISMATCH", {
+          details: {
+            currentVersion: 4,
+            current: { name: "hazel-tw-01", group: "osaka" },
+            yours: { name: "tw-main" },
+            conflictingFields: [],
+          },
+        });
       }
       return { status: 200, body: { node: { ...tw, name: "tw-main", version: 5 } } };
     });
@@ -415,8 +423,18 @@ describe("host actions", () => {
     await u.clear(name);
     await u.type(name, "tw-main");
     await u.click(within(dialog).getByRole("button", { name: "儲存" }));
-    expect(await within(dialog).findByText(/被別人改過/)).toBeInTheDocument();
-    await u.click(within(dialog).getByRole("button", { name: "載入目前的值" }));
+    // T-030: the edit is not sent over theirs; both versions are shown and the person chooses.
+    const conflict = await within(dialog).findByRole("alert");
+    expect(conflict).toHaveTextContent("別人在你讀取之後改過這份資料");
+    expect(conflict).toHaveTextContent("目前存的是第 4 版");
+    const row = within(conflict).getByRole("row", { name: /顯示名稱/ });
+    expect(
+      within(row)
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual(["tw-main", "hazel-tw-01"]);
+    expect(within(conflict).getByRole("button", { name: "放棄修改" })).toBeInTheDocument();
+    await u.click(within(conflict).getByRole("button", { name: "載入目前版本再改" }));
     await waitFor(() => expect(within(dialog).getByLabelText("群組")).toHaveValue("osaka"));
     await u.clear(within(dialog).getByLabelText("顯示名稱"));
     await u.type(within(dialog).getByLabelText("顯示名稱"), "tw-main");

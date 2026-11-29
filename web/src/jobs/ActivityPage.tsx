@@ -5,7 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Input } from "@cloudflare/kumo/components/input";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { NavLink, useSearchParams } from "react-router";
+import { PAGES } from "../app/navigation";
 import { useSession } from "../auth/session";
 import { StatusPill } from "../components/StatusPill";
 import { UntrustedName } from "../components/UntrustedText";
@@ -21,7 +22,9 @@ import { useNow } from "../shell/useNow";
 import { projectKeys, projectsApi } from "../projects/api";
 import { groupOf, SEARCH_MAX, type Job, type JobGroup, type JobQuery } from "./api";
 import { useCanReadJobs, useJobCount, useJobList } from "./hooks";
+import { ApprovalsList } from "./ApprovalsPage";
 import { JobPanel } from "./JobPanel";
+import { APPROVALS_PATH } from "./paths";
 import { kindLabel, requesterLabel, sourceOf, stateLabel, stateTone, stepProgress, targetOf } from "./model";
 import "./jobs.css";
 
@@ -40,7 +43,7 @@ function readQuery(sp: URLSearchParams): JobQuery {
 }
 
 /** 活動 › 工作 (board E-Jobs): every job, what it is doing and who started it; a row opens the job panel. */
-export function ActivityPage() {
+export function ActivityPage({ tab = "jobs" }: { tab?: "jobs" | "approvals" }) {
   const { t } = useTranslation();
   useDocumentTitle(t("nav.activity"));
   const [sp, setSp] = useSearchParams();
@@ -96,10 +99,32 @@ export function ActivityPage() {
   // Every filter counts: an empty answer to a search is "nothing matches", not "no jobs yet".
   const filtered = !!(q.group || q.kind || q.node || q.project || q.search);
 
+  // Board E-Jobs: the page's tabs. 紀錄 (audit) has no screen yet and is left out instead of leading nowhere.
+  const tabs = (
+    <nav className="hx-tabs" aria-label={t("nav.activity")}>
+      <NavLink to={PAGES.activity.path} end>
+        {t("approvals.jobsTab")}
+      </NavLink>
+      <NavLink to={APPROVALS_PATH}>{t("approvals.tab")}</NavLink>
+    </nav>
+  );
+  // Plans are listed by what the account may see of their targets, not by the permission to read jobs.
+  if (tab === "approvals") {
+    return (
+      <>
+        <PageHead title={t("nav.activity")} />
+        {tabs}
+        <section className="hx-panel" aria-label={t("approvals.tab")}>
+          <ApprovalsList />
+        </section>
+      </>
+    );
+  }
   if (allowed === false) {
     return (
       <>
         <PageHead title={t("nav.activity")} />
+        {tabs}
         <StateBlock title={t("jobs.noAccess.title")} detail={<p className="hx-note">{t("jobs.noAccess.detail")}</p>} />
       </>
     );
@@ -108,6 +133,7 @@ export function ActivityPage() {
   return (
     <>
       <PageHead title={t("nav.activity")} />
+      {tabs}
       {running !== undefined && failed !== undefined && (
         <p className="hx-job-lead">
           {running === 0 && failed === 0 ? t("jobs.lead.quiet") : t("jobs.lead.counts", { running, failed })}

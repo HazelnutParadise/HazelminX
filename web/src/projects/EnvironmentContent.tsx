@@ -25,7 +25,9 @@ export function EnvironmentContent({ project: p, env, sub }: { project: Project;
   if (unit.isError && !missing) return <ProjectError error={unit.error} />;
   if (!unit.data && !missing) return <PageSkeleton delayMs={400} />;
   const data = missing ? undefined : unit.data;
-  if (!data || sub === "compose") return <UnitEditor project={p} env={env} current={data?.unit} />;
+  // Keyed by the unit's version: loading the current version after a conflict starts the editor from it.
+  if (!data || sub === "compose")
+    return <UnitEditor key={data?.unit.version ?? 0} project={p} env={env} current={data?.unit} />;
   return <UnitView project={p} env={env} unit={data.unit} analysis={data.analysis} tab={sub} />;
 }
 

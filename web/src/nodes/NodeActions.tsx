@@ -6,8 +6,9 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { isApiError } from "../auth/api";
-import { Notice } from "../auth/parts";
+import type { ApiError } from "../api/client";
 import { PurposeSelect } from "../components/Purpose";
+import { VersionConflict } from "../components/VersionConflict";
 import { StatusPill } from "../components/StatusPill";
 import { nodeKeys, nodesApi, REMOVAL_MODES, type AffectedJob, type Node, type RemovalMode } from "./api";
 import { NodeError } from "./parts";
@@ -211,10 +212,18 @@ function EditDialog({ node, onClose }: { node: Node; onClose: () => void }) {
       </form>
       {conflict ? (
         <div className="hx-dialog-conflict">
-          <Notice tone="warn">{t("nodes.errors.versionMismatch")}</Notice>
-          <Button variant="secondary" onClick={() => reload.mutate()} disabled={reload.isPending}>
-            {t("nodes.edit.reload")}
-          </Button>
+          <VersionConflict
+            error={save.error as ApiError}
+            labels={{
+              name: t("nodes.fields.name"),
+              tags: t("nodes.fields.tags"),
+              group: t("nodes.fields.group"),
+              purpose: t("purpose.label"),
+            }}
+            onDiscard={onClose}
+            onReload={() => reload.mutate()}
+            reloading={reload.isPending}
+          />
           <NodeError error={reload.error} />
         </div>
       ) : (
