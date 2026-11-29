@@ -48,6 +48,10 @@ const (
 	// DefaultWait is how long a restart may take before the job says the
 	// host has not come back.
 	DefaultWait = 10 * time.Minute
+	// DefaultOffGrace is how long a host must stay disconnected before it
+	// counts as powered off. An agent that only lost its connection is back
+	// within seconds; one whose host is off is not.
+	DefaultOffGrace = 45 * time.Second
 )
 
 // ErrNoNode is what Hosts.Node returns for an id that is not a node.
@@ -112,6 +116,9 @@ type Service struct {
 	// Wait and Poll bound the wait for the host; zero means DefaultWait and
 	// two seconds.
 	Wait, Poll time.Duration
+	// OffGrace is how long a host must stay disconnected before a power-off
+	// counts; zero means DefaultOffGrace.
+	OffGrace time.Duration
 }
 
 // Params are a plan's and a job's parameters. A caller gives NodeID and
@@ -298,6 +305,14 @@ func (h Handler) Execute(ctx context.Context, job *jobs.Job, step *jobs.Step, re
 		rep.Log("the executor went away before answering, as it does when the host goes down; waiting for what the host reports next")
 		return nil
 	}
+	if errors.Is(err, jobs.ErrDisconnected) && ctx.Err() == nil {
+		// The agent's connection ended after the step was sent. That is how
+		// this step ends when the host goes down, and a host that powers off
+		// never reconnects to be reconciled, so the job goes on to Verify
+		// here. Verify does not take the lost connection as proof.
+		rep.Log("the connection to the host ended after the request was sent; waiting for what the host shows next")
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -369,11 +384,17 @@ func (h Handler) look(ctx context.Context, p Params, asked time.Time) (jobs.Comp
 	newSession := n.Connection == "online" && n.ConnectedAt != nil && n.ConnectedAt.After(asked)
 	if p.Mode == ModePoweroff {
 		c := jobs.Check{Name: "powered-off", Required: true}
+		grace := h.S.OffGrace
+		if grace <= 0 {
+			grace = DefaultOffGrace
+		}
 		switch {
+		case n.Connection != "online" && time.Since(asked) < grace:
+			c.Detail = "the host's agent is gone; waiting to see that it stays gone"
 		case n.Connection != "online":
-			c.Passed, c.Detail = true, "the host's agent is gone; the host has to be switched on by hand"
+			c.Passed, c.Detail = true, "the host's agent is gone and stayed gone; the host has to be switched on by hand"
 		case newSession:
-			c.Detail = "the host is answering again on a new session: it restarted instead of staying off"
+			c.Detail = "the host's agent connected again after the request: the host is not off"
 			return jobs.CompletionReport{Checks: []jobs.Check{same, c}}, true
 		default:
 			c.Detail = "the host's agent is still connected: the host has not gone down"

@@ -79,7 +79,7 @@ func online(at time.Time) Node {
 
 func svc(h *fakeHosts) (*Service, *fakeGrants, *fakeSteps) {
 	g, s := &fakeGrants{}, &fakeSteps{}
-	return &Service{Hosts: h, Grants: g, Steps: s, Wait: 50 * time.Millisecond, Poll: time.Millisecond}, g, s
+	return &Service{Hosts: h, Grants: g, Steps: s, Wait: 50 * time.Millisecond, Poll: time.Millisecond, OffGrace: time.Nanosecond}, g, s
 }
 
 func raw(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
@@ -321,18 +321,33 @@ func TestARestartSucceedsOnlyWhenTheSameNodeComesBackFromANewBoot(t *testing.T) 
 	}
 }
 
-func TestAPowerOffSucceedsWhenTheNodeGoesAway(t *testing.T) {
+func TestAPowerOffSucceedsWhenTheNodeGoesAwayAndStaysAway(t *testing.T) {
 	ctx := context.Background()
+	const boot = "57b7b7e7-2aa5-4632-b0e7-4bd354389af7"
 	gone := online(t0)
 	gone.Connection, gone.ConnectedAt = "offline", nil
 	s, _, _ := svc(&fakeHosts{node: gone})
-	rep, err := Handler{S: s}.Verify(ctx, job(ModePoweroff, "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", t0))
+	rep, err := Handler{S: s}.Verify(ctx, job(ModePoweroff, boot, t0))
 	if err != nil || !rep.RequiredPassed() || !strings.Contains(check(t, rep, "powered-off").Detail, "by hand") {
 		t.Fatalf("gone: %+v %v", rep, err)
 	}
+	// Gone, but not for long enough yet: a dropped connection looks the same.
+	s, _, _ = svc(&fakeHosts{node: gone})
+	s.OffGrace = time.Hour
+	recent := job(ModePoweroff, boot, time.Now())
+	rep, _ = Handler{S: s}.Verify(ctx, recent)
+	if c := check(t, rep, "powered-off"); c.Passed || !strings.Contains(c.Detail, "stays gone") {
+		t.Fatalf("gone for a moment must not pass: %+v", c)
+	}
+	// The agent connected again after the request: the host is up.
+	s, _, _ = svc(&fakeHosts{node: online(t0.Add(time.Minute))})
+	rep, _ = Handler{S: s}.Verify(ctx, job(ModePoweroff, boot, t0))
+	if c := check(t, rep, "powered-off"); c.Passed || !strings.Contains(c.Detail, "not off") {
+		t.Fatalf("reconnected: %+v", c)
+	}
 	// Still answering on the session it had before.
 	s, _, _ = svc(&fakeHosts{node: online(t0.Add(-time.Hour))})
-	if rep, _ = (Handler{S: s}).Verify(ctx, job(ModePoweroff, "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", t0)); rep.RequiredPassed() {
+	if rep, _ = (Handler{S: s}).Verify(ctx, job(ModePoweroff, boot, t0)); rep.RequiredPassed() {
 		t.Fatalf("still online: %+v", rep)
 	}
 }
@@ -385,5 +400,28 @@ func TestAnExecutorThatWentAwayIsLeftToVerification(t *testing.T) {
 		if err := (Handler{S: s}).Execute(context.Background(), j, &j.Steps[0], &nopReporter{}); err == nil {
 			t.Fatalf("%s was taken as the host going down", code)
 		}
+	}
+}
+
+// A host that powers off never reconnects, so nothing would ever reconcile a
+// job left unknown by the lost connection: the step ends there and Verify
+// decides. Found by powering off a real machine: the job stayed unknown.
+func TestALostConnectionAfterTheRequestGoesOnToVerification(t *testing.T) {
+	s, _, steps := svc(&fakeHosts{node: online(t0)})
+	j := job(ModePoweroff, "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", t0)
+	steps.err = jobs.ErrDisconnected
+	if err := (Handler{S: s}).Execute(context.Background(), j, &j.Steps[0], &nopReporter{}); err != nil {
+		t.Fatalf("lost connection: %v", err)
+	}
+	// The server itself is stopping: the job must wait to be picked up again.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := (Handler{S: s}).Execute(ctx, j, &j.Steps[0], &nopReporter{}); !errors.Is(err, jobs.ErrDisconnected) {
+		t.Fatalf("server stopping: %v", err)
+	}
+	// Nothing was sent: that is still a failure.
+	steps.err = &jobs.StepError{Code: "NODE_OFFLINE", Summary: "not connected", NothingChanged: true}
+	if err := (Handler{S: s}).Execute(context.Background(), j, &j.Steps[0], &nopReporter{}); err == nil {
+		t.Fatal("a request that was never sent passed")
 	}
 }

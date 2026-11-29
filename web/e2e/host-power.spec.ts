@@ -30,118 +30,138 @@ type Job = {
   completion?: { checks: { name: string; passed: boolean; detail?: string }[] };
 };
 
-test("a host restarts through an approved plan and the job passes only once it is back in a new boot", async ({
-  page,
-}) => {
-  test.skip(!MACHINE || !AGENT || !PRIV, "set HAZELMINX_E2E_POWER_MACHINE, _AGENT_BIN and _PRIVILEGED_BIN");
-  test.setTimeout(600_000);
-  const hostName = `power-${Date.now().toString(36)}`;
-  // After a restart from inside, OrbStack runs no more commands in the machine until it restarts it itself.
-  execFileSync("orb", ["restart", MACHINE!], { timeout: 120_000 });
+// One machine: the two runs take turns.
+test.describe.configure({ mode: "serial" });
 
-  await page.goto("/nodes/new");
-  await page.getByLabel("顯示名稱").fill(hostName);
-  await page.getByRole("button", { name: "產生註冊碼" }).click();
-  const command = page.getByLabel("註冊指令");
-  await expect(command).toBeVisible();
-  const code = /HZX-[0-9A-Z]{4}(?:-[0-9A-Z]{4}){3}/.exec((await command.textContent()) ?? "")![0];
-  const port = (process.env.HAZELMINX_E2E_AGENT_ADDR ?? "0.0.0.0:19891").split(":").pop();
-  const url = `https://host.docker.internal:${port}`;
-  const asAgent = "setpriv --reuid 65534 --regid 65534 --clear-groups";
-  const unit = (description: string, extra: string, exec: string) =>
-    `[Unit]\nDescription=${description}\nAfter=network-online.target\nWants=network-online.target\n` +
-    `[Service]\n${extra}ExecStart=${exec}\nRestart=always\nRestartSec=1\n[Install]\nWantedBy=multi-user.target\n`;
-  // `enroll` waits until the host is accepted on the screen, so the install runs beside the test.
-  const install = spawn(
-    "orb",
-    [
-      "-m",
-      MACHINE!,
-      "-u",
-      "root",
-      "sh",
-      "-c",
+for (const mode of ["reboot", "poweroff"] as const) {
+  test(`${mode}: through an approved plan, and the job passes only on what the host shows afterwards`, async ({
+    page,
+  }) => {
+    test.skip(!MACHINE || !AGENT || !PRIV, "set HAZELMINX_E2E_POWER_MACHINE, _AGENT_BIN and _PRIVILEGED_BIN");
+    test.setTimeout(600_000);
+    const hostName = `power-${mode}-${Date.now().toString(36)}`;
+    // After a restart from inside, OrbStack runs no more commands in the machine until it restarts it itself.
+    execFileSync("orb", ["restart", MACHINE!], { timeout: 120_000 });
+
+    await page.goto("/nodes/new");
+    await page.getByLabel("顯示名稱").fill(hostName);
+    await page.getByRole("button", { name: "產生註冊碼" }).click();
+    const command = page.getByLabel("註冊指令");
+    await expect(command).toBeVisible();
+    const code = /HZX-[0-9A-Z]{4}(?:-[0-9A-Z]{4}){3}/.exec((await command.textContent()) ?? "")![0];
+    const port = (process.env.HAZELMINX_E2E_AGENT_ADDR ?? "0.0.0.0:19891").split(":").pop();
+    const url = `https://host.docker.internal:${port}`;
+    const asAgent = "setpriv --reuid 65534 --regid 65534 --clear-groups";
+    const unit = (description: string, extra: string, exec: string) =>
+      `[Unit]\nDescription=${description}\nAfter=network-online.target\nWants=network-online.target\n` +
+      `[Service]\n${extra}ExecStart=${exec}\nRestart=always\nRestartSec=1\n[Install]\nWantedBy=multi-user.target\n`;
+    // `enroll` waits until the host is accepted on the screen, so the install runs beside the test.
+    const install = spawn(
+      "orb",
       [
-        "set -e",
-        "systemctl disable --now hzx-agent.service hzx-priv.service 2>/dev/null || true",
-        "rm -rf /opt/hzx && mkdir -p /opt/hzx/state && chmod 755 /opt/hzx",
-        `cp '${AGENT}' /opt/hzx/agent && cp '${PRIV}' /opt/hzx/priv && chmod 755 /opt/hzx/agent /opt/hzx/priv`,
-        "chown 65534:65534 /opt/hzx/state",
-        `${asAgent} /opt/hzx/agent --config /nonexistent.toml --state-dir /opt/hzx/state --core-url ${url} enroll --core-url ${url} --code ${code}`,
-        ": > /opt/hzx/priv.toml",
-        `printf 'privileged_socket = "/run/hzx/priv.sock"\\n' > /opt/hzx/agent.toml`,
-        `cat > /etc/systemd/system/hzx-priv.service <<'EOF'\n${unit(
-          "HazelminX privileged executor (e2e)",
-          "RuntimeDirectory=hzx\nRuntimeDirectoryMode=0755\nExecStartPost=/bin/sh -c 'for i in $(seq 100); do [ -S /run/hzx/priv.sock ] && break; sleep 0.1; done; chown 0:65534 /run/hzx/priv.sock'\n",
-          "/opt/hzx/priv --config /opt/hzx/priv.toml --socket /run/hzx/priv.sock --issuer-key /opt/hzx/state/identity/privileged-issuer.pub --allowed-uid 65534 --ledger-dir /opt/hzx/ledger --log-format text run",
-        )}EOF`,
-        `cat > /etc/systemd/system/hzx-agent.service <<'EOF'\n${unit(
-          "HazelminX agent (e2e)",
-          "User=nobody\nGroup=nogroup\n",
-          `/opt/hzx/agent --config /opt/hzx/agent.toml --state-dir /opt/hzx/state --core-url ${url} --log-format text run`,
-        )}EOF`,
-        "systemctl daemon-reload && systemctl enable --now hzx-priv.service hzx-agent.service",
-      ].join("\n"),
-    ],
-    { stdio: "inherit" },
-  );
-  const installed = new Promise<number | null>((done) => install.on("exit", done));
-
-  await page.getByRole("button", { name: "是這台，加入" }).click({ timeout: 90_000 });
-  await expect(page.getByText(`${hostName} 已加入`)).toBeVisible();
-  expect(await installed, "the install script on the machine").toBe(0);
-
-  const owner = await request.newContext({ baseURL: BASE_URL, storageState: OWNER_STATE });
-  try {
-    const nodes = (await call(owner, "GET", `/nodes?q=${hostName}`)) as { items: { id: string; name: string }[] };
-    const nodeId = nodes.items.find((n) => n.name === hostName)!.id;
-    const bootId = async () =>
-      ((await call(owner, "GET", `/nodes/${nodeId}/host`)) as Facts).facts?.bootId?.value ?? "";
-    await expect.poll(bootId, { timeout: 60_000, intervals: [1_000] }).toMatch(/^[0-9a-f-]{36}$/);
-    const before = await bootId();
-    // What the machine itself says, read before it goes down.
-    expect(orb("cat /proc/sys/kernel/random/boot_id").trim()).toBe(before);
-
-    const created = (await call(owner, "POST", "/change-plans", {
-      kind: "host.power",
-      params: { nodeId, mode: "reboot" },
-    })) as { plan: { id: string; digest: string; state: string; checks: { id: string; status: string }[] } };
-    const { id, digest } = created.plan;
-    expect(created.plan.state).toBe("awaiting_approval");
-    expect(created.plan.checks.filter((c) => c.status === "failed")).toEqual([]);
-    await call(owner, "POST", `/change-plans/${id}/approve`, { digest });
-    const run = (await call(owner, "POST", `/change-plans/${id}/execute`, {
-      digest,
-      requestId: `power-${Date.now()}`,
-    })) as { jobId: string };
-
-    const job = async () => ((await call(owner, "GET", `/jobs/${run.jobId}`)) as { job: Job }).job;
-    const seen: string[] = [];
-    await expect
-      .poll(
-        async () => {
-          const st = (await job()).state;
-          if (seen.at(-1) !== st) seen.push(st);
-          return st;
-        },
-        { timeout: 420_000, intervals: [1_000] },
-      )
-      .toMatch(/^(succeeded|failed|needs_attention|rolled_back)$/);
-    const done = await job();
-    console.log(`host.power job states: ${seen.join(" → ")}`);
-    console.log(
-      `host.power job: ${JSON.stringify({ state: done.state, error: done.errorSummary, checks: done.completion?.checks })}`,
+        "-m",
+        MACHINE!,
+        "-u",
+        "root",
+        "sh",
+        "-c",
+        [
+          "set -e",
+          "systemctl disable --now hzx-agent.service hzx-priv.service 2>/dev/null || true",
+          "rm -rf /opt/hzx && mkdir -p /opt/hzx/state && chmod 755 /opt/hzx",
+          `cp '${AGENT}' /opt/hzx/agent && cp '${PRIV}' /opt/hzx/priv && chmod 755 /opt/hzx/agent /opt/hzx/priv`,
+          "chown 65534:65534 /opt/hzx/state",
+          `${asAgent} /opt/hzx/agent --config /nonexistent.toml --state-dir /opt/hzx/state --core-url ${url} enroll --core-url ${url} --code ${code}`,
+          ": > /opt/hzx/priv.toml",
+          `printf 'privileged_socket = "/run/hzx/priv.sock"\\n' > /opt/hzx/agent.toml`,
+          `cat > /etc/systemd/system/hzx-priv.service <<'EOF'\n${unit(
+            "HazelminX privileged executor (e2e)",
+            "RuntimeDirectory=hzx\nRuntimeDirectoryMode=0755\nExecStartPost=/bin/sh -c 'for i in $(seq 100); do [ -S /run/hzx/priv.sock ] && break; sleep 0.1; done; chown 0:65534 /run/hzx/priv.sock'\n",
+            "/opt/hzx/priv --config /opt/hzx/priv.toml --socket /run/hzx/priv.sock --issuer-key /opt/hzx/state/identity/privileged-issuer.pub --allowed-uid 65534 --ledger-dir /opt/hzx/ledger --log-format text run",
+          )}EOF`,
+          `cat > /etc/systemd/system/hzx-agent.service <<'EOF'\n${unit(
+            "HazelminX agent (e2e)",
+            "User=nobody\nGroup=nogroup\n",
+            `/opt/hzx/agent --config /opt/hzx/agent.toml --state-dir /opt/hzx/state --core-url ${url} --log-format text run`,
+          )}EOF`,
+          "systemctl daemon-reload && systemctl enable --now hzx-priv.service hzx-agent.service",
+        ].join("\n"),
+      ],
+      { stdio: "inherit" },
     );
-    expect(done.state, JSON.stringify(done)).toBe("succeeded");
-    const restarted = done.completion!.checks.find((c) => c.name === "restarted")!;
-    expect(restarted.passed).toBe(true);
-    const after = await bootId();
-    expect(after).not.toBe(before);
-    expect(restarted.detail).toContain(after);
-    expect(restarted.detail).toContain(before);
-    console.log(`boot id before ${before}, after ${after}`);
-    await call(owner, "POST", `/nodes/${nodeId}/remove`, { mode: "unmanage" }).catch(() => undefined);
-  } finally {
-    await owner.dispose();
-  }
-});
+    const installed = new Promise<number | null>((done) => install.on("exit", done));
+
+    await page.getByRole("button", { name: "是這台，加入" }).click({ timeout: 90_000 });
+    await expect(page.getByText(`${hostName} 已加入`)).toBeVisible();
+    expect(await installed, "the install script on the machine").toBe(0);
+
+    const owner = await request.newContext({ baseURL: BASE_URL, storageState: OWNER_STATE });
+    try {
+      const nodes = (await call(owner, "GET", `/nodes?q=${hostName}`)) as { items: { id: string; name: string }[] };
+      const nodeId = nodes.items.find((n) => n.name === hostName)!.id;
+      const bootId = async () =>
+        ((await call(owner, "GET", `/nodes/${nodeId}/host`)) as Facts).facts?.bootId?.value ?? "";
+      await expect.poll(bootId, { timeout: 60_000, intervals: [1_000] }).toMatch(/^[0-9a-f-]{36}$/);
+      const before = await bootId();
+      // What the machine itself says, read before it goes down.
+      expect(orb("cat /proc/sys/kernel/random/boot_id").trim()).toBe(before);
+
+      const created = (await call(owner, "POST", "/change-plans", {
+        kind: "host.power",
+        params: { nodeId, mode },
+      })) as { plan: { id: string; digest: string; state: string; checks: { id: string; status: string }[] } };
+      const { id, digest } = created.plan;
+      expect(created.plan.state).toBe("awaiting_approval");
+      expect(created.plan.checks.filter((c) => c.status === "failed")).toEqual([]);
+      await call(owner, "POST", `/change-plans/${id}/approve`, { digest });
+      const run = (await call(owner, "POST", `/change-plans/${id}/execute`, {
+        digest,
+        requestId: `power-${Date.now()}`,
+      })) as { jobId: string };
+
+      const job = async () => ((await call(owner, "GET", `/jobs/${run.jobId}`)) as { job: Job }).job;
+      const seen: string[] = [];
+      await expect
+        .poll(
+          async () => {
+            const st = (await job()).state;
+            if (seen.at(-1) !== st) seen.push(st);
+            return st;
+          },
+          { timeout: 420_000, intervals: [1_000] },
+        )
+        .toMatch(/^(succeeded|failed|needs_attention|rolled_back)$/);
+      const done = await job();
+      console.log(`host.power job states: ${seen.join(" → ")}`);
+      console.log(
+        `host.power job: ${JSON.stringify({ state: done.state, error: done.errorSummary, checks: done.completion?.checks })}`,
+      );
+      expect(done.state, JSON.stringify(done)).toBe("succeeded");
+      if (mode === "reboot") {
+        const restarted = done.completion!.checks.find((c) => c.name === "restarted")!;
+        expect(restarted.passed).toBe(true);
+        const after = await bootId();
+        expect(after).not.toBe(before);
+        expect(restarted.detail).toContain(after);
+        expect(restarted.detail).toContain(before);
+        console.log(`boot id before ${before}, after ${after}`);
+      } else {
+        const off = done.completion!.checks.find((c) => c.name === "powered-off")!;
+        expect(off.passed).toBe(true);
+        expect(off.detail).toContain("by hand");
+        // The machine is really off, and stays off.
+        const state = () =>
+          execFileSync("orb", ["list"], { encoding: "utf8" })
+            .split("\n")
+            .find((l) => l.startsWith(`${MACHINE} `)) ?? "";
+        await expect.poll(state, { timeout: 60_000, intervals: [1_000] }).toMatch(/\bstopped\b/);
+        const node = (await call(owner, "GET", `/nodes/${nodeId}`)) as { node: { connection: { state: string } } };
+        expect(node.node.connection.state).toBe("offline");
+        console.log(`machine after poweroff: ${state().replace(/\s+/g, " ")}`);
+      }
+      await call(owner, "POST", `/nodes/${nodeId}/remove`, { mode: "unmanage" }).catch(() => undefined);
+    } finally {
+      await owner.dispose();
+    }
+  });
+}
