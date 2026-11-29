@@ -17,7 +17,18 @@ export async function seedPrefs(page: Page, prefs: { mode?: Mode; lang?: Lang; s
 
 /** WCAG 2.1 A/AA through axe-core: contrast (with real composited backgrounds), names, lang, landmarks. */
 export async function axeViolations(page: Page): Promise<string[]> {
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  // Not in Firefox: after axe-core 4.14 has scanned a form, Playwright's Firefox 159 loses the page's process
+  // on the next fill ("Page crashed", signal 11), on macOS and on the CI's Linux alike. The cause is not known.
+  // The rules do not depend on the engine, and the Chromium and WebKit runs apply them; the layout and contrast
+  // checks below still run in Firefox (ticket 096).
+  if (page.context().browser()?.browserType().name() === "firefox") return [];
+  // Base UI's focus guards are left out: in Safari the library gives these two empty, invisible elements at
+  // the edges of a dialog role="button" so that VoiceOver can land on them and be sent back inside. They have
+  // no name by design, and the panel cannot change them (ticket 096, design gaps).
+  const r = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .exclude("[data-base-ui-focus-guard]")
+    .analyze();
   return r.violations.flatMap((v) =>
     v.nodes.map((n) => `${v.id}: ${n.target.join(" ")} — ${n.failureSummary?.split("\n")[1] ?? ""}`),
   );
@@ -148,8 +159,24 @@ export async function layoutIssues(page: Page): Promise<string[]> {
       if (r.width < min - 0.5 || r.height < min - 0.5)
         out.push(`TARGET ${Math.round(r.width)}×${Math.round(r.height)} <${min}: ${label(el)}`);
     }
-    if (document.documentElement.scrollWidth > w)
-      out.push(`PAGE-OVERFLOW +${document.documentElement.scrollWidth - w}`);
+    if (document.documentElement.scrollWidth > w) {
+      // Name what sticks out: the innermost elements whose right edge is past the viewport.
+      // Content inside a box that scrolls or clips sideways does not widen the page.
+      const contained = (el: Element) => {
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement)
+          if (getComputedStyle(p).overflowX !== "visible") return true;
+        return false;
+      };
+      const past = [...document.querySelectorAll("body *")].filter(
+        (el) => visible(el) && el.getBoundingClientRect().right > w + 0.5 && !contained(el),
+      );
+      const innermost = past.filter((el) => !past.some((o) => o !== el && el.contains(o))).slice(0, 3);
+      const who = innermost.map(
+        (el) =>
+          `${el.tagName.toLowerCase()}.${el.className} "${label(el)}" →${Math.round(el.getBoundingClientRect().right)}`,
+      );
+      out.push(`PAGE-OVERFLOW +${document.documentElement.scrollWidth - w}: ${who.join("; ")}`);
+    }
     for (const el of document.querySelectorAll("header *, main *, nav *, [role=status] *")) {
       if (!visible(el) || !el.textContent?.trim()) continue;
       const cs = getComputedStyle(el);
@@ -193,12 +220,34 @@ export async function layoutIssues(page: Page): Promise<string[]> {
  * Page errors and console errors seen while the test runs. Signed-out screens ask Core who is signed in
  * and get the expected 401, which Chromium logs as a failed resource; `signedOut` ignores exactly that.
  */
+/**
+ * A request cut off by a navigation is not an error, but two engines log it as one:
+ * - WebKit: "… cannot load <url> due to access control checks." The requests here go to the page's own
+ *   origin, where no access control check applies, so for a same-origin URL the line only says "cancelled".
+ * - Firefox: "downloadable font: download failed (…): status=2152398850 source: <url>". That status is
+ *   NS_BINDING_ABORTED, the request being aborted; any other status is a real failure.
+ * A URL on another origin is still reported.
+ */
+export function isCancelledFetchNoise(text: string, pageUrl: string): boolean {
+  const webkit = text.endsWith("due to access control checks.");
+  const firefox = text.includes("downloadable font: download failed") && text.includes("status=2152398850 ");
+  if (!webkit && !firefox) return false;
+  // The URL arrives with or without its scheme ("http://localhost:5173/…" or "/localhost:5173/…").
+  const hosts = [...text.matchAll(/\/([a-z0-9.-]+(?::\d+)?)\/(?:management|node_modules|assets|src)\//gi)].map(
+    (m) => m[1],
+  );
+  return hosts.length > 0 && hosts.every((h) => h === new URL(pageUrl).host);
+}
+
 export function watchErrors(page: Page, { signedOut = false }: { signedOut?: boolean } = {}): string[] {
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) => {
+    if (!isCancelledFetchNoise(e.message, page.url())) errors.push(e.message);
+  });
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     if (signedOut && m.text().includes("status of 401")) return;
+    if (isCancelledFetchNoise(m.text(), page.url())) return;
     errors.push(m.text());
   });
   return errors;

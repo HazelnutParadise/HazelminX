@@ -201,6 +201,9 @@ type journalAgent struct {
 	done     map[int]*protocol.Event
 	started  map[int]bool
 	dropNext bool // close the session right after running, before reporting
+	// diesNext: the step begins and the agent goes away with nothing more
+	// on record, as when the step takes the host down.
+	diesNext bool
 	conn     func()
 	// ignoreReconciles leaves this many reconciles unanswered (the step is
 	// "still running"); unknownOnce refuses the first execute with
@@ -227,6 +230,11 @@ func (j *journalAgent) handle(m any) []any {
 		j.seq++
 		j.started[s.Step] = true
 		start := event(s, j.seq, protocol.EventStarted, nil)
+		if j.diesNext {
+			j.diesNext = false
+			go j.conn()
+			return []any{start}
+		}
 		j.seq++
 		ev := event(s, j.seq, protocol.EventCompleted, AgentInfo{Fingerprint: j.fp, AgentVersion: "fake-1"})
 		j.done[s.Step] = ev
@@ -492,5 +500,86 @@ func TestRunnerReportsTheGenerationANodeAccepted(t *testing.T) {
 	_, _ = r.Execute(context.Background(), job, step, &recorder{}, Action{Name: protocol.CapAgentInfo, Version: 1})
 	if len(got) != 1 || got[0] != (claim{n.fp, job.ControlGeneration}) {
 		t.Fatalf("claims: %+v", got)
+	}
+}
+
+// startedMeansDone is a kind whose one step normally ends without a record:
+// it takes the agent down. Its Reconcile reads "began" as done and leaves
+// the outcome to Verify.
+type startedMeansDone struct {
+	Runner   *StepRunner
+	verified chan struct{}
+}
+
+func (*startedMeansDone) Kind() string { return "test.takes-the-agent-down" }
+func (*startedMeansDone) Plan(context.Context, *jobs.Job) ([]jobs.StepSpec, error) {
+	return []jobs.StepSpec{{Name: "take the host down", Irreversible: true}}, nil
+}
+func (*startedMeansDone) Recheck(context.Context, *jobs.Job, *jobs.Step) error { return nil }
+func (h *startedMeansDone) Execute(ctx context.Context, job *jobs.Job, step *jobs.Step, rep jobs.Reporter) error {
+	_, err := h.Runner.Execute(ctx, job, step, rep, Action{Name: protocol.CapAgentInfo, Version: 1})
+	return err
+}
+func (*startedMeansDone) Rollback(context.Context, *jobs.Job, *jobs.Step, jobs.Reporter) error {
+	return nil
+}
+func (h *startedMeansDone) Reconcile(ctx context.Context, job *jobs.Job, step *jobs.Step) (jobs.StepReport, error) {
+	r, err := h.Runner.Reconcile(ctx, job, step)
+	if err == nil && r.Started {
+		r.Completed = true
+	}
+	return r, err
+}
+func (h *startedMeansDone) Verify(context.Context, *jobs.Job) (jobs.CompletionReport, error) {
+	close(h.verified)
+	return jobs.CompletionReport{Checks: []jobs.Check{{Name: "came-back", Required: true, Passed: true}}}, nil
+}
+
+// The reconciler asks the job's kind what the agent's record means. An
+// irreversible step that began and has no end on record needs a person for
+// most kinds; a kind that says such a record is its normal end goes on to
+// verification. Found by restarting a real host: the reconciler read the
+// record itself and the job ended needs_attention although the host was back.
+func TestReconcilerAsksTheJobKindWhatTheRecordMeans(t *testing.T) {
+	engine, core := inspectEnv(t)
+	h := &startedMeansDone{verified: make(chan struct{})}
+	h.Runner = NewStepRunner(core.hub)
+	h.Runner.ReconcileTimeout = 100 * time.Millisecond
+	if err := engine.Register(h); err != nil {
+		t.Fatal(err)
+	}
+	n := newTestNode(t, core.pki)
+	ja := &journalAgent{fp: n.fp, done: map[int]*protocol.Event{}, started: map[int]bool{}, diesNext: true}
+	first, err := dialAgent(t, core, core.url, n, agentOpts{})
+	if err != nil || first.ready == nil {
+		t.Fatalf("%v %+v", err, first)
+	}
+	ja.conn = func() { time.Sleep(20 * time.Millisecond); first.conn.CloseNow() }
+	first.serve(t, ja.handle)
+	job, _, err := engine.Submit(context.Background(), jobs.SubmitRequest{RequestID: "req-down", Kind: h.Kind(), Node: n.fp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j, err := waitState(engine, job.ID, jobs.StateUnknown); err != nil {
+		t.Fatalf("not unknown: %v (%s)", err, j.State)
+	}
+	second, err := dialAgent(t, core, core.url, n, agentOpts{})
+	if err != nil || second.ready == nil {
+		t.Fatalf("reconnect: %v %+v", err, second)
+	}
+	second.serve(t, ja.handle)
+	j, err := waitState(engine, job.ID, jobs.StateSucceeded)
+	if err != nil {
+		t.Fatalf("the kind's reading of the record was not used: %v (%s: %s)", err, j.State, j.StateReason)
+	}
+	select {
+	case <-h.verified:
+	default:
+		t.Fatal("succeeded without verification")
+	}
+	ja.mu.Lock()
+	defer ja.mu.Unlock()
+	if ja.ran != 1 {
+		t.Fatalf("the irreversible step ran %d times", ja.ran)
 	}
 }
