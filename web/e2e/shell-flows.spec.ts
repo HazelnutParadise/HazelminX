@@ -26,18 +26,18 @@ test.describe("preferences", () => {
 
   test("language switch translates the shell and persists", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/settings");
+    await page.goto("/backups");
     await page.getByRole("button", { name: /· 擁有者$/ }).click();
     await page.getByRole("menuitem", { name: "語言 · 繁體中文" }).click();
     await page.getByRole("menuitemradio", { name: "English" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Backups");
     await expect(
       page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Hosts" }),
     ).toBeVisible();
-    await expect(page).toHaveTitle("Settings · HazelminX");
+    await expect(page).toHaveTitle("Backups · HazelminX");
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Backups");
   });
 
   test("unknown counts are not shown as zero", async ({ page }) => {
@@ -116,7 +116,7 @@ test.describe("navigation", () => {
     for (const [from, to, h1] of [
       ["/events", "/monitoring", "監控"],
       ["/jobs", "/activity", "活動"],
-      ["/iam", "/settings/members", "設定"],
+      ["/iam", "/settings/members", "成員"],
       ["/app-store", "/projects", "專案"],
       ["/storage", "/backups", "備份"],
       ["/terminal", "/nodes", "主機"],
@@ -206,8 +206,9 @@ test.describe("keyboard", () => {
     await expect(input).toBeFocused();
     await input.fill("設定");
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/settings$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("設定");
+    // Settings opens on its first section.
+    await expect(page).toHaveURL(/\/settings\/members$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("成員");
   });
 });
 
