@@ -31,6 +31,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
+	"github.com/HazelnutParadise/hazelminx/core/internal/purpose"
 	"github.com/HazelnutParadise/hazelminx/core/internal/secrets"
 )
 
@@ -135,6 +136,14 @@ func checkName(field, n string) error {
 	return nil
 }
 
+// checkPurpose accepts a purpose level or "" (unlabelled).
+func checkPurpose(s string) error {
+	if !purpose.Valid(s) {
+		return invalid("purpose", "one of production, test, experimental, or empty")
+	}
+	return nil
+}
+
 func checkText(field, s string, max int) error {
 	if utf8.RuneCountInString(s) > max {
 		return invalid(field, "at most %d characters", max)
@@ -164,14 +173,17 @@ type Project struct {
 // Environment is one set of variables, secrets, data and approvals of a
 // project.
 type Environment struct {
-	ID          string    `json:"id"`
-	ProjectID   string    `json:"projectId"`
-	Name        string    `json:"name"`
-	Description string    `json:"description"`
-	Version     int64     `json:"version"`
-	CreatedBy   string    `json:"createdBy"`
-	CreatedAt   time.Time `json:"createdAt"`
-	UpdatedAt   time.Time `json:"updatedAt"`
+	ID          string `json:"id"`
+	ProjectID   string `json:"projectId"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	// Purpose is the purpose level of the environment (purpose.Production,
+	// Test, Experimental), or "" when unlabelled.
+	Purpose   string    `json:"purpose"`
+	Version   int64     `json:"version"`
+	CreatedBy string    `json:"createdBy"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // Sources a unit's files came from. The store (052) adds its own.
@@ -243,12 +255,16 @@ type ProjectPatch struct {
 type EnvironmentInput struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
+	// Purpose is optional: "production", "test", "experimental" or "".
+	Purpose string `json:"purpose,omitempty"`
 }
 
 // EnvironmentPatch changes an environment; nil fields stay.
 type EnvironmentPatch struct {
 	Name        *string `json:"name,omitempty"`
 	Description *string `json:"description,omitempty"`
+	// Purpose sets the purpose level; "" removes the label.
+	Purpose *string `json:"purpose,omitempty"`
 }
 
 // FileInput is one file sent by the caller. A secret file sends its
@@ -482,12 +498,12 @@ func column(ctx context.Context, tx *sql.Tx, q string, args ...any) ([]string, e
 
 // ---- environments ----------------------------------------------------------
 
-const envCols = `id, project_id, name, description, version, created_by, created_at, updated_at`
+const envCols = `id, project_id, name, description, version, created_by, created_at, updated_at, purpose`
 
 func scanEnv(r scanner) (*Environment, error) {
 	var e Environment
 	var c, u string
-	if err := r.Scan(&e.ID, &e.ProjectID, &e.Name, &e.Description, &e.Version, &e.CreatedBy, &c, &u); err != nil {
+	if err := r.Scan(&e.ID, &e.ProjectID, &e.Name, &e.Description, &e.Version, &e.CreatedBy, &c, &u, &e.Purpose); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -498,7 +514,7 @@ func scanEnv(r scanner) (*Environment, error) {
 }
 
 func (e *Environment) audit() map[string]any {
-	return map[string]any{"name": e.Name, "description": e.Description}
+	return map[string]any{"name": e.Name, "description": e.Description, "purpose": e.Purpose}
 }
 
 // CreateEnvironment adds an environment to a project.
@@ -509,15 +525,18 @@ func (s *Service) CreateEnvironment(ctx context.Context, a Actor, projectID stri
 	if err := checkText("description", in.Description, maxText); err != nil {
 		return nil, err
 	}
+	if err := checkPurpose(in.Purpose); err != nil {
+		return nil, err
+	}
 	now := s.now()
-	e := &Environment{ID: newID("env"), ProjectID: projectID, Name: in.Name, Description: in.Description, Version: 1,
+	e := &Environment{ID: newID("env"), ProjectID: projectID, Name: in.Name, Description: in.Description, Purpose: in.Purpose, Version: 1,
 		CreatedBy: a.UserID, CreatedAt: pt(ts(now)), UpdatedAt: pt(ts(now))}
 	err := s.write(ctx, func(tx *sql.Tx) error {
 		if _, err := scanProject(tx.QueryRowContext(ctx, `SELECT `+projectCols+` FROM projects WHERE id = ?`, projectID)); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO project_environments (`+envCols+`) VALUES (?,?,?,?,1,?,?,?)`,
-			e.ID, projectID, e.Name, e.Description, e.CreatedBy, ts(now), ts(now)); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO project_environments (`+envCols+`) VALUES (?,?,?,?,1,?,?,?,?)`,
+			e.ID, projectID, e.Name, e.Description, e.CreatedBy, ts(now), ts(now), e.Purpose); err != nil {
 			if isUnique(err) {
 				return ErrExists
 			}
@@ -597,9 +616,15 @@ func (s *Service) UpdateEnvironment(ctx context.Context, a Actor, projectID, id 
 			}
 			e.Description = *in.Description
 		}
+		if in.Purpose != nil {
+			if err := checkPurpose(*in.Purpose); err != nil {
+				return err
+			}
+			e.Purpose = *in.Purpose
+		}
 		now := s.now()
-		res, err := tx.ExecContext(ctx, `UPDATE project_environments SET name=?, description=?, version=version+1, updated_at=? WHERE id=? AND version=?`,
-			e.Name, e.Description, ts(now), id, ifVersion)
+		res, err := tx.ExecContext(ctx, `UPDATE project_environments SET name=?, description=?, purpose=?, version=version+1, updated_at=? WHERE id=? AND version=?`,
+			e.Name, e.Description, e.Purpose, ts(now), id, ifVersion)
 		if isUnique(err) {
 			return ErrExists
 		}

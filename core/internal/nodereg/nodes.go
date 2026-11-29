@@ -14,14 +14,18 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/jobs"
 	"github.com/HazelnutParadise/hazelminx/core/internal/nodes"
 	"github.com/HazelnutParadise/hazelminx/core/internal/protocol"
+	"github.com/HazelnutParadise/hazelminx/core/internal/purpose"
 )
 
 // Node is a managed host as administrators see it.
 type Node struct {
-	ID          string        `json:"id"`
-	Name        string        `json:"name"`
-	Tags        []string      `json:"tags"`
-	Group       string        `json:"group"`
+	ID    string   `json:"id"`
+	Name  string   `json:"name"`
+	Tags  []string `json:"tags"`
+	Group string   `json:"group"`
+	// Purpose is the purpose level the administrator gave the node
+	// (purpose.Production, Test, Experimental), or "" when unlabelled.
+	Purpose     string        `json:"purpose"`
 	Fingerprint string        `json:"fingerprint"`
 	Hostname    string        `json:"hostname"`
 	MachineID   string        `json:"machineId"`
@@ -188,6 +192,8 @@ type NodePatch struct {
 	Name  *string   `json:"name"`
 	Tags  *[]string `json:"tags"`
 	Group *string   `json:"group"`
+	// Purpose sets the purpose level; "" removes the label.
+	Purpose *string `json:"purpose"`
 }
 
 const nodeColumns = `id, name, tags, node_group, fingerprint, public_key, hostname, machine_id, os, arch,
@@ -196,7 +202,7 @@ const nodeColumns = `id, name, tags, node_group, fingerprint, public_key, hostna
 	maintenance, maintenance_reason, maintenance_since, maintenance_ended_at, recheck_requested_at,
 	recheck_attempt, recheck_request_id, recheck_job_id, recheck_state, recheck_result, recheck_finished_at,
 	revoked_at, revoke_reason, revoked_by, revocation_closed_at, revocation_notified_at, conflict_at,
-	removed_at, removed_by, removal_mode, last_contact_at, last_connected_at, last_remote_addr, created_at, updated_at, version`
+	removed_at, removed_by, removal_mode, last_contact_at, last_connected_at, last_remote_addr, created_at, updated_at, version, purpose`
 
 type scanner interface{ Scan(dest ...any) error }
 
@@ -217,7 +223,7 @@ func scanNode(sc scanner) (Node, error) {
 		&maint, &n.Maintenance.Reason, &mSince, &mEnded, &recheck,
 		&rcAttempt, &rcReq, &rcJob, &rcState, &rcResult, &rcFinished,
 		&revAt, &revReason, &revBy, &revClosed, &revNotified, &conflict,
-		&remAt, &remBy, &remMode, &lastContact, &lastConn, &lastRemote, &created, &updated, &n.Version)
+		&remAt, &remBy, &remMode, &lastContact, &lastConn, &lastRemote, &created, &updated, &n.Version, &n.Purpose)
 	if err != nil {
 		return n, err
 	}
@@ -442,7 +448,13 @@ func (r *Registry) UpdateNode(ctx context.Context, id string, version int64, p N
 	if n.Version != version {
 		return n, fmt.Errorf("%w: current version %d", ErrVersionMismatch, n.Version)
 	}
-	name, tags, group := n.Name, n.Tags, n.Group
+	name, tags, group, level := n.Name, n.Tags, n.Group, n.Purpose
+	if p.Purpose != nil {
+		level = *p.Purpose
+		if err := purpose.Check(level); err != nil {
+			return n, validationf("%s", err.Error())
+		}
+	}
 	if p.Name != nil {
 		name = strings.TrimSpace(*p.Name)
 		if name == "" {
@@ -463,8 +475,8 @@ func (r *Registry) UpdateNode(ctx context.Context, id string, version int64, p N
 			return n, err
 		}
 	}
-	res, err := r.db.ExecContext(ctx, `UPDATE nodes SET name = ?, tags = ?, node_group = ?, updated_at = ?, version = version + 1 WHERE id = ? AND version = ?`,
-		name, encodeTags(tags), group, stamp(r.now()), id, version)
+	res, err := r.db.ExecContext(ctx, `UPDATE nodes SET name = ?, tags = ?, node_group = ?, purpose = ?, updated_at = ?, version = version + 1 WHERE id = ? AND version = ?`,
+		name, encodeTags(tags), group, level, stamp(r.now()), id, version)
 	if err != nil {
 		return n, err
 	}
