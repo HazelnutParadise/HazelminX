@@ -1882,5 +1882,136 @@
       "notNow": "目前這一步不能中斷。",
       "noPermission": "這個帳號不能取消工作，需要平台的寫入權限。"
     }
+  },
+  "members": {
+    "title_other": "成員 · {{count}}",
+    "title_one": "成員 · {{count}}",
+    "you": "你",
+    "cancel": "取消",
+    "close": "關閉",
+    "need": "需要 {{action}} 權限",
+    "noAccess": {
+      "title": "這個帳號不能看成員",
+      "detail": "需要讀取使用者的權限，請找擁有者。"
+    },
+    "col": {
+      "name": "名字",
+      "role": "角色",
+      "scope": "能管什麼",
+      "status": "狀態",
+      "actions": "操作"
+    },
+    "status": {
+      "active": "啟用中",
+      "disabled": "已停用",
+      "pending": "邀請還沒接受"
+    },
+    "scope": {
+      "all": "全部",
+      "node": "主機 {{name}}",
+      "project": "專案 {{name}}",
+      "database": "資料庫 {{name}}"
+    },
+    "scopeKind": {
+      "global": "全部",
+      "node": "指定一台主機",
+      "project": "指定一個專案"
+    },
+    "fields": {
+      "label": "給誰",
+      "labelHint": "寫名字或用途，只是讓你認得這張邀請。",
+      "role": "角色",
+      "scopeKind": "能管什麼",
+      "node": "主機",
+      "project": "專案",
+      "choose": "請選擇",
+      "expires": "連結有效"
+    },
+    "expires": "{{count}} {{unit}}",
+    "enable": "啟用",
+    "disable": "停用",
+    "enableOf": "啟用 {{name}}",
+    "disableOf": "停用 {{name}}",
+    "invite": {
+      "open": "邀請",
+      "title": "邀請成員",
+      "what": "對方用連結自己設定帳號名稱與密碼，你不會經手密碼。",
+      "submit": "建立邀請",
+      "noRoles": "你的角色不能指派角色。這張邀請建立的帳號沒有任何角色，之後要由擁有者指派。"
+    },
+    "issued": {
+      "title": "給 {{name}} 的邀請連結",
+      "once": "這條連結只顯示這一次，關掉後就看不到了。",
+      "link": "邀請連結",
+      "copy": "複製",
+      "copied": "已複製",
+      "expires": "有效到 {{time}}",
+      "done": "完成"
+    },
+    "delivery": {
+      "manual": "平台不會寄出這條連結，請自己交給對方。"
+    },
+    "pending": {
+      "until": "有效到 {{time}}",
+      "resend": "重寄",
+      "resendOf": "重寄給 {{name}}",
+      "withdraw": "撤回",
+      "withdrawOf": "撤回給 {{name}} 的邀請"
+    },
+    "withdraw": {
+      "title": "撤回給 {{name}} 的邀請",
+      "what": "撤回後，已經交出去的連結就不能用了。",
+      "submit": "撤回邀請"
+    },
+    "statusDialog": {
+      "self": "不能停用自己的帳號。",
+      "disableTitle": "停用 {{name}}",
+      "enableTitle": "啟用 {{name}}",
+      "disableWhat": "停用後，這個帳號所有登入中的裝置會立刻被登出，它的 API Token 全部失效，它送出的工作會被要求停止。正在做而且不能中斷的步驟會先跑完。",
+      "enableWhat": "啟用後這個帳號可以再登入。之前被登出的裝置與失效的 Token 不會恢復。",
+      "disable": "停用 {{name}}",
+      "enable": "啟用 {{name}}",
+      "doneTitle": "{{name}} 已停用",
+      "sessions_one": "登出了 {{count}} 個裝置",
+      "sessions_other": "登出了 {{count}} 個裝置",
+      "tokens_one": "{{count}} 個 API Token 失效",
+      "tokens_other": "{{count}} 個 API Token 失效",
+      "jobs_one": "要求 {{count}} 個工作停止",
+      "jobs_other": "要求 {{count}} 個工作停止",
+      "jobsNote": "不能中斷的步驟會先跑完才停，進度在「活動」看。"
+    },
+    "roles": {
+      "open": "角色",
+      "openOf": "{{name}} 的角色",
+      "title": "{{name}} 的角色",
+      "none": "這個帳號沒有任何角色，登入後什麼都不能做。",
+      "current": "目前的角色",
+      "remove": "移除",
+      "removeOf": "移除 {{role}} · {{scope}}",
+      "add": "加一個角色",
+      "addSubmit": "指派"
+    }
+  },
+  "invite": {
+    "title": "加入 HazelminX",
+    "from": "{{name}} 邀請你（{{label}}）",
+    "offer": "這個帳號可以做的事",
+    "noRoles": "這個帳號建立後還沒有任何角色，要等擁有者指派。",
+    "expires": "連結有效到 {{time}}",
+    "usernameHint": "3 到 64 個字，可以用英文字母、數字、. _ -",
+    "displayName": "顯示名稱（可不填）",
+    "passwordHint": "至少 12 個字。",
+    "passwordAgain": "再輸入一次密碼",
+    "mismatch": "兩次輸入的密碼不一樣。",
+    "submit": "建立帳號",
+    "invalid": {
+      "title": "這條邀請連結不能用了",
+      "detail": "可能已經過期、用過或被撤回。請向邀請你的人要一條新的。"
+    },
+    "done": {
+      "title": "帳號建立好了",
+      "detail": "用 {{username}} 和剛才設定的密碼登入。有些角色第一次登入時要先設定二次驗證。",
+      "signIn": "前往登入"
+    }
   }
 }

@@ -47,6 +47,7 @@ vp build              # 產出 dist/
 | `src/auth/`                      | 登入、首次設定、二次驗證綁定（`/login`、`/setup`、`/enroll`）、路由守衛、重新驗證對話框、WebAuthn 轉換（畫板 Login、Setup、MfaDialogs）                            |
 | `src/account/`                   | `/account/security`：第二驗證、復原碼、登入中的裝置、閒置登出（畫板 AccountSecurity）                                                                              |
 | `src/jobs/`                      | 「活動 › 工作」頁與工作面板：清單、依結果／類型／主機篩選、步驟與耗時、失敗原因與下一步、取消；頂列的進行中工作數（畫板 E-Jobs、E-Job）                            |
+| `src/members/`                   | 設定 › 成員：帳號與角色、邀請（連結只顯示一次）、重寄與撤回、停用與啟用；接受邀請的頁面 `/invite`（畫板 E-Members）                                                |
 | `e2e/`                           | Playwright 測試                                                                                                                                                    |
 
 ## 深淺色與語言
