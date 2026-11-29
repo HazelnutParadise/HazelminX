@@ -11,6 +11,17 @@ import { OWNER_STATE } from "./e2e/core";
  */
 const external = process.env.HAZELMINX_E2E_URL;
 const CORE = `http://${process.env.HAZELMINX_E2E_CORE_ADDR ?? "127.0.0.1:19890"}`;
+// One browser per run, because every run needs a fresh Core for its first-run test. CI runs the suite once
+// for each (ticket 096).
+const BROWSERS = {
+  chromium: devices["Desktop Chrome"],
+  firefox: devices["Desktop Firefox"],
+  webkit: devices["Desktop Safari"],
+} as const;
+const browser = (process.env.HAZELMINX_E2E_BROWSER ?? "chromium") as keyof typeof BROWSERS;
+if (!(browser in BROWSERS)) {
+  throw new Error(`HAZELMINX_E2E_BROWSER must be one of ${Object.keys(BROWSERS).join(", ")}; got ${browser}`);
+}
 
 export default defineConfig({
   testDir: "e2e",
@@ -20,7 +31,7 @@ export default defineConfig({
   use: {
     // localhost, not 127.0.0.1: passkeys need a domain as their relying party.
     baseURL: external ?? "http://localhost:5173",
-    ...devices["Desktop Chrome"],
+    ...BROWSERS[browser],
   },
   projects: [
     { name: "first-run", testMatch: /first-run\.spec\.ts/ },

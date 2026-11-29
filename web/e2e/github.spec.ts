@@ -289,7 +289,7 @@ test.describe("with GitHub data from fixtures", () => {
     await dialog.getByRole("button", { name: "/", exact: true }).click();
     await expect(dialog.getByText("compose.override.yaml")).toBeVisible();
     await dialog.getByText("瀏覽檔案").click();
-    await expect(dialog.getByRole("button", { name: "deploy/" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "deploy/", exact: true })).toBeVisible();
     await scanAt(page, "picker version");
     await dialog.getByRole("button", { name: "用這個" }).click();
     await expect(dialog).toHaveCount(0);
