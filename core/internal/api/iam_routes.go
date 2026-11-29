@@ -66,6 +66,7 @@ func (s *Server) MountIAM(svc *iam.Service, opts IAMOptions) {
 			Description: "signed in, or a second-factor challenge (step tells which)"}},
 		Errors: []string{CodeInvalidCredentials, CodeTooManyAttempts}}, s.login)
 	s.mountSecondFactorLogin(pub, base)
+	s.mountInvitationAccept(pub, base)
 
 	if opts.Tokens == nil {
 		opts.Tokens = svc.Tokens()
@@ -108,6 +109,7 @@ func (s *Server) MountIAM(svc *iam.Service, opts IAMOptions) {
 		List: &auditList, Responses: []Response{{Status: 200, Body: ListResponse[iam.AuditEvent]{}}}}), s.listAudit)
 	s.mountSecondFactors(p, base)
 	s.mountAccounts(p, base)
+	s.mountInvitations(p, base)
 }
 
 var optionalIfMatch = Param{Name: "If-Match", In: "header", Description: `optional "v<version>" of the account; when sent it must be current`,

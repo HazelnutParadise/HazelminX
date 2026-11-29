@@ -705,6 +705,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management/v1/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** invitations, newest first; ?state=pending lists only those still waiting */
+        get: operations["listInvitations"];
+        put?: never;
+        /** invite someone to create their own account with prepared roles; the link is shown in this response only */
+        post: operations["createInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/invitations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** withdraw an invitation; its link stops working */
+        delete: operations["revokeInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/invitations/{id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** issue a new link and expiry for an invitation; the earlier link stops working */
+        post: operations["resendInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** create the invited account with a username and password of the holder's choice; the link works once; no sign-in */
+        post: operations["acceptInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/invitations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** what an invitation link offers (who sent it, the roles, when it expires); no sign-in */
+        post: operations["previewInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/management/v1/jobs": {
         parameters: {
             query?: never;
@@ -1752,6 +1838,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        acceptInvitationRequest: {
+            displayName: string;
+            password: string;
+            token: string;
+            username: string;
+        };
         Account: {
             /** Format: int64 */
             id: number;
@@ -1801,7 +1893,7 @@ export interface components {
         apiError: {
             alsoBlockedBy?: string[];
             /** @enum {string} */
-            code: "ALREADY_EXISTS" | "CHANGE_PLAN_CHANGED" | "CHANGE_PLAN_EXPIRED" | "CHANGE_PLAN_REQUIRED" | "CHANGE_PLAN_STATE" | "CONFIRMATION_EXPIRED" | "CONFIRMATION_NEW_CONNECTION_REQUIRED" | "CONFIRMATION_REQUIRED" | "CONTROLLER_CONFLICT" | "CSRF_TOKEN_MISMATCH" | "DRY_RUN_UNSUPPORTED" | "FORBIDDEN" | "GITHUB_AUTHORIZATION_INVALID" | "GITHUB_REAUTHORIZATION_REQUIRED" | "GITHUB_REJECTED" | "GITHUB_REPOSITORY_EMPTY" | "GITHUB_UNAVAILABLE" | "GIT_AUTHENTICATION_FAILED" | "GIT_SOURCE_REFUSED" | "GIT_UNAVAILABLE" | "INTERNAL" | "INVALID_CREDENTIALS" | "JOB_NOT_CANCELLABLE" | "LAST_OWNER" | "LAST_SECOND_FACTOR" | "LIST_QUERY_EXPIRED" | "LIST_QUERY_LIMIT_REACHED" | "LIST_QUERY_NOT_READY" | "LOGIN_CHALLENGE_INVALID" | "NOT_AVAILABLE" | "NOT_FOUND" | "ORIGIN_MISMATCH" | "PAYLOAD_TOO_LARGE" | "PLATFORM_DEGRADED" | "PRECHECK_FAILED" | "QUERY_LIMIT_EXCEEDED" | "REAUTHENTICATION_REQUIRED" | "REQUEST_ID_CONFLICT" | "RESOURCE_READ_ONLY" | "RESOURCE_REFERENCED" | "SCOPE_DEGRADED" | "SECOND_FACTOR_ENROLLMENT_REQUIRED" | "SECOND_FACTOR_INVALID" | "SETUP_CODE_INVALID" | "SETUP_DONE" | "TOO_MANY_ATTEMPTS" | "UI_INDEX_MISSING" | "UI_NOT_EMBEDDED" | "UNAUTHENTICATED" | "VALIDATION_FAILED" | "VERSION_MISMATCH" | "VERSION_REQUIRED";
+            code: "ALREADY_EXISTS" | "CHANGE_PLAN_CHANGED" | "CHANGE_PLAN_EXPIRED" | "CHANGE_PLAN_REQUIRED" | "CHANGE_PLAN_STATE" | "CONFIRMATION_EXPIRED" | "CONFIRMATION_NEW_CONNECTION_REQUIRED" | "CONFIRMATION_REQUIRED" | "CONTROLLER_CONFLICT" | "CSRF_TOKEN_MISMATCH" | "DRY_RUN_UNSUPPORTED" | "FORBIDDEN" | "GITHUB_AUTHORIZATION_INVALID" | "GITHUB_REAUTHORIZATION_REQUIRED" | "GITHUB_REJECTED" | "GITHUB_REPOSITORY_EMPTY" | "GITHUB_UNAVAILABLE" | "GIT_AUTHENTICATION_FAILED" | "GIT_SOURCE_REFUSED" | "GIT_UNAVAILABLE" | "INTERNAL" | "INVALID_CREDENTIALS" | "INVITATION_INVALID" | "JOB_NOT_CANCELLABLE" | "LAST_OWNER" | "LAST_SECOND_FACTOR" | "LIST_QUERY_EXPIRED" | "LIST_QUERY_LIMIT_REACHED" | "LIST_QUERY_NOT_READY" | "LOGIN_CHALLENGE_INVALID" | "NOT_AVAILABLE" | "NOT_FOUND" | "ORIGIN_MISMATCH" | "PAYLOAD_TOO_LARGE" | "PLATFORM_DEGRADED" | "PRECHECK_FAILED" | "QUERY_LIMIT_EXCEEDED" | "REAUTHENTICATION_REQUIRED" | "REQUEST_ID_CONFLICT" | "RESOURCE_READ_ONLY" | "RESOURCE_REFERENCED" | "SCOPE_DEGRADED" | "SECOND_FACTOR_ENROLLMENT_REQUIRED" | "SECOND_FACTOR_INVALID" | "SETUP_CODE_INVALID" | "SETUP_DONE" | "TOO_MANY_ATTEMPTS" | "UI_INDEX_MISSING" | "UI_NOT_EMBEDDED" | "UNAUTHENTICATED" | "VALIDATION_FAILED" | "VERSION_MISMATCH" | "VERSION_REQUIRED";
             details?: Record<string, never>;
             evidence?: string[];
             fields?: components["schemas"]["FieldError"][];
@@ -2650,6 +2742,51 @@ export interface components {
             url?: string;
             workingDir?: string;
         };
+        Invitation: {
+            /** Format: date-time */
+            acceptedAt?: string;
+            acceptedUserId?: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: string;
+            createdByName: string;
+            /** Format: date-time */
+            expiresAt: string;
+            grants: components["schemas"]["TokenGrant"][];
+            id: string;
+            label: string;
+            /** Format: date-time */
+            lastSentAt: string;
+            /** Format: date-time */
+            revokedAt?: string;
+            sentCount: number;
+            state: string;
+        };
+        InvitationInput: {
+            /** Format: date-time */
+            expiresAt?: string;
+            grants: components["schemas"]["TokenGrant"][];
+            label: string;
+        };
+        InvitationPreview: {
+            createdByName: string;
+            /** Format: date-time */
+            expiresAt: string;
+            grants: components["schemas"]["TokenGrant"][];
+            label: string;
+        };
+        invitationsResponse: {
+            invitations: components["schemas"]["Invitation"][];
+        };
+        invitationTokenRequest: {
+            token: string;
+        };
+        IssuedInvitation: {
+            delivery: string;
+            invitation: components["schemas"]["Invitation"];
+            path: string;
+            secret: string;
+        };
         Job: {
             approver?: string;
             budget: components["schemas"]["Budget"];
@@ -3320,6 +3457,10 @@ export interface components {
             stale?: boolean;
             visibility: string;
         };
+        resendInvitationRequest: {
+            /** Format: date-time */
+            expiresAt?: string;
+        };
         Resolved: {
             commit: components["schemas"]["Commit"];
             defaultBranch: string;
@@ -3332,6 +3473,7 @@ export interface components {
             name: string;
         };
         ResourceRef: {
+            access?: string;
             device?: string;
             id?: string;
             kind: string;
@@ -7765,6 +7907,471 @@ export interface operations {
             };
             /** @description Not Found: NOT_FOUND */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    listInvitations: {
+        parameters: {
+            query?: {
+                /** @description pending: only invitations still waiting */
+                state?: "pending";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["invitationsResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    createInvitation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedInvitation"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    revokeInvitation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description withdrawn */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Conflict: ALREADY_EXISTS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    resendInvitation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["resendInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedInvitation"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Conflict: ALREADY_EXISTS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    acceptInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["acceptInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["userDetailResponse"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: INVITATION_INVALID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Conflict: ALREADY_EXISTS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Too Many Requests: TOO_MANY_ATTEMPTS */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    previewInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["invitationTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationPreview"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: INVITATION_INVALID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Too Many Requests: TOO_MANY_ATTEMPTS */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
