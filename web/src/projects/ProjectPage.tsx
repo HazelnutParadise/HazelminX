@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Navigate, NavLink, useNavigate, useParams } from "react-router";
 import { isApiError } from "../auth/api";
 import { PageHead } from "../shell/PageShell";
-import { PageSkeleton, StateBlock } from "../shell/PageStates";
+import { FailureDetail, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
 import { projectKeys, projectsApi, type Environment, type Project } from "./api";
 import { EnvironmentContent } from "./EnvironmentContent";
@@ -46,7 +46,16 @@ export function ProjectPage() {
         <StateBlock
           heading
           title={missing ? t("projects.notFound", { id }) : t("projects.loadFailed")}
-          detail={missing ? undefined : <ProjectError error={project.error} />}
+          detail={
+            missing ? undefined : (
+              <FailureDetail
+                error={project.error}
+                impact={t("projects.loadFailedImpact")}
+                onRetry={() => void project.refetch()}
+                retrying={project.isFetching}
+              />
+            )
+          }
           actions={
             <Link to={PROJECTS_PATH} className="hx-btn-link">
               {t("projects.backToList")}
@@ -62,6 +71,14 @@ export function ProjectPage() {
   return (
     <>
       {crumbs}
+      {project.isError && (
+        <StaleNote
+          readAt={project.dataUpdatedAt}
+          error={project.error}
+          onRetry={() => void project.refetch()}
+          retrying={project.isFetching}
+        />
+      )}
       <PageHead title={p.displayName || p.name} />
       <p className="hx-project-meta">
         <UntrustedName className="hx-mono" value={p.name ?? ""} />

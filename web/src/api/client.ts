@@ -32,6 +32,8 @@ export class ApiError extends Error {
   readonly suggestedActions: string[];
   readonly details: Record<string, unknown>;
   readonly raw: string;
+  /** HTTP method of the failed call, when the transport made it; tells a failed read from a failed change. */
+  method?: string;
 
   constructor(init: {
     status: number;
@@ -57,6 +59,20 @@ export class ApiError extends Error {
     this.suggestedActions = init.suggestedActions ?? [];
     this.details = init.details ?? {};
   }
+}
+
+/** What a failed call leaves the user with, when the page does not say it in its own words. */
+export type ErrorImpact = "read" | "change" | "change-unknown";
+
+/**
+ * A failed read changes nothing. A change Core refused (4xx) was not applied. A change whose answer never
+ * arrived, or that failed inside Core, may or may not have been applied: saying "nothing changed" there
+ * would be a guess.
+ */
+export function impactOf(error: ApiError): ErrorImpact {
+  const method = error.method ?? "GET";
+  if (method === "GET") return "read";
+  return error.status >= 400 && error.status < 500 ? "change" : "change-unknown";
 }
 
 /** Reads a cookie value from a `document.cookie` style string; undefined when absent. */
@@ -91,6 +107,19 @@ export async function apiFetch<T>(
   path: string,
   req: ApiRequest = {},
   deps: { fetchImpl?: typeof fetch; cookies?: () => string } = {},
+): Promise<T> {
+  try {
+    return await send<T>(path, req, deps);
+  } catch (err) {
+    if (err instanceof ApiError) err.method = req.method ?? "GET";
+    throw err;
+  }
+}
+
+async function send<T>(
+  path: string,
+  req: ApiRequest,
+  deps: { fetchImpl?: typeof fetch; cookies?: () => string },
 ): Promise<T> {
   // "//host/x" is protocol-relative: it would send the request, and the CSRF token, to another origin.
   if (!path.startsWith("/") || path.startsWith("//")) {

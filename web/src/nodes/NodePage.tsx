@@ -7,7 +7,7 @@ import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
 import { StatusPill, type StatusTone } from "../components/StatusPill";
 import { PageHead } from "../shell/PageShell";
-import { PageSkeleton, StateBlock } from "../shell/PageStates";
+import { FailureDetail, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
 import { NODE_STATE, nodeKeys, nodesApi, type Node } from "./api";
 import { REFRESH_MS, useCanWriteNodes } from "./hooks";
@@ -57,7 +57,16 @@ export function NodePage() {
         <StateBlock
           heading
           title={isApiError(q.error, "NOT_FOUND") ? t("nodes.detail.notFound", { id }) : t("nodes.detail.loadFailed")}
-          detail={isApiError(q.error, "NOT_FOUND") ? undefined : <NodeError error={q.error} />}
+          detail={
+            isApiError(q.error, "NOT_FOUND") ? undefined : (
+              <FailureDetail
+                error={q.error}
+                impact={t("nodes.detailFailedImpact")}
+                onRetry={() => void q.refetch()}
+                retrying={q.isFetching}
+              />
+            )
+          }
           actions={
             <Link to={NODES_PATH} className="hx-btn-link">
               {t("nodes.detail.backToList")}
@@ -71,6 +80,9 @@ export function NodePage() {
   return (
     <>
       {crumbs}
+      {q.isError && (
+        <StaleNote readAt={q.dataUpdatedAt} error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
+      )}
       <NodeDetail node={n} tab={tab} />
     </>
   );

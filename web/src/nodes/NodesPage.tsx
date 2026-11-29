@@ -8,10 +8,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
-import { ApiErrorMessage } from "../components/RawMessage";
-import type { ApiError } from "../api/client";
 import { PageHead } from "../shell/PageShell";
-import { PageSkeleton, StateBlock } from "../shell/PageStates";
+import { LoadFailure, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
 import type { Node } from "./api";
 import { useNodeList, useWritePermission } from "./hooks";
@@ -68,8 +66,22 @@ export function NodesPage() {
     <>
       <PageHead title={t("nodes.title")} actions={addButton} />
       <Enrollments />
+      {all.isError && all.data && (
+        <StaleNote
+          readAt={all.dataUpdatedAt}
+          error={all.error}
+          onRetry={() => void all.refetch()}
+          retrying={all.isFetching}
+        />
+      )}
       {all.isError && !all.data ? (
-        <ApiErrorMessage error={all.error as ApiError} />
+        <LoadFailure
+          title={t("nodes.listFailed")}
+          error={all.error}
+          impact={t("nodes.listFailedImpact")}
+          onRetry={() => void all.refetch()}
+          retrying={all.isFetching}
+        />
       ) : !all.data ? (
         <PageSkeleton delayMs={400} />
       ) : all.data.items.length === 0 && !hasFilters(filters) ? (
@@ -85,9 +97,15 @@ export function NodesPage() {
               <h2 id="hx-hosts-title">{t("nodes.listTitle", { count: rows.length })}</h2>
             </div>
             <Filters filters={filters} onChange={setFilters} nodes={all.data.items} />
-            {source.isError ? (
+            {source.isError && !source.data ? (
               <div className="hx-panel-body">
-                <ApiErrorMessage error={source.error as ApiError} />
+                <LoadFailure
+                  title={t("nodes.listFailed")}
+                  error={source.error}
+                  impact={t("nodes.listFailedImpact")}
+                  onRetry={() => void source.refetch()}
+                  retrying={source.isFetching}
+                />
               </div>
             ) : !source.data ? (
               <div className="hx-panel-body">

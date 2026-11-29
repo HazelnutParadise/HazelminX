@@ -18,7 +18,7 @@ import { UntrustedName } from "../components/UntrustedText";
 import { at } from "../nodes/status";
 import { useNodeList, usePermission } from "../nodes/hooks";
 import { projectsApi } from "../projects/api";
-import { PageSkeleton, StateBlock } from "../shell/PageStates";
+import { LoadFailure, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import {
   GLOBAL,
   INVITE_HOURS,
@@ -99,12 +99,30 @@ export function MembersSection() {
       />
     );
   }
-  if (users.isError && !users.data) return <ApiErrorMessage error={users.error as unknown as ApiError} />;
+  if (users.isError && !users.data) {
+    return (
+      <LoadFailure
+        title={t("members.listFailed")}
+        error={users.error}
+        impact={t("members.listFailedImpact")}
+        onRetry={() => void users.refetch()}
+        retrying={users.isFetching}
+      />
+    );
+  }
   if (!users.data) return <PageSkeleton delayMs={400} />;
 
   const pending = invitations.data?.invitations ?? [];
   return (
     <section className="hx-panel" aria-labelledby="hx-members-title">
+      {users.isError && (
+        <StaleNote
+          readAt={users.dataUpdatedAt}
+          error={users.error}
+          onRetry={() => void users.refetch()}
+          retrying={users.isFetching}
+        />
+      )}
       <div className="hx-panel-head">
         <h2 id="hx-members-title">{t("members.title", { count: users.data.items.length })}</h2>
         <WriteAction

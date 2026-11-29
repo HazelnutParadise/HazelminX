@@ -93,7 +93,7 @@
   "crash": {
     "title": "這一頁沒有載入成功",
     "reload": "重新載入",
-    "coreStatus": "Core 回應 {{status}}",
+    "coreStatus": "HazelminX 伺服器回應 {{status}}",
     "trace": "追蹤碼 {{trace}}",
     "copyTrace": "複製追蹤碼",
     "copied": "已複製",
@@ -111,16 +111,58 @@
     "CSRF_TOKEN_MISMATCH": "頁面的安全憑證已失效，重新整理後再試一次。",
     "ORIGIN_MISMATCH": "請求不是從這個網站送出的，已被拒絕。",
     "NOT_FOUND": "找不到要求的資源。",
-    "NETWORK_ERROR": "連不上 HazelminX Core。",
-    "UI_NOT_EMBEDDED": "這個 Core 執行檔沒有內建網頁介面。",
-    "INVALID_RESPONSE": "Core 回傳的內容不是預期的格式。",
+    "NETWORK_ERROR": "連不上 HazelminX 伺服器。",
+    "UI_NOT_EMBEDDED": "這個 HazelminX 伺服器執行檔沒有內建網頁介面。",
+    "INVALID_RESPONSE": "HazelminX 伺服器回傳的內容不是預期的格式。",
     "VERSION_MISMATCH": "資料在你讀取後被改過。",
     "VERSION_REQUIRED": "這個變更需要附上讀取時的版本。",
     "PRECHECK_FAILED": "目前的狀態不允許這個操作。",
     "NOT_AVAILABLE": "這個功能目前還沒有提供。",
     "VALIDATION_FAILED": "送出的內容有欄位不符合要求。",
     "PLATFORM_DEGRADED": "平台目前只能讀取，不能變更。",
-    "unknown": "Core 回傳錯誤（HTTP {{status}}）。"
+    "unknown": "HazelminX 伺服器回傳錯誤（HTTP {{status}}）。"
+  },
+  "errorReport": {
+    "what": "發生什麼事",
+    "impact": "影響",
+    "next": "接下來",
+    "evidence": "原始錯誤訊息",
+    "code": "代碼",
+    "trace": "追蹤碼",
+    "request": "請求",
+    "retryButton": "再試一次",
+    "retry": "再試一次。",
+    "report": "把下面的原始錯誤訊息和追蹤碼交給管理員。",
+    "retryAfter_one": "{{count}} 秒後可以再試。",
+    "retryAfter_other": "{{count}} 秒後可以再試。",
+    "impactOf": {
+      "read": "這一塊資料沒有顯示。主機和上面執行的東西不受影響。",
+      "change": "這次的變更沒有套用。",
+      "change-unknown": "不確定這次的變更有沒有套用。重新讀取後確認，再決定要不要重做。"
+    },
+    "server": "HazelminX 伺服器",
+    "web": "HazelminX 網頁介面"
+  },
+  "errorNext": {
+    "NETWORK_ERROR": "確認這台電腦連得到 HazelminX 伺服器，以及伺服器有沒有在執行。",
+    "UNAUTHENTICATED": "重新登入。",
+    "FORBIDDEN": "請擁有者調整你的角色。",
+    "CSRF_TOKEN_MISMATCH": "重新整理頁面後再試。",
+    "NOT_FOUND": "回到清單，確認它還在。",
+    "VERSION_MISMATCH": "重新讀取，再改一次。",
+    "VALIDATION_FAILED": "修正有問題的欄位後再送出。",
+    "PLATFORM_DEGRADED": "等平台恢復可以寫入後再試。",
+    "INVALID_RESPONSE": "確認瀏覽器和 HazelminX 伺服器之間的代理沒有攔下請求。"
+  },
+  "states": {
+    "slow": "比平常久。HazelminX 伺服器還沒回應，會繼續等。",
+    "stale": "更新失敗 · 畫面上是 {{time}} 讀到的資料",
+    "staleUnknown": "更新失敗 · 畫面上是先前讀到的資料",
+    "staleImpact": "畫面上的資料可能已經過時。主機和上面執行的東西不受影響。",
+    "partial": "只顯示一部分 · 讀不到{{missing}}",
+    "partialImpact": "讀不到的部分沒有顯示，不代表沒有或是零。",
+    "offline": "這台電腦離線了",
+    "offlineDetail": "畫面上是離線前讀到的資料，連上線後會自動更新。主機不受影響。"
   },
   "roles": {
     "owner": "擁有者",
@@ -955,7 +997,10 @@
         "nodeMountPoint": "告警規則：這台主機的這個掛載點"
       },
       "scrollTable": "表格，可左右捲動"
-    }
+    },
+    "listFailed": "讀不到主機清單",
+    "listFailedImpact": "主機本身不受影響，上面的服務照常運作。",
+    "detailFailedImpact": "這台主機本身不受影響，上面的服務照常運作。"
   },
   "projects": {
     "add": "新增專案",
@@ -1263,7 +1308,7 @@
       "alreadyExists": "這個名稱已經有人用了。",
       "forbidden": "這個帳號沒有權限。",
       "planChanged": "計畫內容或版本已改變，原批准失效。",
-      "validation": "Core 不接受這些內容。"
+      "validation": "HazelminX 伺服器不接受這些內容。"
     },
     "code": {
       "finding": {
@@ -1392,7 +1437,12 @@
       "label": "專案分頁",
       "overview": "概況",
       "deploys": "部署"
-    }
+    },
+    "listFailed": "讀不到專案清單",
+    "listFailedImpact": "專案本身不受影響，還在主機上運作。",
+    "loadFailedImpact": "這個專案本身不受影響，還在主機上運作。",
+    "envsMissing_one": "{{count}} 個專案的環境",
+    "envsMissing_other": "{{count}} 個專案的環境"
   },
   "settings": {
     "menu": "設定選單",
@@ -1524,7 +1574,7 @@
     },
     "pat": {
       "token": "Personal access token",
-      "tokenHint": "送出後畫面就清掉，之後只存在 Core 的加密儲存。",
+      "tokenHint": "送出後畫面就清掉，之後只存在 HazelminX 伺服器的加密儲存。",
       "needs": "至少要能讀取倉庫內容（Contents: Read、Metadata: Read）。HazelminX 會向 GitHub 確認帳號、到期日和能不能列出倉庫。",
       "submit": "驗證並儲存",
       "saved": "已連結 @{{login}}",
@@ -1762,7 +1812,9 @@
       "pick": "挑選倉庫",
       "change": "換一個",
       "next": "來源已選好。設定與部署會在之後的版本加入，這頁先保留你的選擇。"
-    }
+    },
+    "listFailed": "讀不到 GitHub 連線",
+    "listFailedImpact": "已經部署的專案不受影響。"
   },
   "jobs": {
     "title": "工作",
@@ -1904,7 +1956,9 @@
       "button": "取消{{what}}",
       "notNow": "目前這一步不能中斷。",
       "noPermission": "這個帳號不能取消工作，需要平台的寫入權限。"
-    }
+    },
+    "listFailed": "讀不到工作紀錄",
+    "listFailedImpact": "進行中的工作不受影響，會繼續執行。"
   },
   "members": {
     "title_other": "成員 · {{count}}",
@@ -2013,7 +2067,9 @@
       "removeOf": "移除 {{role}} · {{scope}}",
       "add": "加一個角色",
       "addSubmit": "指派"
-    }
+    },
+    "listFailed": "讀不到成員清單",
+    "listFailedImpact": "成員的登入和權限不受影響。"
   },
   "invite": {
     "title": "加入 HazelminX",
@@ -2083,7 +2139,9 @@
       "title": "撤銷 {{name}}",
       "what": "撤銷後，用這個 Token 的程式會立刻被拒絕，不能復原。",
       "submit": "撤銷 Token"
-    }
+    },
+    "listFailed": "讀不到 API Token 清單",
+    "listFailedImpact": "已經發出的 Token 不受影響，還能使用。"
   },
   "untrusted": {
     "kind": {

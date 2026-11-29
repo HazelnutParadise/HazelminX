@@ -130,6 +130,48 @@
     "PLATFORM_DEGRADED": "The platform is read-only right now; nothing can be changed.",
     "unknown": "Core returned an error (HTTP {{status}})."
   },
+  "errorReport": {
+    "what": "What happened",
+    "impact": "What it affects",
+    "next": "What to do",
+    "evidence": "Original error",
+    "code": "code",
+    "trace": "trace",
+    "request": "request",
+    "retryButton": "Try again",
+    "retry": "Try again.",
+    "report": "Give the original error and the trace ID below to an administrator.",
+    "retryAfter_one": "You can try again in {{count}} second.",
+    "retryAfter_other": "You can try again in {{count}} seconds.",
+    "impactOf": {
+      "read": "This part of the page is not shown. The hosts and what runs on them are not affected.",
+      "change": "This change was not applied.",
+      "change-unknown": "It is not certain whether this change was applied. Reload to check before doing it again."
+    },
+    "server": "HazelminX server",
+    "web": "HazelminX web interface"
+  },
+  "errorNext": {
+    "NETWORK_ERROR": "Check that this computer can reach the HazelminX server and that the server is running.",
+    "UNAUTHENTICATED": "Sign in again.",
+    "FORBIDDEN": "Ask an owner to change your role.",
+    "CSRF_TOKEN_MISMATCH": "Reload the page and try again.",
+    "NOT_FOUND": "Go back to the list and check that it still exists.",
+    "VERSION_MISMATCH": "Reload and make the change again.",
+    "VALIDATION_FAILED": "Correct the fields with a problem and send again.",
+    "PLATFORM_DEGRADED": "Try again when the platform can write again.",
+    "INVALID_RESPONSE": "Check that no proxy between the browser and the HazelminX server intercepts the request."
+  },
+  "states": {
+    "slow": "This is taking longer than usual. The HazelminX server has not answered yet; still waiting.",
+    "stale": "Refresh failed · showing data read at {{time}}",
+    "staleUnknown": "Refresh failed · showing data read earlier",
+    "staleImpact": "The data on screen may be out of date. The hosts and what runs on them are not affected.",
+    "partial": "Showing part of it · {{missing}} could not be read",
+    "partialImpact": "What could not be read is not shown; that does not mean none or zero.",
+    "offline": "This computer is offline",
+    "offlineDetail": "The page shows data read before it went offline and updates when the connection is back. The hosts are not affected."
+  },
   "roles": {
     "owner": "Owner",
     "platform_admin": "Platform admin",
@@ -978,7 +1020,10 @@
         "nodeMountPoint": "Alert rule: this mount point on this host"
       },
       "scrollTable": "Table, scrolls sideways"
-    }
+    },
+    "listFailed": "The host list could not be read",
+    "listFailedImpact": "The hosts themselves are not affected; what runs on them keeps running.",
+    "detailFailedImpact": "The host itself is not affected; what runs on it keeps running."
   },
   "projects": {
     "add": "New project",
@@ -1415,7 +1460,12 @@
       "label": "Project tabs",
       "overview": "Overview",
       "deploys": "Deployments"
-    }
+    },
+    "listFailed": "The project list could not be read",
+    "listFailedImpact": "The projects themselves are not affected; they keep running on their hosts.",
+    "loadFailedImpact": "The project itself is not affected; it keeps running on its host.",
+    "envsMissing_one": "the environments of {{count}} project",
+    "envsMissing_other": "the environments of {{count}} projects"
   },
   "settings": {
     "menu": "Settings menu",
@@ -1790,7 +1840,9 @@
       "pick": "Pick a repository",
       "change": "Change",
       "next": "The source is picked. Settings and deployment arrive in a later version; this page keeps your choice."
-    }
+    },
+    "listFailed": "The GitHub connections could not be read",
+    "listFailedImpact": "Projects already deployed are not affected."
   },
   "jobs": {
     "title": "Jobs",
@@ -1932,7 +1984,9 @@
       "button": "Cancel {{what}}",
       "notNow": "The current step cannot be interrupted.",
       "noPermission": "This account cannot cancel jobs. It needs write access to the platform."
-    }
+    },
+    "listFailed": "The job records could not be read",
+    "listFailedImpact": "Jobs in progress are not affected and keep running."
   },
   "members": {
     "title_other": "Members · {{count}}",
@@ -2041,7 +2095,9 @@
       "removeOf": "Remove {{role}} · {{scope}}",
       "add": "Add a role",
       "addSubmit": "Assign"
-    }
+    },
+    "listFailed": "The member list could not be read",
+    "listFailedImpact": "Sign-in and permissions of the members are not affected."
   },
   "invite": {
     "title": "Join HazelminX",
@@ -2111,7 +2167,9 @@
       "title": "Revoke {{name}}",
       "what": "Programs using this token are refused at once. This cannot be undone.",
       "submit": "Revoke token"
-    }
+    },
+    "listFailed": "The API token list could not be read",
+    "listFailedImpact": "Tokens already issued are not affected and still work."
   },
   "untrusted": {
     "kind": {
