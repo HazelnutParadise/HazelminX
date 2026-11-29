@@ -217,6 +217,9 @@ func run(args []string) error {
 
 	router := api.New(st, web.FS())
 	router.MountIAM(identity, api.IAMOptions{PublicOrigin: cfg.PublicOrigin})
+	// Platform degradation (addendum 03 機制四): while the database takes no
+	// writes, state-changing calls answer PLATFORM_DEGRADED.
+	router.SetPlatformState(api.DatabaseWriteProbe(st.CheckWritable, 5*time.Second, nil))
 	// Jobs mount on the authenticated group, so MountIAM must run first.
 	router.RegisterJobs(engine)
 	router.RegisterAgentConnections(hub)

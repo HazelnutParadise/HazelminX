@@ -258,6 +258,20 @@ func (s *Store) SchemaVersion(ctx context.Context) (int, error) {
 	return currentVersion(ctx, s.DB)
 }
 
+// CheckWritable reports whether the database takes writes right now: it
+// rewrites the header's user_version with the value it already has, which
+// fails the way any write would on a read-only file, a full disk or a failing
+// device. The schema version lives in schema_version, so nothing reads
+// user_version. Each call costs one small durable write; callers cache it.
+func (s *Store) CheckWritable(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if _, err := s.DB.ExecContext(ctx, `PRAGMA user_version = 0`); err != nil {
+		return fmt.Errorf("store: database does not take writes: %w", err)
+	}
+	return nil
+}
+
 // Ping verifies the connection is usable within the timeout.
 func (s *Store) Ping(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)

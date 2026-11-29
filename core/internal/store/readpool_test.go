@@ -116,3 +116,32 @@ func TestReadPoolIsReadOnlyAndWriterStaysSingle(t *testing.T) {
 		t.Fatalf("after commit the read pool sees %d rows: %v", n, err)
 	}
 }
+
+// CheckWritable fails the way a write would when the database takes none,
+// and passes again when it does. query_only stands in for a read-only file.
+func TestCheckWritableFollowsTheDatabase(t *testing.T) {
+	st := openForReadPool(t)
+	ctx := context.Background()
+	if err := st.CheckWritable(ctx); err != nil {
+		t.Fatalf("writable database: %v", err)
+	}
+	if _, err := st.DB.Exec(`PRAGMA query_only = ON`); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.CheckWritable(ctx); err == nil {
+		t.Fatal("a database that takes no writes passed the probe")
+	}
+	if _, err := st.DB.Exec(`PRAGMA query_only = OFF`); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.CheckWritable(ctx); err != nil {
+		t.Fatalf("after recovery: %v", err)
+	}
+	// The probe changes nothing a reader could see.
+	var v, n int
+	st.DB.QueryRow(`PRAGMA user_version`).Scan(&v)
+	st.DB.QueryRow(`SELECT count(*) FROM pool_probe`).Scan(&n)
+	if v != 0 || n != 2000 {
+		t.Fatalf("probe left user_version %d, rows %d", v, n)
+	}
+}
