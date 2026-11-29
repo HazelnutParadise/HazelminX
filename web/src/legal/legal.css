@@ -1,0 +1,41 @@
+/* 法律與授權: long package names and versions wrap inside their cells at any width. */
+.hx-legal-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hx-legal-text p {
+  margin: 0;
+}
+.hx-legal-link,
+.hx-legal-wrap {
+  overflow-wrap: anywhere;
+}
+.hx-legal-link {
+  display: inline-block;
+  min-height: 24px;
+}
+.hx-legal-group > summary {
+  cursor: pointer;
+  min-height: 28px;
+  padding: 4px 0;
+  font-weight: 600;
+}
+.hx-legal-packages {
+  table-layout: fixed;
+  width: 100%;
+}
+.hx-legal-packages th,
+.hx-legal-packages td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+@media (max-width: 767px) {
+  .hx-legal-group > summary,
+  .hx-legal-link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}

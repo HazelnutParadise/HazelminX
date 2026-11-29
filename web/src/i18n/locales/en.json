@@ -56,7 +56,8 @@
       "node": "Host",
       "project": "Project",
       "environment": "Environment"
-    }
+    },
+    "legal": "Legal and licences"
   },
   "hostBar": {
     "label": "Host status",
@@ -2283,5 +2284,33 @@
     "cutLog_other": "The output is too long; the first {{count}} characters are not shown",
     "removed_one": "Removed {{count}} terminal control sequence",
     "removed_other": "Removed {{count}} terminal control sequences"
+  },
+  "legal": {
+    "title": "Legal and licences",
+    "own": {
+      "title": "Licence of HazelminX",
+      "licence": "HazelminX is licensed under the {{licence}}.",
+      "files": "The full text is in the LICENSE file of the source; the notices for its sources and third-party packages are in NOTICE and THIRD_PARTY_LICENSES.md."
+    },
+    "sources": {
+      "title": "Projects HazelminX is built from"
+    },
+    "packages": {
+      "title": "Third-party packages shipped with it",
+      "lead": "The lists are generated from the lock files by the build; they are not typed by hand.",
+      "go_one": "Go modules (HazelminX server) · {{count}}",
+      "go_other": "Go modules (HazelminX server) · {{count}}",
+      "rust_one": "Rust packages (host agent) · {{count}}",
+      "rust_other": "Rust packages (host agent) · {{count}}",
+      "npm_one": "npm packages (web interface) · {{count}}",
+      "npm_other": "npm packages (web interface) · {{count}}"
+    },
+    "col": {
+      "project": "Project",
+      "package": "Package",
+      "version": "Version",
+      "licence": "Licence",
+      "use": "Used for"
+    }
   }
 }

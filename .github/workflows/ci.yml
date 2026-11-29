@@ -93,6 +93,27 @@ jobs:
             web/.e2e/core.log
           if-no-files-found: ignore
 
+  licences:
+    # NOTICE, THIRD_PARTY_LICENSES.md and the list the legal page shows are generated from the lock files
+    # (ticket 095, T-123). This fails when a dependency changed without them, or when a dependency carries a
+    # licence that is not in the allowed set of scripts/licences/gen.py.
+    name: licences
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - name: Install the pinned Rust toolchain (agent/rust-toolchain.toml)
+        working-directory: agent
+        run: |
+          rustup toolchain install
+          cargo --version
+      - name: Notices and third-party licences are up to date and allowed
+        run: python3 scripts/licences/gen.py --check
+
   core:
     name: core (${{ matrix.arch }})
     needs: web
