@@ -195,6 +195,12 @@
     "discard": "Discard my edit",
     "reload": "Load the current version to edit"
   },
+  "leave": {
+    "title": "There are unsaved changes",
+    "detail": "Leaving now loses them.",
+    "discard": "Leave without saving",
+    "stay": "Keep editing"
+  },
   "approvals": {
     "tab": "Awaiting approval",
     "jobsTab": "Jobs",
@@ -1561,7 +1567,35 @@
     "listFailedImpact": "The projects themselves are not affected; they keep running on their hosts.",
     "loadFailedImpact": "The project itself is not affected; it keeps running on its host.",
     "envsMissing_one": "the environments of {{count}} project",
-    "envsMissing_other": "the environments of {{count}} projects"
+    "envsMissing_other": "the environments of {{count}} projects",
+    "manage": {
+      "more": "More actions",
+      "moreProject": "More actions for {{name}}",
+      "moreEnv": "More actions for environment {{name}}",
+      "edit": "Rename and describe",
+      "deleteProjectItem": "Delete project",
+      "deleteEnvItem": "Delete environment",
+      "removeUnitItem": "Remove Compose",
+      "editProject": "Edit project {{name}}",
+      "editEnv": "Edit environment {{name}}",
+      "save": "Save",
+      "renameKeepsCompose": "Renaming does not change the Compose project name already deployed; the containers on the host stay as they are.",
+      "typeName": "Type {{name}} to confirm",
+      "deleteProject": "Delete project {{name}}",
+      "deleteProjectWhat": "The project is removed from HazelminX and cannot be brought back.",
+      "deleteEnv": "Delete environment {{name}}",
+      "deleteEnvWhat": "The environment is removed from the project and cannot be brought back.",
+      "deleteSubmit": "Delete",
+      "hasEnvironments_one": "The project still has {{count}} environment; delete it first.",
+      "hasEnvironments_other": "The project still has {{count}} environments; delete them first.",
+      "hasUnit": "The environment still has a Compose unit; remove it first.",
+      "refusedEnvironments": "Not deleted: the project still has environments. Delete them first.",
+      "refusedUnit": "Not deleted: the environment still has a Compose unit. Remove it first.",
+      "removeUnit": "Remove Compose {{name}}",
+      "removeUnitWhat": "The Compose files, secret files and deployment records are removed from HazelminX.",
+      "removeUnitKeeps": "Containers, images and data on the host are not touched and keep running. Stopping them is done on the host.",
+      "removeUnitSubmit": "Remove"
+    }
   },
   "settings": {
     "menu": "Settings menu",

@@ -379,3 +379,88 @@ func TestComposeUnitInputLimits(t *testing.T) {
 		t.Fatalf("invalid compose: %d %s", r.Code, r.Raw)
 	}
 }
+
+// TestProjectChangesStayInsideTheProject is the two-account check for the
+// manage actions (ticket 044.4): an admin of project A can neither rename nor
+// delete project B, its environment or its unit, and cannot reach B's
+// environment by naming it under A's path, where the scope check passes.
+func TestProjectChangesStayInsideTheProject(t *testing.T) {
+	ph := newProjectsHarness(t)
+	owner := ph.owner
+	mk := func(name string) (pbase, ebase string) {
+		r := owner.do(http.MethodPost, "/management/v1/projects", map[string]any{"name": name}, nil)
+		if r.Code != 201 {
+			t.Fatalf("create %s: %d %s", name, r.Code, r.Raw)
+		}
+		pbase = "/management/v1/projects/" + obj(r.Body["project"])["id"].(string)
+		r = owner.do(http.MethodPost, pbase+"/environments", map[string]any{"name": "production"}, nil)
+		if r.Code != 201 {
+			t.Fatalf("create env of %s: %d %s", name, r.Code, r.Raw)
+		}
+		ebase = pbase + "/environments/" + obj(r.Body["environment"])["id"].(string)
+		if r := owner.do(http.MethodPost, ebase+"/compose", unitBody(nil), nil); r.Code != 201 {
+			t.Fatalf("import unit of %s: %d %s", name, r.Code, r.Raw)
+		}
+		return pbase, ebase
+	}
+	aBase, _ := mk("alpha")
+	bBase, bEnv := mk("beta")
+	aID := strings.TrimPrefix(aBase, "/management/v1/projects/")
+	bEnvID := bEnv[strings.LastIndex(bEnv, "/")+1:]
+	attacker := ph.createUser(owner, "alphaadmin", iam.RoleProjectAdmin, iam.Scope{Kind: iam.ScopeProject, ID: aID}, "10.0.0.21")
+
+	// The versions an attacker would need are the ones the owner reads.
+	pTag := etag(owner.do(http.MethodGet, bBase, nil, nil))
+	eTag := etag(owner.do(http.MethodGet, bEnv, nil, nil))
+	uTag := etag(owner.do(http.MethodGet, bEnv+"/compose", nil, nil))
+	before := owner.do(http.MethodGet, bEnv+"/compose", nil, nil).Raw
+
+	// Its own project works, so a refusal below is about the other project.
+	if r := attacker.do(http.MethodPatch, aBase, map[string]any{"description": "mine"}, etag(attacker.do(http.MethodGet, aBase, nil, nil))); r.Code != 200 {
+		t.Fatalf("admin of alpha changing alpha: %d %s", r.Code, r.Raw)
+	}
+
+	crossed := aBase + "/environments/" + bEnvID
+	for _, c := range []struct {
+		name, method, path string
+		body               any
+		tag                map[string]string
+	}{
+		{"rename beta", http.MethodPatch, bBase, map[string]any{"name": "taken"}, pTag},
+		{"delete beta", http.MethodDelete, bBase, nil, pTag},
+		{"add an environment to beta", http.MethodPost, bBase + "/environments", map[string]any{"name": "evil"}, nil},
+		{"rename beta's environment", http.MethodPatch, bEnv, map[string]any{"name": "taken"}, eTag},
+		{"delete beta's environment", http.MethodDelete, bEnv, nil, eTag},
+		{"replace beta's unit", http.MethodPut, bEnv + "/compose", unitBody(nil), uTag},
+		{"delete beta's unit", http.MethodDelete, bEnv + "/compose", nil, uTag},
+		{"read beta's environment under alpha", http.MethodGet, crossed, nil, nil},
+		{"rename beta's environment under alpha", http.MethodPatch, crossed, map[string]any{"name": "taken"}, eTag},
+		{"delete beta's environment under alpha", http.MethodDelete, crossed, nil, eTag},
+		{"read beta's unit under alpha", http.MethodGet, crossed + "/compose", nil, nil},
+		{"replace beta's unit under alpha", http.MethodPut, crossed + "/compose", unitBody(nil), uTag},
+		{"delete beta's unit under alpha", http.MethodDelete, crossed + "/compose", nil, uTag},
+	} {
+		r := attacker.do(c.method, c.path, c.body, c.tag)
+		if r.Code != 404 {
+			t.Errorf("%s: %d %s", c.name, r.Code, r.Raw)
+		}
+		// Nothing of beta is described in the refusal.
+		if strings.Contains(r.Raw, "beta") || strings.Contains(r.Raw, "services") {
+			t.Errorf("%s: the answer describes beta: %s", c.name, r.Raw)
+		}
+	}
+
+	// Beta is as it was: same project, environment and unit versions, same content.
+	if got := etag(owner.do(http.MethodGet, bBase, nil, nil)); got["If-Match"] != pTag["If-Match"] {
+		t.Fatalf("beta changed: %v", got)
+	}
+	if got := etag(owner.do(http.MethodGet, bEnv, nil, nil)); got["If-Match"] != eTag["If-Match"] {
+		t.Fatalf("beta's environment changed: %v", got)
+	}
+	if got := owner.do(http.MethodGet, bEnv+"/compose", nil, nil).Raw; got != before {
+		t.Fatalf("beta's unit changed:\n%s\n%s", before, got)
+	}
+	if r := owner.do(http.MethodGet, bBase+"/environments", nil, nil); len(r.Body["items"].([]any)) != 1 {
+		t.Fatalf("beta's environments: %s", r.Raw)
+	}
+}

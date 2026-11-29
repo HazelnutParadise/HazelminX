@@ -70,6 +70,12 @@ export const projectsApi = {
   list: (signal?: AbortSignal) => readWholeList<Project>(`${BASE}/projects`, signal),
   get: (id: string) => apiFetch<S["projectResponse"]>(`${BASE}/projects/${enc(id)}`),
   create: (body: S["ProjectInput"]) => apiFetch<S["projectResponse"]>(`${BASE}/projects`, { method: "POST", body }),
+  /** Renames or describes a project; `version` is the one it was read at. */
+  update: (id: string, version: number, body: S["ProjectPatch"]) =>
+    apiFetch<S["projectResponse"]>(`${BASE}/projects/${enc(id)}`, { method: "PATCH", body, headers: ifMatch(version) }),
+  /** Deletes a project. Core refuses while it still has environments (RESOURCE_REFERENCED). */
+  remove: (id: string, version: number) =>
+    apiFetch<void>(`${BASE}/projects/${enc(id)}`, { method: "DELETE", headers: ifMatch(version) }),
   environments: (id: string, signal?: AbortSignal) =>
     readWholeList<Environment>(`${BASE}/projects/${enc(id)}/environments`, signal),
   /** Changes an environment's own fields (here: its purpose level); `version` is the one it was read at. */
@@ -77,6 +83,12 @@ export const projectsApi = {
     apiFetch<{ environment: Environment }>(`${BASE}/projects/${enc(id)}/environments/${enc(envId)}`, {
       method: "PATCH",
       body,
+      headers: ifMatch(version),
+    }),
+  /** Deletes an environment. Core refuses while it still has a Compose unit (RESOURCE_REFERENCED). */
+  removeEnvironment: (id: string, envId: string, version: number) =>
+    apiFetch<void>(`${BASE}/projects/${enc(id)}/environments/${enc(envId)}`, {
+      method: "DELETE",
       headers: ifMatch(version),
     }),
   createEnvironment: (id: string, body: S["EnvironmentInput"]) =>
@@ -91,6 +103,9 @@ export const projectsApi = {
       body,
       headers: ifMatch(version),
     }),
+  /** Removes the unit from HazelminX. Nothing is sent to the host: what it deployed keeps running. */
+  removeUnit: (p: string, e: string, version: number) =>
+    apiFetch<void>(`${env(p, e)}/compose`, { method: "DELETE", headers: ifMatch(version) }),
   check: (p: string, e: string, body: UnitInput) =>
     apiFetch<{ analysis: Analysis }>(`${env(p, e)}/compose/check`, { method: "POST", body }),
   preview: (p: string, e: string) => apiFetch<{ preview: Preview }>(`${env(p, e)}/compose/preview`),

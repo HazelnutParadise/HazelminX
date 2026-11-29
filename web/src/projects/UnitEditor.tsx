@@ -29,6 +29,7 @@ import { envHref } from "./paths";
 import { NAME_PATTERN } from "./names";
 import { VersionConflict } from "../components/VersionConflict";
 import { isApiError } from "../auth/api";
+import { LeaveGuard } from "../components/LeaveGuard";
 
 /** One file in the editor. A stored secret file has no content here: it is kept unless replaced. */
 interface DraftFile {
@@ -119,6 +120,18 @@ export function UnitEditor({ project: p, env, current }: { project: Project; env
     ),
   });
 
+  // What the editor started from, as the request it would send: a difference is an unsaved change.
+  const now = JSON.stringify(input());
+  const [initial] = useState(now);
+  const dirty = now !== initial;
+  // Set right before the editor itself moves on (the edit was saved, or dropped after a conflict), and read
+  // when the move is decided: a state would still hold the old answer at that moment.
+  const settled = useRef(false);
+  const leave = () => {
+    settled.current = true;
+    void navigate(envHref(p.id, env.id));
+  };
+
   const check = useMutation({
     mutationFn: () => projectsApi.check(p.id, env.id, input()),
     onSuccess: (r) => setChecked(r.analysis),
@@ -131,7 +144,7 @@ export function UnitEditor({ project: p, env, current }: { project: Project; env
     onSuccess: async (r) => {
       qc.setQueryData(projectKeys.unit(p.id, env.id), r);
       await qc.invalidateQueries({ queryKey: projectKeys.preview(p.id, env.id) });
-      void navigate(envHref(p.id, env.id));
+      leave();
     },
   });
 
@@ -321,6 +334,7 @@ export function UnitEditor({ project: p, env, current }: { project: Project; env
         </>
       )}
 
+      <LeaveGuard dirty={dirty} settled={settled} />
       <div className="hx-action-bar">
         {problems.length > 0 && (
           <ul className="hx-problems" aria-label={t("projects.editor.problemsLabel")}>
@@ -332,7 +346,7 @@ export function UnitEditor({ project: p, env, current }: { project: Project; env
         {isApiError(save.error, "VERSION_MISMATCH") ? (
           <VersionConflict
             error={save.error}
-            onDiscard={() => void navigate(envHref(p.id, env.id))}
+            onDiscard={leave}
             onReload={() => void qc.invalidateQueries({ queryKey: projectKeys.unit(p.id, env.id) })}
           />
         ) : (
