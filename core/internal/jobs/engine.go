@@ -34,6 +34,10 @@ type Options struct {
 	// out of inodes, say). A non-nil answer fails the job in precheck,
 	// before anything was changed.
 	Precheck func(ctx context.Context, j *Job) *StepError
+	// ControlGeneration, when set, gives the generation a new job is
+	// stamped with (ENG-010, decision 0040). A job keeps the generation it
+	// was submitted under. Unset, jobs carry 0.
+	ControlGeneration func(ctx context.Context) (int64, error)
 	// MaxReconcileReruns caps how many times reconciliation re-runs one
 	// step, whether because it is retryable and has no completion record or
 	// because the executor says it never began (default 3). One more leaves
@@ -225,9 +229,16 @@ func (e *Engine) Submit(ctx context.Context, req SubmitRequest) (job *Job, dedup
 	case !errors.Is(err, ErrNotFound):
 		return nil, false, err
 	}
+	var generation int64
+	if e.opts.ControlGeneration != nil {
+		if generation, err = e.opts.ControlGeneration(ctx); err != nil {
+			return nil, false, fmt.Errorf("read the control generation: %w", err)
+		}
+	}
 	now := e.now()
 	j := &Job{
 		ID:                  newID(),
+		ControlGeneration:   generation,
 		RequestID:           req.RequestID,
 		RequestHash:         hash,
 		Kind:                req.Kind,

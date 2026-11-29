@@ -22,6 +22,7 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/api"
 	"github.com/HazelnutParadise/hazelminx/core/internal/config"
 	"github.com/HazelnutParadise/hazelminx/core/internal/confirm"
+	"github.com/HazelnutParadise/hazelminx/core/internal/control"
 	"github.com/HazelnutParadise/hazelminx/core/internal/engines"
 	"github.com/HazelnutParadise/hazelminx/core/internal/github"
 	"github.com/HazelnutParadise/hazelminx/core/internal/gitunits"
@@ -105,7 +106,24 @@ func run(args []string) error {
 	// raw points are kept 48 hours and 5-minute rollups 90 days. The job
 	// engine asks it before queueing a job that writes on a host (T-165).
 	hostMetrics := hostmetrics.NewStore(st.DB, nil)
-	engine := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{FreeBytes: jobs.FreeBytesOf(cfg.DataDir), Precheck: hostMetrics.JobPrecheck})
+	// Control generation (ticket 090.1, decision 0040): every job is stamped
+	// with it, nodes refuse a lower one than they have seen, and a Core that
+	// is refused stops sending work to nodes.
+	controlStore := control.New(st.DB, nil)
+	if err := takeOverControl(ctx, controlStore, cfg.TakeOverControl, os.Stderr); err != nil {
+		return err
+	}
+	guard := &control.Guard{Store: controlStore}
+	if err := guard.Load(ctx); err != nil {
+		return fmt.Errorf("refusing to start, control state: %w", err)
+	}
+	engine := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{FreeBytes: jobs.FreeBytesOf(cfg.DataDir), ControlGeneration: controlStore.Generation,
+		Precheck: func(ctx context.Context, j *jobs.Job) *jobs.StepError {
+			if e := guard.Precheck(ctx, j); e != nil {
+				return e
+			}
+			return hostMetrics.JobPrecheck(ctx, j)
+		}})
 	// Node registry (ticket 019): which nodes may connect, enrollment on the
 	// agent listener, certificate rotation, revocation and maintenance.
 	registry, err := nodereg.New(nodereg.Options{DB: st.DB, PKI: pki, IssuerKeyPEM: issuer.PublicKeyPEM(), Jobs: engine,
@@ -131,6 +149,13 @@ func run(args []string) error {
 		StorageReports: hoststorage.Reporter{Store: hostStorage, NodeID: registry.NodeIDByFingerprint},
 		OnReady: func(s *nodes.Session, inFlight []string) {
 			go registry.OnReady(s)
+			// A node that has not accepted a step of the current control
+			// generation gets a read-only re-check, so that it journals
+			// the generation and refuses an earlier Core from then on.
+			go claimNode(ctx, guard, s.NodeID(), s.Info().ConnectedAt, func(ctx context.Context, fp, requestID string) error {
+				_, _, err := engine.Submit(ctx, jobs.SubmitRequest{RequestID: requestID, Kind: nodes.KindNodeRecheck, Node: fp, Requester: "system:control"})
+				return err
+			})
 			// Core's copy of the host change ledger (spec 55.1) catches up
 			// as soon as a node connects.
 			go func() { _, _ = ledgers.SyncNode(ctx, s.NodeID()) }()
@@ -171,6 +196,8 @@ func run(args []string) error {
 	registry.AttachChannel(hub)
 	runner := nodes.NewStepRunner(hub)
 	runner.Gate = registry.GateJob
+	runner.OnStale = guard.OnStale
+	runner.OnAccepted = guard.OnAccepted
 	reconciler = &nodes.Reconciler{Engine: engine, Runner: runner}
 	if err := engine.Register(&nodes.InspectHandler{Runner: runner}); err != nil {
 		return err
@@ -219,7 +246,7 @@ func run(args []string) error {
 	router.MountIAM(identity, api.IAMOptions{PublicOrigin: cfg.PublicOrigin})
 	// Platform degradation (addendum 03 機制四): while the database takes no
 	// writes, state-changing calls answer PLATFORM_DEGRADED.
-	router.SetPlatformState(api.DatabaseWriteProbe(st.CheckWritable, 5*time.Second, nil))
+	router.SetPlatformState(platformState(api.DatabaseWriteProbe(st.CheckWritable, 5*time.Second, nil), guard))
 	// Jobs mount on the authenticated group, so MountIAM must run first.
 	router.RegisterJobs(engine)
 	router.RegisterAgentConnections(hub)

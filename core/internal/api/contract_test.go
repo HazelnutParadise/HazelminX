@@ -570,6 +570,14 @@ func TestPlatformDegradedRefusesNewJobs(t *testing.T) {
 	if r := ch.owner.do("POST", "/management/v1/jobs", map[string]any{"requestId": "cleanup", "kind": "demo.install"}, nil); r.Code != http.StatusAccepted {
 		t.Fatalf("allowed kind: %+v", r)
 	}
+	// control-superseded refuses only work for nodes, and the job engine
+	// does that with its own reason: a request is not refused here by kind.
+	ch.srv.SetPlatformState(func() *PlatformDegradation {
+		return &PlatformDegradation{Mode: "control-superseded", NodeWorkOnly: true}
+	})
+	if r := ch.owner.do("POST", "/management/v1/jobs", map[string]any{"requestId": "core-side", "kind": "demo.install"}, nil); r.Code != http.StatusAccepted {
+		t.Fatalf("Core-side work while superseded: %+v", r)
+	}
 }
 
 func userID(t *testing.T, c *client) string {

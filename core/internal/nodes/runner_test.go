@@ -248,14 +248,17 @@ func (j *journalAgent) handle(m any) []any {
 	return nil
 }
 
-func newEngine(t *testing.T) *jobs.Engine {
+func newEngine(t *testing.T) *jobs.Engine { return newEngineWith(t, jobs.Options{}) }
+
+func newEngineWith(t *testing.T, opts jobs.Options) *jobs.Engine {
 	t.Helper()
 	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "core.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	return jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	opts.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	return jobs.New(jobs.NewSQLStore(st.DB), opts)
 }
 
 // NOD-002 / T-028 / SEC-008: the agent did the step but the connection
@@ -415,5 +418,79 @@ func TestRunnerJournalUnavailableIsRetryable(t *testing.T) {
 	var se *jobs.StepError
 	if !errors.As(err, &se) || se.Code != protocol.StepRejectJournalUnavailable || !se.Retryable {
 		t.Fatalf("got %v", err)
+	}
+}
+
+// ENG-010 / T-032: a node that has seen a newer generation refuses the step.
+// When the job carried this Core's current generation, a newer Core is in
+// control; when it was stamped before a takeover, the job is simply old.
+func TestRunnerTellsASupersededCoreFromAJobThatPredatesATakeover(t *testing.T) {
+	core := startCore(t, HubOptions{})
+	a, n := connect(t, core, agentOpts{})
+	a.serve(t, func(m any) []any {
+		if s, ok := m.(*protocol.StepExecute); ok {
+			return []any{&protocol.StepRejected{Type: protocol.TypeStepRejected, RequestID: s.RequestID, JobID: s.JobID, Step: s.Step,
+				Code: protocol.StepRejectStaleControlGeneration, Message: "control generation 4 is below the journal's highest 9"}}
+		}
+		return nil
+	})
+	job, step := testJob(n.fp)
+	r := NewStepRunner(core.hub)
+	var asked []int64
+	current := true
+	r.OnStale = func(_ context.Context, node string, generation int64) bool {
+		if node != n.fp {
+			t.Errorf("node %q", node)
+		}
+		asked = append(asked, generation)
+		return current
+	}
+	_, err := r.Execute(context.Background(), job, step, &recorder{}, Action{Name: protocol.CapAgentInfo, Version: 1})
+	var se *jobs.StepError
+	if !errors.As(err, &se) || se.Code != CodeControlSuperseded || se.Retryable || !se.NothingChanged {
+		t.Fatalf("want CONTROL_SUPERSEDED, nothing changed, not retryable: %v", err)
+	}
+	mustContain(t, se.Summary, "another HazelminX server has taken over")
+	current = false
+	_, err = r.Execute(context.Background(), job, step, &recorder{}, Action{Name: protocol.CapAgentInfo, Version: 1})
+	if !errors.As(err, &se) || se.Code != CodeJobPredatesTakeover || se.Retryable || !se.NothingChanged {
+		t.Fatalf("want JOB_PREDATES_TAKEOVER: %v", err)
+	}
+	mustContain(t, se.Summary, "submit it again")
+	if len(asked) != 2 || asked[0] != job.ControlGeneration {
+		t.Fatalf("asked about %v, job generation %d", asked, job.ControlGeneration)
+	}
+}
+
+// A step the agent accepted tells Core the node has journaled the job's
+// generation; a refused step tells it nothing.
+func TestRunnerReportsTheGenerationANodeAccepted(t *testing.T) {
+	core := startCore(t, HubOptions{})
+	a, n := connect(t, core, agentOpts{})
+	refuse := false
+	a.serve(t, func(m any) []any {
+		if s, ok := m.(*protocol.StepExecute); ok {
+			if refuse {
+				return []any{&protocol.StepRejected{Type: protocol.TypeStepRejected, RequestID: s.RequestID, JobID: s.JobID, Step: s.Step, Code: protocol.StepRejectExpired, Message: "late"}}
+			}
+			return []any{event(s, 1, protocol.EventStarted, nil), event(s, 2, protocol.EventCompleted, nil)}
+		}
+		return nil
+	})
+	job, step := testJob(n.fp)
+	r := NewStepRunner(core.hub)
+	type claim struct {
+		node string
+		gen  int64
+	}
+	var got []claim
+	r.OnAccepted = func(_ context.Context, node string, generation int64) { got = append(got, claim{node, generation}) }
+	if _, err := r.Execute(context.Background(), job, step, &recorder{}, Action{Name: protocol.CapAgentInfo, Version: 1}); err != nil {
+		t.Fatal(err)
+	}
+	refuse = true
+	_, _ = r.Execute(context.Background(), job, step, &recorder{}, Action{Name: protocol.CapAgentInfo, Version: 1})
+	if len(got) != 1 || got[0] != (claim{n.fp, job.ControlGeneration}) {
+		t.Fatalf("claims: %+v", got)
 	}
 }

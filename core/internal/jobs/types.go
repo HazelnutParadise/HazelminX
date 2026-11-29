@@ -268,7 +268,9 @@ type Job struct {
 	FinishedAt      *time.Time `json:"finishedAt,omitempty"`
 	LastHeartbeatAt *time.Time `json:"lastHeartbeatAt,omitempty"`
 
-	// ControlGeneration is recorded now and enforced by ticket 090 (ENG-010).
+	// ControlGeneration is the control generation the job was submitted
+	// under (ENG-010, decision 0040). Every step sent to a node carries it,
+	// and a node that has accepted a newer one refuses the step.
 	ControlGeneration int64 `json:"controlGeneration"`
 
 	Steps       []Step `json:"steps"`

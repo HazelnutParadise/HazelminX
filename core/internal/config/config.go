@@ -33,6 +33,9 @@ type Config struct {
 	// DiscardIncompleteNodePKI lets this start set aside the leftover half
 	// of a node PKI and create a new one (flag only; see ticket 123).
 	DiscardIncompleteNodePKI bool
+	// TakeOverControl makes this start issue a new control generation
+	// (flag only; ticket 090.1, decision 0040).
+	TakeOverControl bool
 }
 
 // Defaults match the install layout in engineering/architecture.md and spec chapter 37.
@@ -69,6 +72,7 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	fs.StringVar(&cfg.LogFormat, "log-format", cfg.LogFormat, "log format: json or text")
 	fs.StringVar(&cfg.PublicOrigin, "public-origin", cfg.PublicOrigin, "address users open the panel at, e.g. https://panel.example.com (passkeys bind to its host)")
 	fs.BoolVar(&cfg.DiscardIncompleteNodePKI, "discard-incomplete-node-pki", false, "recovery: if only one of the two node PKI secrets exists and no node has been added, set it aside and create a new node PKI")
+	fs.BoolVar(&cfg.TakeOverControl, "take-over-control", false, "takeover: issue a new control generation so nodes refuse commands from any earlier HazelminX server. Use after restoring a backup, once the old server is known to be stopped")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
 	}

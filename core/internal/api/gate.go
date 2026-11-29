@@ -23,6 +23,10 @@ const PlatformDBReadOnly = "database-read-only"
 type PlatformDegradation struct {
 	Mode       string
 	AllowKinds []string
+	// NodeWorkOnly marks a mode in which only work sent to nodes is
+	// refused, by the job engine's precheck with its own reason
+	// (control-superseded). Requests are not refused here by kind.
+	NodeWorkOnly bool
 }
 
 // SetPlatformState installs the platform degradation probe. Ticket 017
@@ -116,7 +120,7 @@ func (s *Server) readOnlyGate() gin.HandlerFunc {
 func (s *Server) writeBlockers(ctx context.Context, kind string, st ResourceState, res []jobs.ResourceRef) ([]apiError, error) {
 	var out []apiError
 	if s.platform != nil {
-		if d := s.platform(); d != nil && !slices.Contains(d.AllowKinds, kind) {
+		if d := s.platform(); d != nil && !d.NodeWorkOnly && !slices.Contains(d.AllowKinds, kind) {
 			e := newError(CodePlatformDegraded, "the platform is degraded ("+d.Mode+"); this operation is not available until it recovers")
 			e.Details = map[string]any{"mode": d.Mode}
 			out = append(out, e)

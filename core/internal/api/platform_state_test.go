@@ -47,6 +47,12 @@ func TestPlatformStateSaysWhetherThePlatformIsDegraded(t *testing.T) {
 	if len(kinds) != 1 || kinds[0] != "platform.cleanup" {
 		t.Fatalf("allowed kinds: %s", r.Raw)
 	}
+	// Superseded by another server: shown as degraded, other changes go on.
+	mode = &PlatformDegradation{Mode: "control-superseded", NodeWorkOnly: true}
+	r = owner.do(http.MethodGet, path, nil, nil)
+	if r.Body["degraded"] != true || r.Body["mode"] != "control-superseded" || r.Body["writable"] != true {
+		t.Fatalf("superseded: %s", r.Raw)
+	}
 	// Recovery is seen on the next read.
 	mode = nil
 	if r = owner.do(http.MethodGet, path, nil, nil); r.Body["degraded"] != false {
