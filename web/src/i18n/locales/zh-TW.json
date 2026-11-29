@@ -193,6 +193,12 @@
     "discard": "離開，不儲存",
     "stay": "繼續編輯"
   },
+  "dialog": {
+    "unsaved": "輸入的內容還沒儲存。",
+    "keepEditing": "繼續編輯",
+    "discard": "不儲存，關閉",
+    "saveAndClose": "儲存並關閉"
+  },
   "approvals": {
     "tab": "待批准",
     "jobsTab": "工作",
@@ -223,6 +229,10 @@
     "readOnly": {
       "title": "平台目前只能讀取",
       "detail": "平台資料庫無法寫入，所有變更暫時停用。查看與日誌照常，主機上的服務不受影響。恢復後這一列會自己消失。"
+    },
+    "superseded": {
+      "title": "另一台 HazelminX 伺服器接管了主機",
+      "detail": "有主機拒絕了這台伺服器的命令，因為它已經接受過較新的伺服器。這台不再對那些主機送工作，其他主機照常。先確認哪一台伺服器才是要用的，停掉另一台，再以 --take-over-control 啟動要用的那一台。"
     },
     "other": {
       "title": "平台降級中",
@@ -600,12 +610,6 @@
       "fingerprint": "金鑰指紋",
       "id": "主機 ID",
       "createdAt": "加入時間"
-    },
-    "dialog": {
-      "unsaved": "輸入的內容還沒儲存。",
-      "keepEditing": "繼續編輯",
-      "discard": "不儲存，關閉",
-      "saveAndClose": "儲存並關閉"
     },
     "edit": {
       "title": "改名與標籤：{{name}}",

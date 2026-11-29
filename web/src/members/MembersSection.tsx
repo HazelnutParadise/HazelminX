@@ -1,5 +1,5 @@
+import { AppDialog } from "../components/AppDialog";
 import { Button } from "@cloudflare/kumo/components/button";
-import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { Input } from "@cloudflare/kumo/components/input";
 import { Select } from "@cloudflare/kumo/components/select";
 import { Table } from "@cloudflare/kumo/components/table";
@@ -346,30 +346,6 @@ function WriteAction({
   );
 }
 
-function Frame({
-  title,
-  children,
-  actions,
-  onClose,
-  sticky = false,
-}: {
-  title: string;
-  children: ReactNode;
-  actions: ReactNode;
-  onClose: () => void;
-  sticky?: boolean;
-}) {
-  return (
-    <Dialog.Root open disablePointerDismissal={sticky} onOpenChange={(o: boolean) => !o && onClose()}>
-      <Dialog className="hx-dialog" size="base">
-        <Dialog.Title className="hx-dialog-title">{title}</Dialog.Title>
-        <div className="hx-dialog-body">{children}</div>
-        <div className="hx-dialog-actions">{actions}</div>
-      </Dialog>
-    </Dialog.Root>
-  );
-}
-
 /** Role and scope pickers shared by the invitation and the role dialog. */
 function GrantFields({
   value,
@@ -467,10 +443,11 @@ function InviteDialog({
     gcTime: 0,
   });
   return (
-    <Frame
+    <AppDialog
       title={t("members.invite.title")}
       onClose={onClose}
-      sticky={label !== "" || invite.isPending}
+      dirty={label !== ""}
+      busy={invite.isPending}
       actions={
         <>
           <Button variant="secondary" onClick={onClose} disabled={invite.isPending}>
@@ -521,7 +498,7 @@ function InviteDialog({
         />
         {invite.isError && <ApiErrorMessage error={invite.error as unknown as ApiError} />}
       </form>
-    </Frame>
+    </AppDialog>
   );
 }
 
@@ -531,10 +508,10 @@ function IssuedDialog({ issued, onClose }: { issued: IssuedInvitation; onClose: 
   const [copied, copy] = useCopy();
   const link = inviteLink(issued.path);
   return (
-    <Frame
+    <AppDialog
       title={t("members.issued.title", { name: issued.invitation.label })}
       onClose={onClose}
-      sticky
+      noBackdropClose
       actions={
         <Button variant="primary" onClick={onClose}>
           {t("members.issued.done")}
@@ -556,7 +533,7 @@ function IssuedDialog({ issued, onClose }: { issued: IssuedInvitation; onClose: 
       <p className="hx-note">
         {t(`members.delivery.${issued.delivery}`, { defaultValue: t("members.delivery.manual") })}
       </p>
-    </Frame>
+    </AppDialog>
   );
 }
 
@@ -578,9 +555,10 @@ function WithdrawDialog({
     },
   });
   return (
-    <Frame
+    <AppDialog
       title={t("members.withdraw.title", { name: invitation.label })}
       onClose={onClose}
+      busy={withdraw.isPending}
       actions={
         <>
           <Button variant="secondary" onClick={onClose} disabled={withdraw.isPending}>
@@ -594,7 +572,7 @@ function WithdrawDialog({
     >
       <p>{t("members.withdraw.what")}</p>
       {withdraw.isError && <ApiErrorMessage error={withdraw.error as unknown as ApiError} />}
-    </Frame>
+    </AppDialog>
   );
 }
 
@@ -614,7 +592,7 @@ function StatusDialog({ user, onClose, onDone }: { user: UserDetail; onClose: ()
   });
   if (result) {
     return (
-      <Frame
+      <AppDialog
         title={t("members.statusDialog.doneTitle", { name })}
         onClose={onClose}
         actions={
@@ -631,13 +609,14 @@ function StatusDialog({ user, onClose, onDone }: { user: UserDetail; onClose: ()
         {(result.jobsCancelRequested ?? []).length > 0 && (
           <p className="hx-note">{t("members.statusDialog.jobsNote")}</p>
         )}
-      </Frame>
+      </AppDialog>
     );
   }
   return (
-    <Frame
+    <AppDialog
       title={t(disabling ? "members.statusDialog.disableTitle" : "members.statusDialog.enableTitle", { name })}
       onClose={onClose}
+      busy={change.isPending}
       actions={
         <>
           <Button variant="secondary" onClick={onClose} disabled={change.isPending}>
@@ -655,7 +634,7 @@ function StatusDialog({ user, onClose, onDone }: { user: UserDetail; onClose: ()
     >
       <p>{t(disabling ? "members.statusDialog.disableWhat" : "members.statusDialog.enableWhat")}</p>
       {change.isError && <ApiErrorMessage error={change.error as unknown as ApiError} />}
-    </Frame>
+    </AppDialog>
   );
 }
 
@@ -693,10 +672,10 @@ function RolesDialog({
   const remove = useMutation({ mutationFn: (id: string) => membersApi.unassign(userId, id), onSuccess: done });
   const lines = grantLines(user.assignments ?? [], names, t);
   return (
-    <Frame
+    <AppDialog
       title={t("members.roles.title", { name })}
       onClose={onClose}
-      sticky={add.isPending || remove.isPending}
+      busy={add.isPending || remove.isPending}
       actions={
         <Button variant="secondary" onClick={onClose}>
           {t("members.close")}
@@ -741,6 +720,6 @@ function RolesDialog({
           </Button>
         </div>
       </form>
-    </Frame>
+    </AppDialog>
   );
 }

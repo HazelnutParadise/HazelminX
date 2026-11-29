@@ -1,11 +1,11 @@
 import { Button, LinkButton } from "@cloudflare/kumo/components/button";
-import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { Input } from "@cloudflare/kumo/components/input";
 import { Table } from "@cloudflare/kumo/components/table";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
+import { AppDialog } from "../components/AppDialog";
 import { PICK_REPO_PATH } from "../github/paths";
 import { PageHead } from "../shell/PageShell";
 import { ListFoot } from "../lists/ListFoot";
@@ -184,44 +184,38 @@ export function NameDialog({
   const { t } = useTranslation();
   const [name, setName] = useState("");
   const valid = NAME_PATTERN.test(name);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (valid && !busy) onSubmit(name);
-  };
   return (
-    <Dialog.Root
-      open
-      disablePointerDismissal={dirty || name !== "" || busy}
-      onOpenChange={(o: boolean) => !o && !busy && onClose()}
+    <AppDialog
+      title={title}
+      dirty={dirty || name !== ""}
+      busy={busy}
+      onClose={onClose}
+      onSubmit={() => valid && !busy && onSubmit(name)}
+      onSaveAndClose={valid ? () => onSubmit(name) : undefined}
+      actions={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            {t("projects.cancel")}
+          </Button>
+          <Button variant="primary" type="submit" disabled={!valid} loading={busy}>
+            {submitLabel}
+          </Button>
+        </>
+      }
     >
-      <Dialog className="hx-dialog" size="base">
-        <Dialog.Title className="hx-dialog-title">{title}</Dialog.Title>
-        <form onSubmit={submit}>
-          <div className="hx-dialog-body hx-form">
-            <Input
-              label={nameLabel}
-              value={name}
-              spellCheck={false}
-              autoComplete="off"
-              className="hx-mono"
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
-              description={t("projects.nameRule")}
-              error={name !== "" && !valid ? t("projects.nameInvalid") : undefined}
-            />
-            {extra}
-            <ProjectError error={error} />
-          </div>
-          <div className="hx-dialog-actions">
-            <Button variant="secondary" onClick={onClose} disabled={busy}>
-              {t("projects.cancel")}
-            </Button>
-            <Button variant="primary" type="submit" disabled={!valid} loading={busy}>
-              {submitLabel}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
-    </Dialog.Root>
+      <Input
+        label={nameLabel}
+        value={name}
+        spellCheck={false}
+        autoComplete="off"
+        className="hx-mono"
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
+        description={t("projects.nameRule")}
+        error={name !== "" && !valid ? t("projects.nameInvalid") : undefined}
+      />
+      {extra}
+      <ProjectError error={error} />
+    </AppDialog>
   );
 }
 

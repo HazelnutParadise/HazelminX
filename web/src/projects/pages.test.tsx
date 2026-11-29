@@ -327,6 +327,15 @@ describe("platform degradation (ROB-004, T-160)", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "新增專案" })).toBeEnabled());
   });
 
+  it("superseded by another server: the bar says what happened and what to do, and other changes stay enabled", async () => {
+    core("owner", { [PS]: state({ degraded: true, mode: "control-superseded" }) });
+    renderAt("/projects");
+    expect(await screen.findByText("另一台 HazelminX 伺服器接管了主機")).toBeInTheDocument();
+    expect(screen.getByText(/--take-over-control/)).toBeInTheDocument();
+    expect(screen.queryByText(/模式：/)).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: "新增專案" })).toBeEnabled());
+  });
+
   it("when the state cannot be read nothing is claimed: no bar, buttons as the permissions say", async () => {
     core("owner", { [PS]: apiError(500, "INTERNAL") });
     renderAt("/projects");
