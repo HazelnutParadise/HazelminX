@@ -532,6 +532,57 @@
   min-width: 0;
 }
 
+/* A table as cards on a phone (ticket 017.9): each row is a card, each cell a line with its column's name in
+   front, and the row's actions sit inside the card. Columns hidden at narrower widths come back, since a card
+   has room for them. Cells carry their column name in data-label; the first cell is the card's title. */
+@media (max-width: 767px) {
+  .hx-table.hx-cards-sm,
+  .hx-table.hx-cards-sm tbody {
+    display: block;
+  }
+  .hx-table.hx-cards-sm thead {
+    display: none;
+  }
+  .hx-table.hx-cards-sm tr {
+    display: block;
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-kumo-line);
+    border-radius: 8px;
+  }
+  .hx-table.hx-cards-sm tr:last-child {
+    margin-bottom: 0;
+  }
+  .hx-table.hx-cards-sm td,
+  .hx-table.hx-cards-sm .c4,
+  .hx-table.hx-cards-sm .c5 {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    border: 0;
+    padding: 4px 0;
+    white-space: normal;
+    min-width: 0;
+  }
+  .hx-table.hx-cards-sm td:first-child {
+    display: block;
+    padding-bottom: 6px;
+  }
+  .hx-table.hx-cards-sm td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 5.5em;
+    font-size: 12.5px;
+    color: var(--text-color-kumo-subtle);
+  }
+  .hx-table.hx-cards-sm td[data-label] > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .hx-table.hx-cards-sm td.hx-acts {
+    padding-top: 8px;
+  }
+}
+
 /* Untrusted text (ROB-007): names wrap whole, hidden characters are drawn as marks. */
 .hx-untrusted {
   overflow-wrap: anywhere;
