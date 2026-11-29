@@ -505,12 +505,13 @@ async fn real_probes_and_user_edit_detection() {
 #[tokio::test]
 #[ignore = "restarts the host; see the test docs"]
 async fn host_power_restarts_a_real_host_only_with_its_own_permission() {
+    // CI runs this file's ignored tests on its own runner, which must not
+    // be restarted: without the second switch the test does nothing.
+    if std::env::var("HAZELMINX_ALLOW_HOST_REBOOT").as_deref() != Ok("1") {
+        eprintln!("skipped: set HAZELMINX_ALLOW_HOST_REBOOT=1 to restart this host");
+        return;
+    }
     require_disposable_root_host();
-    assert_eq!(
-        std::env::var("HAZELMINX_ALLOW_HOST_REBOOT").as_deref(),
-        Ok("1"),
-        "this test restarts the host; set HAZELMINX_ALLOW_HOST_REBOOT=1"
-    );
     let base = fresh_root_dir("hazelminx-e2e-power");
     let ledger_dir = base.join("state").join("ledger");
     let out = Command::new(BIN)
