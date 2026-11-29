@@ -58,6 +58,7 @@
 - Docker Compose 檔案以 `${VAR:?必須設定 VAR}` 宣告必要變數，不用 `env_file` 屬性；交付前執行 `docker compose config --quiet`。
 - Commit 訊息採 Conventional Commits，英文主旨；以當次實際使用模型的 `Co-Authored-By` 行結尾。
 - `web/` 顯示來自主機或他人輸入的名稱（檔名、容器名、標籤、專案名、帳號名）用 `UntrustedName`，程式輸出與日誌用 `AnsiLog`，可能不是 UTF-8 的名稱用 `RawNameText`（都在 `web/src/components/UntrustedText.tsx`）；直接輸出字串會讓方向控制字元把文字倒過來顯示。
+- `web/` 的對話框用 `AppDialog` 或 `DialogShell`（`web/src/components/AppDialog.tsx`）；有輸入或會送請求的對話框不直接寫 `Dialog.Root`：有輸入時傳 `dirty`、請求進行中傳 `busy`，關閉規則（DESIGN.md「對話框關閉規則」）由外框處理。
 - `web/` 的按鈕不用 Kumo 的 `size="sm"`：它只有 23px 高，低於最小點擊尺寸 24px，`e2e/scan.ts` 的版面掃描會擋下來。
 - 改了相依（`core/go.mod`、`agent/Cargo.lock`、`web/package-lock.json`）之後跑 `python3 scripts/licences/gen.py` 並提交產生的三個檔；CI 的 `licences` 工作會擋下過期的清單與不在允許清單內的授權。
 - 設計與實作並行（2026-11-08 使用者決定）：介面不等全部設計完才實作。實作中發現設計缺少畫面、狀態或元件規格時，不自行設計，在回報與 PR 描述用「設計缺口」標題逐條列出（哪一頁、缺什麼）；設計負責人補畫後同步回 `design/` 與 DESIGN.md。

@@ -86,7 +86,8 @@ export function DialogShell({
           <div className="hx-dialog-ask" role="group" aria-label={t("dialog.unsaved")}>
             <span>{t("dialog.unsaved")}</span>
             <div className="hx-dialog-actions">
-              <Button variant="secondary" onClick={() => setAsking(false)}>
+              {/* Focus moves to the question, so a keyboard or screen-reader user meets it at once. */}
+              <Button variant="secondary" autoFocus onClick={() => setAsking(false)}>
                 {t("dialog.keepEditing")}
               </Button>
               <Button variant="secondary" onClick={onClose}>

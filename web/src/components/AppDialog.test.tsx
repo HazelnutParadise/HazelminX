@@ -49,6 +49,7 @@ describe("AppDialog closing (DESIGN.md 對話框關閉規則)", () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("group", { name: "輸入的內容還沒儲存。" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "儲存" })).toBeNull();
+    expect(screen.getByRole("button", { name: "繼續編輯" })).toHaveFocus();
     await userEvent.click(screen.getByRole("button", { name: "繼續編輯" }));
     // The question does not come back when the clicked button disappears and focus moves.
     expect(screen.queryByRole("group", { name: "輸入的內容還沒儲存。" })).toBeNull();
