@@ -221,14 +221,21 @@ export async function layoutIssues(page: Page): Promise<string[]> {
  * and get the expected 401, which Chromium logs as a failed resource; `signedOut` ignores exactly that.
  */
 /**
- * WebKit reports a fetch that was cut off by a navigation as "… cannot load <url> due to access control
- * checks." The requests here go to the page's own origin, where no access control check applies, so for a
- * same-origin URL the line only says the request was cancelled. A URL on another origin is still an error.
+ * A request cut off by a navigation is not an error, but two engines log it as one:
+ * - WebKit: "… cannot load <url> due to access control checks." The requests here go to the page's own
+ *   origin, where no access control check applies, so for a same-origin URL the line only says "cancelled".
+ * - Firefox: "downloadable font: download failed (…): status=2152398850 source: <url>". That status is
+ *   NS_BINDING_ABORTED, the request being aborted; any other status is a real failure.
+ * A URL on another origin is still reported.
  */
 export function isCancelledFetchNoise(text: string, pageUrl: string): boolean {
-  if (!text.endsWith("due to access control checks.")) return false;
+  const webkit = text.endsWith("due to access control checks.");
+  const firefox = text.includes("downloadable font: download failed") && text.includes("status=2152398850 ");
+  if (!webkit && !firefox) return false;
   // The URL arrives with or without its scheme ("http://localhost:5173/…" or "/localhost:5173/…").
-  const hosts = [...text.matchAll(/\/([a-z0-9.-]+(?::\d+)?)\/management\//gi)].map((m) => m[1]);
+  const hosts = [...text.matchAll(/\/([a-z0-9.-]+(?::\d+)?)\/(?:management|node_modules|assets|src)\//gi)].map(
+    (m) => m[1],
+  );
   return hosts.length > 0 && hosts.every((h) => h === new URL(pageUrl).host);
 }
 
