@@ -13,9 +13,9 @@
 
 ## Acceptance criteria
 
-- [ ] `jobs` 與 `iam` 寫入的時間一律是固定 9 位小數。
-- [ ] 一個新的 migration 把既有資料轉成固定格式，轉換前後的時間值相同。
-- [ ] 同一秒內建立、小數位數不同的多筆紀錄，照 `createdAt` 與 `at` 排序的結果等於實際時間順序，有測試。
+- [x] `jobs` 與 `iam` 寫入的時間一律是固定 9 位小數。 — 證據：`TestJobsInTheSameSecondListInTimeOrder`、`TestAuditEventsInTheSameSecondSortInTimeOrder`（檢查每筆長度為 30）
+- [x] 一個新的 migration 把既有資料轉成固定格式，轉換前後的時間值相同。 — 證據：migration 0021（`store/timestamps.go`）；`TestMigration0021PadsTimestampsWithoutChangingThem`、`TestFixedWidthTimestampsLeavesOtherTextAlone`
+- [x] 同一秒內建立、小數位數不同的多筆紀錄，照 `createdAt` 與 `at` 排序的結果等於實際時間順序，有測試。 — 證據：同上兩條排序測試，含 keyset 翻頁；修正前的寫法會得到 `dcbea`
 
 ## Delivery record
 

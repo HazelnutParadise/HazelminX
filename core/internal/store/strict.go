@@ -22,7 +22,8 @@ type migrationHook struct {
 // migrationHooks is keyed by the migration file name without its number, so
 // renumbering a migration does not detach its hook.
 var migrationHooks = map[string]migrationHook{
-	"strict_tables": {foreignKeysOff: true, run: rebuildStrict},
+	"strict_tables":          {foreignKeysOff: true, run: rebuildStrict},
+	"fixed_width_timestamps": {run: fixedWidthTimestamps},
 }
 
 func hookFor(name string) (migrationHook, bool) {

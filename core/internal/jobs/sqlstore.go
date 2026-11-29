@@ -22,7 +22,9 @@ func NewSQLStore(db *sql.DB) *SQLStore { return &SQLStore{db: db} }
 const jobColumns = `id, request_id, request_hash, kind, node, requester, state, state_reason, error_code, progress, last_event_seq,
 	created_at, updated_at, started_at, finished_at, last_heartbeat_at, doc`
 
-func rfc(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+// rfc writes fixed-width UTC timestamps so that the text order of two values
+// is their time order (RFC3339Nano drops trailing zeros).
+func rfc(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000000000Z07:00") }
 
 func rfcPtr(t *time.Time) any {
 	if t == nil {
