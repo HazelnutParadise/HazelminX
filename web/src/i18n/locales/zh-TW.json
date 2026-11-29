@@ -137,8 +137,8 @@
     "retryAfter_other": "{{count}} 秒後可以再試。",
     "impactOf": {
       "read": "這一塊資料沒有顯示。主機和上面執行的東西不受影響。",
-      "change": "這次的變更沒有套用。",
-      "change-unknown": "不確定這次的變更有沒有套用。重新讀取後確認，再決定要不要重做。"
+      "change": "這次的操作沒有生效。",
+      "change-unknown": "不確定這次的操作有沒有生效。重新讀取後確認，再決定要不要重做。"
     },
     "server": "HazelminX 伺服器",
     "web": "HazelminX 網頁介面"
@@ -1613,7 +1613,6 @@
       "validation": "有欄位不符合要求。",
       "referenced": "還有連線在用這個 App，先刪掉那些連線。",
       "forbidden": "你的角色沒有這個操作的權限。",
-      "retryAfter": "約 {{seconds}} 秒後再試。",
       "toConnections": "到連線頁處理"
     },
     "apps": {

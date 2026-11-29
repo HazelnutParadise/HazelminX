@@ -234,7 +234,7 @@ describe("RawMessage", () => {
     const parts = Array.from(container.querySelectorAll("dt"), (d) => d.textContent);
     expect(parts).toEqual(["發生什麼事", "影響", "接下來"]);
     expect(screen.getByText("你的角色沒有這個操作的權限。")).toBeInTheDocument();
-    expect(screen.getByText("這次的變更沒有套用。")).toBeInTheDocument();
+    expect(screen.getByText("這次的操作沒有生效。")).toBeInTheDocument();
     expect(screen.getByText("請擁有者調整你的角色。")).toBeInTheDocument();
     // The evidence is folded, and complete: Core's body, its code, the status and both IDs.
     const details = container.querySelector("details")!;
@@ -270,8 +270,8 @@ describe("RawMessage", () => {
     expect(impactOf(new ApiError({ status: 500, code: "INTERNAL", message: "boom", raw: "boom" }))).toBe("read");
 
     render(<ApiErrorMessage error={lost} />);
-    expect(screen.getByText(/不確定這次的變更有沒有套用/)).toBeInTheDocument();
-    expect(screen.queryByText("這次的變更沒有套用。")).toBeNull();
+    expect(screen.getByText(/不確定這次的操作有沒有生效/)).toBeInTheDocument();
+    expect(screen.queryByText("這次的操作沒有生效。")).toBeNull();
   });
 
   it("lists the wait, the step for the code and Core's own suggestions; unknown suggestions stay as sent", () => {

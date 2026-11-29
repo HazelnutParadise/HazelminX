@@ -55,11 +55,14 @@ export function RawMessage({ summary, raw, source, meta, tone = "danger", defaul
  */
 export function ApiErrorMessage({
   error,
+  summary: ownSummary,
   impact,
   onRetry,
   retrying = false,
 }: {
   error: ApiError;
+  /** The module's own sentence for this code, in place of the general one. */
+  summary?: ReactNode;
   impact?: ReactNode;
   onRetry?: () => void;
   retrying?: boolean;
@@ -92,7 +95,7 @@ export function ApiErrorMessage({
         <div>
           <dt>{t("errorReport.what")}</dt>
           <dd>
-            <StatusPill tone="danger">{summary}</StatusPill>
+            <StatusPill tone="danger">{ownSummary ?? summary}</StatusPill>
           </dd>
         </div>
         <div>

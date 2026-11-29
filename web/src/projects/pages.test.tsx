@@ -267,7 +267,7 @@ describe("projects list states (UI-007, UI-011)", () => {
     const dialog = await screen.findByRole("dialog", { name: "新增專案" });
     await userEvent.type(within(dialog).getByLabelText("專案名稱"), "shop-2");
     await userEvent.click(within(dialog).getByRole("button", { name: "建立專案" }));
-    expect(await within(dialog).findByText(/不確定這次的變更有沒有套用/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/不確定這次的操作有沒有生效/)).toBeInTheDocument();
     expect(within(dialog).getByLabelText("專案名稱")).toHaveValue("shop-2");
   });
 });

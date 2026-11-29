@@ -145,8 +145,8 @@
     "retryAfter_other": "You can try again in {{count}} seconds.",
     "impactOf": {
       "read": "This part of the page is not shown. The hosts and what runs on them are not affected.",
-      "change": "This change was not applied.",
-      "change-unknown": "It is not certain whether this change was applied. Reload to check before doing it again."
+      "change": "This action did not take effect.",
+      "change-unknown": "It is not certain whether this action took effect. Reload to check before doing it again."
     },
     "server": "HazelminX server",
     "web": "HazelminX web interface"
@@ -1637,7 +1637,6 @@
       "validation": "Some fields are not valid.",
       "referenced": "Connections still use this App; delete them first.",
       "forbidden": "Your role is not allowed to do this.",
-      "retryAfter": "Try again in about {{seconds}} seconds.",
       "toConnections": "Open connections"
     },
     "apps": {

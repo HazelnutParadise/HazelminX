@@ -39,7 +39,7 @@ const MESSAGES: Record<string, string> = {
 };
 
 /**
- * A failed GitHub call: our sentence for the GitHub codes (with when to try again after a rate limit), Core's
+ * A failed GitHub call: our sentence for the GitHub codes (the wait after a rate limit is in the next steps), Core's
  * text underneath. Core never puts a token in an error, and neither does this.
  */
 export function GitHubError({ error }: { error: unknown }) {
@@ -52,11 +52,7 @@ export function GitHubError({ error }: { error: unknown }) {
   const key = MESSAGES[e.code];
   return (
     <div role="alert" className="hx-node-error">
-      {key && <Notice tone="danger">{t(key)}</Notice>}
-      {e.code === GH_CODE.unavailable && e.retryAfterSeconds ? (
-        <p className="hx-note">{t("github.errors.retryAfter", { seconds: e.retryAfterSeconds })}</p>
-      ) : null}
-      <ApiErrorMessage error={e} />
+      <ApiErrorMessage error={e} summary={key ? t(key) : undefined} />
       {e.code === GH_CODE.reauth && (
         <LinkButton variant="secondary" href={CONNECTIONS_PATH}>
           {t("github.errors.toConnections")}
