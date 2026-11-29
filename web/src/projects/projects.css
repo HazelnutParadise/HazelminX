@@ -391,3 +391,8 @@ textarea.hx-code-area {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+/* 回到這版 under a deployment's result. */
+.hx-deploy-row-actions {
+  margin-top: 6px;
+}

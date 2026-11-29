@@ -42,6 +42,10 @@ type Deployment struct {
 	// RolledBackTo is the earlier deployment a failed one was rolled back
 	// to (ticket 046); empty otherwise.
 	RolledBackTo string `json:"rolledBackTo,omitempty"`
+	// RestoredFrom is the earlier deployment this one brought back on
+	// purpose (ticket 046.2): its revision and manifest are that one's.
+	// Empty for a deployment of the unit's files.
+	RestoredFrom string `json:"restoredFrom,omitempty"`
 }
 
 // ErrNotFound: no such deployment.
@@ -64,7 +68,7 @@ func NewStore(db *sql.DB, now func() time.Time) *Store {
 func ts(t time.Time) string { return t.UTC().Truncate(time.Second).Format(time.RFC3339) }
 
 const cols = `id, unit_id, unit_version, compose_project, revision, manifest_digest, node_id, engine_env_id, job_id, plan_id, state, result,
-	error_code, error_message, created_by, started_at, finished_at, source_repo, source_ref, source_commit, rolled_back_to`
+	error_code, error_message, created_by, started_at, finished_at, source_repo, source_ref, source_commit, rolled_back_to, restored_from`
 
 func scan(r interface{ Scan(...any) error }) (*Deployment, error) {
 	var d Deployment
@@ -72,7 +76,7 @@ func scan(r interface{ Scan(...any) error }) (*Deployment, error) {
 	var finished sql.NullString
 	err := r.Scan(&d.ID, &d.UnitID, &d.UnitVersion, &d.ComposeProject, &d.Revision, &d.ManifestDigest, &d.NodeID, &d.EngineEnvironmentID,
 		&d.JobID, &d.PlanID, &d.State, &result, &d.ErrorCode, &d.ErrorMessage, &d.CreatedBy, &started, &finished,
-		&d.SourceRepo, &d.SourceRef, &d.SourceCommit, &d.RolledBackTo)
+		&d.SourceRepo, &d.SourceRef, &d.SourceCommit, &d.RolledBackTo, &d.RestoredFrom)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -92,11 +96,11 @@ func scan(r interface{ Scan(...any) error }) (*Deployment, error) {
 // (the step retried) returns the existing row.
 func (s *Store) Begin(ctx context.Context, d Deployment) (*Deployment, error) {
 	_, err := s.db.ExecContext(ctx, `INSERT INTO compose_deployments (id, unit_id, unit_version, compose_project, revision, manifest_digest, node_id,
-		engine_env_id, job_id, plan_id, state, created_by, started_at, source_repo, source_ref, source_commit)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?, ?, ?)
+		engine_env_id, job_id, plan_id, state, created_by, started_at, source_repo, source_ref, source_commit, restored_from)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (job_id) DO NOTHING`,
 		d.ID, d.UnitID, d.UnitVersion, d.ComposeProject, d.Revision, d.ManifestDigest, d.NodeID, d.EngineEnvironmentID, d.JobID, d.PlanID,
-		d.CreatedBy, ts(s.now()), d.SourceRepo, d.SourceRef, d.SourceCommit)
+		d.CreatedBy, ts(s.now()), d.SourceRepo, d.SourceRef, d.SourceCommit, d.RestoredFrom)
 	if err != nil {
 		return nil, err
 	}
@@ -140,14 +144,52 @@ func (s *Store) MarkRolledBack(ctx context.Context, jobID, to string) error {
 	return err
 }
 
+// ByID returns one deployment.
+func (s *Store) ByID(ctx context.Context, id string) (*Deployment, error) {
+	return scan(s.db.QueryRowContext(ctx, `SELECT `+cols+` FROM compose_deployments WHERE id = ?`, id))
+}
+
+// RunningRevision is the revision the unit's project runs on the node and
+// engine environment, as far as the records say: the latest deployment's
+// when it succeeded, or the one a failed deployment was rolled back to.
+// known is false when that cannot be told: nothing was deployed, the latest
+// deployment is still running, or it failed without a rollback and left
+// the containers in between.
+func (s *Store) RunningRevision(ctx context.Context, unitID, nodeID, env, project string) (revision string, known bool, err error) {
+	d, err := scan(s.db.QueryRowContext(ctx, `SELECT `+cols+` FROM compose_deployments
+		WHERE unit_id = ? AND node_id = ? AND engine_env_id = ? AND compose_project = ? ORDER BY rowid DESC LIMIT 1`, unitID, nodeID, env, project))
+	if errors.Is(err, ErrNotFound) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	switch {
+	case d.State == StateSucceeded:
+		return d.Revision, true, nil
+	case d.State == StateFailed && d.RolledBackTo != "":
+		to, err := s.ByID(ctx, d.RolledBackTo)
+		if errors.Is(err, ErrNotFound) {
+			return "", false, nil
+		}
+		if err != nil {
+			return "", false, err
+		}
+		return to.Revision, true, nil
+	}
+	return "", false, nil
+}
+
 // ByJob returns the deployment of a job.
 func (s *Store) ByJob(ctx context.Context, jobID string) (*Deployment, error) {
 	return scan(s.db.QueryRowContext(ctx, `SELECT `+cols+` FROM compose_deployments WHERE job_id = ?`, jobID))
 }
 
-// List returns a unit's deployments, newest first.
+// List returns a unit's deployments, newest first: in the order they were
+// recorded, since two can start within the same second and "the latest"
+// decides which revision is shown as running.
 func (s *Store) List(ctx context.Context, unitID string) ([]Deployment, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+cols+` FROM compose_deployments WHERE unit_id = ? ORDER BY started_at DESC, id DESC`, unitID)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+cols+` FROM compose_deployments WHERE unit_id = ? ORDER BY rowid DESC`, unitID)
 	if err != nil {
 		return nil, err
 	}

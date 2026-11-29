@@ -70,6 +70,9 @@ func TestInteropAFailedDeploymentRollsBackToTheLastHealthyRevision(t *testing.T)
 	if err := eng.Register(DeployHandler{D: d}); err != nil {
 		t.Fatal(err)
 	}
+	if err := eng.Register(RestoreHandler{D: d}); err != nil {
+		t.Fatal(err)
+	}
 	ectx, stop := context.WithCancel(ctx)
 	t.Cleanup(stop)
 	go eng.Start(ectx)
@@ -187,5 +190,70 @@ func TestInteropAFailedDeploymentRollsBackToTheLastHealthyRevision(t *testing.T)
 	_, err = x.runner.Execute(ctx, job, &jobs.Step{Index: 3, Name: "restore"}, &logRep{}, actionRestore(g, &fake))
 	if err == nil || !strings.Contains(err.Error(), "not the one this restore was granted for") {
 		t.Fatalf("a restore with another digest: %v", err)
+	}
+
+	// 5. Bringing an earlier revision back on purpose (ticket 046.2). A
+	// third, healthy revision is deployed; then the plan for restoring the
+	// first one is drafted and its job run. Revision 1 runs again with its
+	// own files, and the restore is a deployment of its own.
+	u, _ = units.GetUnit(ctx, p.ID, env.ID, false)
+	if _, err := units.ReplaceUnit(ctx, actor, p.ID, env.ID, u.Version, input("3", "true")); err != nil {
+		t.Fatal(err)
+	}
+	if j3 := run(); j3.State != jobs.StateSucceeded {
+		b, _ := json.Marshal(j3)
+		t.Fatalf("third deployment: %s\n%s", b, x.logs.String())
+	}
+	waitFile(t, root+"/data/data/seen", "version=3\n")
+	params, _ := json.Marshal(RestoreParams{ProjectID: p.ID, EnvironmentID: env.ID, DeploymentID: dep1.ID})
+	draft, err := RestoreKind{D: d}.Draft(ctx, params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range draft.Checks {
+		if c.Status == "failed" {
+			t.Fatalf("the restore plan has a failed check: %+v", c)
+		}
+	}
+	u, _ = units.GetUnit(ctx, p.ID, env.ID, false)
+	rp, _ := json.Marshal(RestoreParams{ProjectID: p.ID, EnvironmentID: env.ID, DeploymentID: dep1.ID, UnitID: u.ID, UnitVersion: u.Version})
+	jr, _, err := eng.Submit(ctx, jobs.SubmitRequest{RequestID: "req_restore_1", Kind: KindRestore, Params: rp, Node: x.fp, Requester: "usr_interop",
+		Resources: []jobs.ResourceRef{{Kind: ResourceKind, ID: composeProject, Node: x.fp}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for deadline := time.Now().Add(6 * time.Minute); ; {
+		if jr, err = eng.Get(ctx, jr.ID); err == nil && jr.State.IsTerminal() {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("restore job %s still %s\n%s", jr.ID, jr.State, x.logs.String())
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	if jr.State != jobs.StateSucceeded {
+		b, _ := json.Marshal(jr)
+		t.Fatalf("restore job: %s\n%s", b, x.logs.String())
+	}
+	waitFile(t, root+"/data/data/seen", "version=1\n")
+	for deadline := time.Now().Add(30 * time.Second); !strings.Contains(health(), "(healthy)"); {
+		if time.Now().After(deadline) {
+			t.Fatalf("revision 1 is not healthy after the restore: %s", health())
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	depR, err := d.Store.ByJob(ctx, jr.ID)
+	if err != nil || depR.State != StateSucceeded || depR.Revision != dep1.Revision || depR.RestoredFrom != dep1.ID {
+		t.Fatalf("the restore's record: %+v %v", depR, err)
+	}
+	if rev, known, err := d.Store.RunningRevision(ctx, u.ID, "node_interop", "env:/var/run/docker.sock", composeProject); err != nil || !known || rev != dep1.Revision {
+		t.Fatalf("running revision after the restore: %q %v %v", rev, known, err)
+	}
+	// The unit's files in Core are still version 3's.
+	u, _ = units.GetUnit(ctx, p.ID, env.ID, true)
+	for _, f := range u.Files {
+		if f.Path == "conf/app.conf" && (f.Content == nil || *f.Content != "version=3\n") {
+			t.Fatalf("the restore changed the unit's stored files: %+v", f)
+		}
 	}
 }

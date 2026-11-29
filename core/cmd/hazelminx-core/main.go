@@ -241,6 +241,9 @@ func run(args []string) error {
 	if err := engine.Register(composedeploy.CheckHandler{D: deployer}); err != nil {
 		return err
 	}
+	if err := engine.Register(composedeploy.RestoreHandler{D: deployer}); err != nil {
+		return err
+	}
 	listQueries := api.NewListQueries(st.DB, st.Read, identity)
 	if err := engine.Register(listQueries); err != nil {
 		return err
@@ -273,6 +276,10 @@ func run(args []string) error {
 	// kinds on this service; until then it has none.
 	changePlans := plans.New(plans.Options{DB: st.DB, Audit: identity, Jobs: engine})
 	if err := changePlans.Register(composedeploy.PlanKind{D: deployer}); err != nil {
+		return err
+	}
+	// Bringing back an earlier revision on purpose (ticket 046.2).
+	if err := changePlans.Register(composedeploy.RestoreKind{D: deployer}); err != nil {
 		return err
 	}
 	router.MountChangePlans(changePlans)
