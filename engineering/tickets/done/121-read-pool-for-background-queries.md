@@ -13,9 +13,9 @@
 
 ## Acceptance criteria
 
-- [ ] 背景列表查詢走讀取用的連線池，不佔用寫入連線。
-- [ ] 一個長時間的背景查詢執行期間，其他讀寫 API 的回應時間不受影響，有測試。
-- [ ] 寫入仍然只有一個連線，既有的交易行為不變。
+- [x] 背景列表查詢走讀取用的連線池，不佔用寫入連線。 — 證據：`store.Store.Read`；`api.NewListQueries` 的三個列表都從讀取池讀：`TestBackgroundListQueriesReadFromTheReadPool`
+- [x] 一個長時間的背景查詢執行期間，其他讀寫 API 的回應時間不受影響，有測試。 — 證據：`TestBackgroundListQueryMidReadDoesNotDelayOtherCalls`（背景查詢讀到一半時，兩個讀取、一個寫入、一個查狀態共 8 毫秒完成）；`TestLongReadOnReadPoolDoesNotHoldTheWriter`；對照：`TestUnfinishedReadOnWriterConnectionBlocksIt`
+- [x] 寫入仍然只有一個連線，既有的交易行為不變。 — 證據：`TestReadPoolIsReadOnlyAndWriterStaysSingle`（寫入池上限仍是 1，讀取池拒絕寫入）；既有測試沒有修改，全部通過
 
 ## Delivery record
 
