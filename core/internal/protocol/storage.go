@@ -147,3 +147,74 @@ const (
 	StorageUsageExecutorRefused     = "EXECUTOR_REFUSED"
 	StorageUsageMeasureFailed       = "MEASURE_FAILED"
 )
+
+// Disk health states (disk_health, ticket 020.3).
+const (
+	// DiskHealthOK: smartctl read the disk and found nothing wrong.
+	DiskHealthOK = "ok"
+	// DiskHealthWarning: readable, with signs of wear or damage that are
+	// not a failure yet.
+	DiskHealthWarning = "warning"
+	// DiskHealthFailing: the disk reports itself as failing.
+	DiskHealthFailing = "failing"
+	// DiskHealthUnsupported: the disk, or what it is attached through,
+	// gives no SMART data.
+	DiskHealthUnsupported = "unsupported"
+	// DiskHealthUnreadable: SMART may exist but could not be read this
+	// time; Reason says why.
+	DiskHealthUnreadable = "unreadable"
+)
+
+// DiskHealthEntry is one disk in a disk_health round.
+type DiskHealthEntry struct {
+	// Name is the kernel name, e.g. "sda" or "nvme0n1".
+	Name  string `json:"name"`
+	State string `json:"state"`
+	// Reason is why the state is not "ok", in words for an operator.
+	Reason                *string `json:"reason"`
+	Model                 *string `json:"model"`
+	Protocol              *string `json:"protocol"`
+	TemperatureCelsius    *int64  `json:"temperatureCelsius"`
+	PowerOnHours          *uint64 `json:"powerOnHours"`
+	ReallocatedSectors    *uint64 `json:"reallocatedSectors"`
+	PendingSectors        *uint64 `json:"pendingSectors"`
+	PercentageUsed        *uint64 `json:"percentageUsed"`
+	AvailableSparePercent *uint64 `json:"availableSparePercent"`
+	MediaErrors           *uint64 `json:"mediaErrors"`
+}
+
+// DiskHealthData is one round of reading every disk's health.
+type DiskHealthData struct {
+	CollectedAt time.Time `json:"collectedAt"`
+	// Unavailable is set when no disk could be asked at all (smartctl is
+	// not installed).
+	Unavailable *string           `json:"unavailable"`
+	Disks       []DiskHealthEntry `json:"disks"`
+	// Skipped counts disks beyond the executor's limit that were not read.
+	Skipped uint64 `json:"skipped"`
+}
+
+// DiskHealthRequest asks the agent for the disks' SMART and NVMe health;
+// the agent passes Grant (host.storage.read) to the privileged executor's
+// disk_health. Agents declare host.storage version 2 when they answer it.
+type DiskHealthRequest struct {
+	Type      string        `json:"type"`
+	RequestID string        `json:"requestId"`
+	Grant     ExecutorGrant `json:"grant"`
+}
+
+// DiskHealth is the executor's reading, relayed unchanged.
+type DiskHealth struct {
+	Type      string         `json:"type"`
+	RequestID string         `json:"requestId"`
+	Health    DiskHealthData `json:"health"`
+}
+
+// DiskHealthUnavailable: the agent could not get a reading. Codes are the
+// StorageUsage* ones.
+type DiskHealthUnavailable struct {
+	Type      string `json:"type"`
+	RequestID string `json:"requestId"`
+	Code      string `json:"code"`
+	Message   string `json:"message"`
+}

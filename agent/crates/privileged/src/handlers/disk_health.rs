@@ -11,80 +11,41 @@
 
 use crate::command::{CommandRunner, CommandSpec, OutputSink};
 use crate::executor::ActionResult;
-use serde::Serialize;
 use serde_json::Value;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
+use time::OffsetDateTime;
 
 pub const SMARTCTL: &str = "/usr/sbin/smartctl";
 /// More disks than this are not read; the report says how many were left.
 pub const MAX_DISKS: usize = 64;
+/// How long one disk may take to answer. A failing disk can hold smartctl
+/// for minutes; it is stopped instead, and the disk is reported unreadable.
+pub const PER_DISK: Duration = Duration::from_secs(30);
+/// How long the whole round may take; disks not reached are reported
+/// unreadable, so one slow host does not hold an executor slot for long.
+pub const ROUND: Duration = Duration::from_secs(300);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum State {
-    /// smartctl read the disk and found nothing wrong.
-    Ok,
-    /// Readable, with signs of wear or damage that are not a failure yet.
-    Warning,
-    /// The disk reports itself as failing.
-    Failing,
-    /// The disk, or what it is attached through, gives no SMART data.
-    Unsupported,
-    /// SMART may exist but could not be read this time; `reason` says why.
-    Unreadable,
-}
+pub use hazelminx_protocol::storage::{
+    DiskHealth as Report, DiskHealthEntry as Disk, DiskHealthState as State,
+};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Disk {
-    /// Kernel name, e.g. `sda` or `nvme0n1`.
-    pub name: String,
-    pub state: State,
-    /// Why the state is not `ok`, in words for an operator.
-    pub reason: Option<String>,
-    pub model: Option<String>,
-    /// `ATA`, `NVMe`, `SCSI` as smartctl names it.
-    pub protocol: Option<String>,
-    pub temperature_celsius: Option<i64>,
-    pub power_on_hours: Option<u64>,
-    /// ATA attribute 5.
-    pub reallocated_sectors: Option<u64>,
-    /// ATA attribute 197.
-    pub pending_sectors: Option<u64>,
-    /// NVMe: percentage of the rated endurance used; can exceed 100.
-    pub percentage_used: Option<u64>,
-    /// NVMe: spare capacity left, in percent.
-    pub available_spare_percent: Option<u64>,
-    /// NVMe: media and data integrity errors.
-    pub media_errors: Option<u64>,
-}
-
-impl Disk {
-    fn bare(name: &str, state: State, reason: impl Into<String>) -> Self {
-        Self {
-            name: name.to_string(),
-            state,
-            reason: Some(reason.into()),
-            model: None,
-            protocol: None,
-            temperature_celsius: None,
-            power_on_hours: None,
-            reallocated_sectors: None,
-            pending_sectors: None,
-            percentage_used: None,
-            available_spare_percent: None,
-            media_errors: None,
-        }
+fn bare(name: &str, state: State, reason: impl Into<String>) -> Disk {
+    Disk {
+        name: name.to_string(),
+        state,
+        reason: Some(reason.into()),
+        model: None,
+        protocol: None,
+        temperature_celsius: None,
+        power_on_hours: None,
+        reallocated_sectors: None,
+        pending_sectors: None,
+        percentage_used: None,
+        available_spare_percent: None,
+        media_errors: None,
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Report {
-    /// Set when no disk could be asked at all (smartctl is not installed).
-    pub unavailable: Option<String>,
-    pub disks: Vec<Disk>,
-    /// Disks beyond [`MAX_DISKS`] that were not read.
-    pub skipped: usize,
 }
 
 /// What a `/sys/block` entry is, as far as health goes.
@@ -157,9 +118,22 @@ pub async fn run(runner: Arc<dyn CommandRunner>, sysroot: &Path) -> ActionResult
 }
 
 pub async fn read(runner: Arc<dyn CommandRunner>, sysroot: &Path) -> Report {
+    read_within(runner, sysroot, PER_DISK, ROUND).await
+}
+
+pub async fn read_within(
+    runner: Arc<dyn CommandRunner>,
+    sysroot: &Path,
+    per_disk: Duration,
+    round: Duration,
+) -> Report {
+    let started = Instant::now();
     let all = list(sysroot);
+    let now = OffsetDateTime::now_utc();
+    let collected_at = now.replace_nanosecond(0).unwrap_or(now);
     if !sysroot.join(SMARTCTL.trim_start_matches('/')).exists() {
         return Report {
+            collected_at,
             unavailable: Some(format!(
                 "smartctl is not installed at {SMARTCTL} (package smartmontools)"
             )),
@@ -167,34 +141,53 @@ pub async fn read(runner: Arc<dyn CommandRunner>, sysroot: &Path) -> Report {
             skipped: 0,
         };
     }
-    let skipped = all.len().saturating_sub(MAX_DISKS);
+    let skipped = all.len().saturating_sub(MAX_DISKS) as u64;
     let mut disks = Vec::new();
     for (name, kind) in all.into_iter().take(MAX_DISKS) {
         if kind == Kind::Virtual {
-            disks.push(Disk::bare(
+            disks.push(bare(
                 &name,
                 State::Unsupported,
                 "virtual disk: the hypervisor does not pass SMART through",
             ));
             continue;
         }
+        if started.elapsed() >= round {
+            disks.push(bare(
+                &name,
+                State::Unreadable,
+                "not read: the round ran out of time on the disks before it",
+            ));
+            continue;
+        }
         // The output holds serial numbers; it is parsed here, not streamed.
-        let disk = match runner.run(spec_for(&name), OutputSink::discard()).await {
-            Err(e) => Disk::bare(
+        // Dropping the run on a timeout stops smartctl (kill on drop).
+        let run = runner.run(spec_for(&name), OutputSink::discard());
+        let disk = match tokio::time::timeout(per_disk, run).await {
+            Err(_) => bare(
+                &name,
+                State::Unreadable,
+                format!(
+                    "smartctl did not answer within {} seconds and was stopped",
+                    per_disk.as_secs()
+                ),
+            ),
+            Ok(Err(e)) => bare(
                 &name,
                 State::Unreadable,
                 format!("could not run smartctl: {e}"),
             ),
-            Ok(out) if out.truncated => Disk::bare(
+            Ok(Ok(out)) if out.truncated => bare(
                 &name,
                 State::Unreadable,
                 "smartctl's answer was too long to read",
             ),
-            Ok(out) => parse(&name, out.exit_code, &out.stdout),
+            Ok(Ok(out)) => parse(&name, out.exit_code, &out.stdout),
         };
         disks.push(disk);
     }
     Report {
+        collected_at,
         unavailable: None,
         disks,
         skipped,
@@ -217,7 +210,7 @@ const NVME_BACKUP_FAILED: u64 = 1 << 4;
 /// process's; the JSON repeats it, and the JSON's is used when present.
 pub fn parse(name: &str, exit_code: Option<i32>, stdout: &[u8]) -> Disk {
     let Ok(v) = serde_json::from_slice::<Value>(stdout) else {
-        return Disk::bare(
+        return bare(
             name,
             State::Unreadable,
             match exit_code {
@@ -242,7 +235,7 @@ pub fn parse(name: &str, exit_code: Option<i32>, stdout: &[u8]) -> Disk {
             .any(|m| m.to_ascii_lowercase().contains(needle))
     };
 
-    let mut d = Disk::bare(name, State::Ok, "");
+    let mut d = bare(name, State::Ok, "");
     d.reason = None;
     d.model = v["model_name"]
         .as_str()
@@ -633,6 +626,8 @@ mod tests {
         assert_eq!(v["disks"][1]["name"], "sda");
         assert_eq!(v["disks"][2]["name"], "vda");
         assert_eq!(v["disks"][2]["state"], "unsupported");
+        assert_eq!(v["disks"][0]["temperatureCelsius"], 41);
+        assert!(v["collectedAt"].as_str().unwrap().ends_with('Z'));
         assert_eq!(v["disks"].as_array().unwrap().len(), 3);
         assert_eq!(v["skipped"], 0);
         let calls = runner.calls();
@@ -654,6 +649,70 @@ mod tests {
                 "/dev/sda"
             ]
         );
+    }
+
+    /// A runner whose first command never answers.
+    struct StuckFirst {
+        calls: std::sync::atomic::AtomicUsize,
+    }
+    impl CommandRunner for StuckFirst {
+        fn run(
+            &self,
+            _: CommandSpec,
+            _: OutputSink,
+        ) -> crate::BoxFuture<'static, std::io::Result<crate::command::CommandOutput>> {
+            let n = self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Box::pin(async move {
+                if n == 0 {
+                    std::future::pending::<()>().await;
+                }
+                Ok(output(0, ATA_OK))
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn a_disk_that_holds_smartctl_is_given_up_on_and_the_others_are_still_read() {
+        let dir = tempfile::tempdir().unwrap();
+        host(dir.path(), &["sda", "sdb"], true);
+        let runner = Arc::new(StuckFirst {
+            calls: Default::default(),
+        });
+        let r = read_within(
+            runner,
+            dir.path(),
+            Duration::from_millis(50),
+            Duration::from_secs(60),
+        )
+        .await;
+        assert_eq!(r.disks[0].state, State::Unreadable);
+        assert!(
+            r.disks[0]
+                .reason
+                .as_deref()
+                .unwrap()
+                .contains("did not answer")
+        );
+        assert_eq!(r.disks[1].state, State::Ok);
+    }
+
+    #[tokio::test]
+    async fn disks_not_reached_before_the_round_ends_are_unreadable_not_healthy() {
+        let dir = tempfile::tempdir().unwrap();
+        host(dir.path(), &["sda", "sdb", "sdc"], true);
+        let runner = Arc::new(RecordingRunner::default());
+        // A round with no time at all: nothing is asked.
+        let r = read_within(
+            runner.clone(),
+            dir.path(),
+            Duration::from_secs(1),
+            Duration::ZERO,
+        )
+        .await;
+        assert!(runner.calls().is_empty());
+        assert_eq!(r.disks.len(), 3);
+        assert!(r.disks.iter().all(|d| d.state == State::Unreadable
+            && d.reason.as_deref().unwrap().contains("ran out of time")));
     }
 
     #[tokio::test]

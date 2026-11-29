@@ -14,7 +14,7 @@ use hazelminx_privileged::action::Action;
 use hazelminx_privileged::client::{Client, ClientError};
 use hazelminx_privileged::grant::Grant;
 use hazelminx_privileged::protocol::ErrorCode;
-use hazelminx_protocol::storage::{StorageInventory, StorageUsage};
+use hazelminx_protocol::storage::{DiskHealth, StorageInventory, StorageUsage};
 use hazelminx_protocol::{ExecutorGrant, Message, storage_usage_unavailable_code as code};
 use time::OffsetDateTime;
 
@@ -141,6 +141,69 @@ pub async fn answer(client: &Client, request_id: String, grant: ExecutorGrant) -
         return unavailable(
             code::MEASURE_FAILED,
             format!("usage measurement is larger than {INVENTORY_BYTES} bytes"),
+        );
+    }
+    msg
+}
+
+/// The answer to one `disk_health_request` (ticket 020.3): the executor's
+/// reading of every disk's SMART or NVMe health, or
+/// `disk_health_unavailable` saying why there is none. The agent's own
+/// account cannot open the block devices, so it never reads them itself.
+pub async fn answer_health(client: &Client, request_id: String, grant: ExecutorGrant) -> Message {
+    let unavailable = |c: &str, message: String| Message::DiskHealthUnavailable {
+        request_id: request_id.clone(),
+        code: c.to_string(),
+        message,
+    };
+    let grant: Grant = match serde_json::to_value(&grant).and_then(serde_json::from_value) {
+        Ok(g) => g,
+        Err(e) => return unavailable(code::EXECUTOR_REFUSED, format!("grant is malformed: {e}")),
+    };
+    let value = match client
+        .execute(&request_id, &grant, &Action::DiskHealth {}, |_, _| {})
+        .await
+    {
+        Ok(v) => v,
+        Err(ClientError::Io(e)) => {
+            return unavailable(
+                code::EXECUTOR_UNREACHABLE,
+                format!("cannot reach the privileged executor: {e}"),
+            );
+        }
+        Err(ClientError::Rejected(b)) if b.code == ErrorCode::ActionFailed => {
+            return unavailable(code::MEASURE_FAILED, b.message);
+        }
+        Err(ClientError::Rejected(b)) => {
+            return unavailable(
+                code::EXECUTOR_REFUSED,
+                format!("{:?}: {}", b.code, b.message),
+            );
+        }
+        Err(ClientError::Protocol(m)) => {
+            return unavailable(
+                code::MEASURE_FAILED,
+                format!("executor answered unexpectedly: {m}"),
+            );
+        }
+    };
+    let health: DiskHealth = match serde_json::from_value(value) {
+        Ok(h) => h,
+        Err(e) => {
+            return unavailable(
+                code::MEASURE_FAILED,
+                format!("executor returned an unreadable health reading: {e}"),
+            );
+        }
+    };
+    let msg = Message::DiskHealth {
+        request_id: request_id.clone(),
+        health: Box::new(health),
+    };
+    if hazelminx_protocol::encode(&msg).len() > INVENTORY_BYTES {
+        return unavailable(
+            code::MEASURE_FAILED,
+            format!("health reading is larger than {INVENTORY_BYTES} bytes"),
         );
     }
     msg

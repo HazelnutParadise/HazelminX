@@ -361,3 +361,25 @@ async fn usage_without_executor_is_unavailable() {
         other => panic!("{other:?}"),
     }
 }
+
+/// Without the executor there is no health reading: the answer says so
+/// with a code, and no disk is called healthy.
+#[tokio::test]
+async fn disk_health_without_executor_is_unavailable() {
+    let d = tempfile::tempdir().unwrap();
+    let client = hazelminx_privileged::client::Client::new(d.path().join("absent.sock"));
+    let grant: hazelminx_protocol::ExecutorGrant = serde_json::from_value(serde_json::json!({
+        "id": "g1", "subject": "system:disk-health", "permissions": ["host.storage.read"],
+        "not_before": "2026-11-29T00:00:00Z", "expires_at": "2026-11-29T00:05:00Z", "signature": "00"
+    }))
+    .unwrap();
+    match answer_health(&client, "r1".into(), grant).await {
+        Message::DiskHealthUnavailable {
+            request_id, code, ..
+        } => {
+            assert_eq!(request_id, "r1");
+            assert_eq!(code, "EXECUTOR_UNREACHABLE");
+        }
+        other => panic!("{other:?}"),
+    }
+}

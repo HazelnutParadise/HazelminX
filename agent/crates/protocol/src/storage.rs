@@ -205,6 +205,61 @@ pub struct StorageUsage {
     pub filesystems: Vec<FilesystemUsage>,
 }
 
+/// How a disk's health reads (`disk_health`, ticket 020.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DiskHealthState {
+    /// smartctl read the disk and found nothing wrong.
+    Ok,
+    /// Readable, with signs of wear or damage that are not a failure yet.
+    Warning,
+    /// The disk reports itself as failing.
+    Failing,
+    /// The disk, or what it is attached through, gives no SMART data.
+    Unsupported,
+    /// SMART may exist but could not be read this time; `reason` says why.
+    Unreadable,
+}
+
+/// One disk in a `disk_health` round.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DiskHealthEntry {
+    /// Kernel name, e.g. `sda` or `nvme0n1`.
+    pub name: String,
+    pub state: DiskHealthState,
+    /// Why the state is not `ok`, in words for an operator.
+    pub reason: Option<String>,
+    pub model: Option<String>,
+    /// `ATA`, `NVMe`, `SCSI` as smartctl names it.
+    pub protocol: Option<String>,
+    pub temperature_celsius: Option<i64>,
+    pub power_on_hours: Option<u64>,
+    /// ATA attribute 5.
+    pub reallocated_sectors: Option<u64>,
+    /// ATA attribute 197.
+    pub pending_sectors: Option<u64>,
+    /// NVMe: percentage of the rated endurance used; can exceed 100.
+    pub percentage_used: Option<u64>,
+    /// NVMe: spare capacity left, in percent.
+    pub available_spare_percent: Option<u64>,
+    /// NVMe: media and data integrity errors.
+    pub media_errors: Option<u64>,
+}
+
+/// `disk_health`: one round of reading every disk's SMART or NVMe health.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DiskHealth {
+    #[serde(with = "time::serde::rfc3339")]
+    pub collected_at: OffsetDateTime,
+    /// Set when no disk could be asked at all (smartctl is not installed).
+    pub unavailable: Option<String>,
+    pub disks: Vec<DiskHealthEntry>,
+    /// Disks beyond the executor's limit that were not read.
+    pub skipped: u64,
+}
+
 /// Filesystem types that hold no user data (kernel interfaces, container
 /// layers, RAM). They are not reported.
 pub const PSEUDO_FS: &[&str] = &[

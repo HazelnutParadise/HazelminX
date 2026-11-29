@@ -414,6 +414,24 @@ pub enum Message {
         code: String,
         message: String,
     },
+    /// Core asks for the disks' SMART and NVMe health; the agent passes
+    /// `grant` to the privileged executor's `disk_health` (`host.storage` v2).
+    DiskHealthRequest {
+        request_id: String,
+        grant: ExecutorGrant,
+    },
+    /// The executor's reading, unchanged.
+    DiskHealth {
+        request_id: String,
+        health: Box<storage::DiskHealth>,
+    },
+    /// The agent could not get a reading. Codes are those of
+    /// `storage_usage_unavailable`.
+    DiskHealthUnavailable {
+        request_id: String,
+        code: String,
+        message: String,
+    },
     /// Core asks which container engines the host has; the agent passes
     /// `grant` to the privileged executor's `engine_inspect`.
     EnginesProbe {
@@ -542,6 +560,9 @@ const SESSION_TYPES: &[&str] = &[
     "storage_usage_request",
     "storage_usage",
     "storage_usage_unavailable",
+    "disk_health_request",
+    "disk_health",
+    "disk_health_unavailable",
     "engines_probe",
     "engines_report",
     "engines_unavailable",

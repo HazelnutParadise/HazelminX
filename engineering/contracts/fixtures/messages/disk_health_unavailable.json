@@ -1,0 +1,6 @@
+{
+  "type": "disk_health_unavailable",
+  "requestId": "dhr_7a2e1c9b0d3e5f68",
+  "code": "EXECUTOR_UNREACHABLE",
+  "message": "cannot reach the privileged executor: No such file or directory (os error 2)"
+}
