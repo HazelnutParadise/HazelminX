@@ -120,7 +120,10 @@ test.describe("signed out", () => {
     expect(errors).toEqual([]);
   });
 
-  test("passkey: add one, sign in with it, see it listed", async ({ page }) => {
+  test("passkey: add one, sign in with it, see it listed", async ({ page, browserName }) => {
+    // The test's authenticator is made through Chromium's debugging protocol; Firefox and WebKit have no
+    // equivalent in Playwright, so the passkey flow is exercised in Chromium only.
+    test.skip(browserName !== "chromium", "a virtual WebAuthn authenticator exists only in Chromium");
     const auth = await virtualAuthenticator(page);
     const user: TestUser = await createUser("auditor");
     await page.goto("/account/security");

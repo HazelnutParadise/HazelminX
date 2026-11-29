@@ -14,6 +14,9 @@
   padding: 1px 8px;
   border-radius: 999px;
   word-break: keep-all;
+  /* keep-all keeps a Chinese phrase whole; when a sentence still does not fit (Safari's wider glyphs at
+     360px), it may break anywhere rather than push the page sideways. */
+  overflow-wrap: anywhere;
   max-width: 100%;
 }
 

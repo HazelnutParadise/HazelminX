@@ -171,18 +171,22 @@ test.describe("top bar layout", () => {
   });
 });
 
+// Safari moves between links with Option+Tab unless the person turned on "Press Tab to highlight each item";
+// plain Tab there only stops at form controls and buttons.
+const tabKey = (browserName: string) => (browserName === "webkit" ? "Alt+Tab" : "Tab");
+
 test.describe("keyboard", () => {
-  test("first Tab reaches the skip link, which moves focus to main", async ({ page }) => {
+  test("first Tab reaches the skip link, which moves focus to main", async ({ page, browserName }) => {
     await page.goto("/");
     await page.getByRole("heading", { level: 1 }).waitFor();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(browserName));
     const skip = page.getByRole("link", { name: "跳到主要內容" });
     await expect(skip).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.locator("main#main")).toBeFocused();
   });
 
-  test("Tab walks every sidebar entry in order, then the collapse button", async ({ page }) => {
+  test("Tab walks every sidebar entry in order, then the collapse button", async ({ page, browserName }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "主導覽" });
@@ -191,7 +195,7 @@ test.describe("keyboard", () => {
     await nav.getByRole("link").first().focus();
     for (const name of names) {
       await expect(page.locator(":focus")).toHaveText(name);
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tabKey(browserName));
     }
     await expect(page.getByRole("button", { name: "收合側欄" })).toBeFocused();
   });
