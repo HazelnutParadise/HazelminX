@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strings"
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/composedeploy"
@@ -40,8 +41,15 @@ func (p powerHosts) BootID(ctx context.Context, id string) (string, error) {
 	if err != nil || f == nil || f.Facts.BootID == nil || f.Facts.BootID.Value == nil {
 		return "", err
 	}
-	return *f.Facts.BootID.Value, nil
+	// The value comes from the node and ends up in job records: anything
+	// that is not shaped like a boot id counts as not reported.
+	if id := *f.Facts.BootID.Value; bootIDShape.MatchString(id) {
+		return id, nil
+	}
+	return "", nil
 }
+
+var bootIDShape = regexp.MustCompile(`^[0-9a-fA-F-]{8,64}$`)
 
 func (p powerHosts) Impact(ctx context.Context, id string) (hostpower.Impact, error) {
 	n, err := p.node(ctx, id)

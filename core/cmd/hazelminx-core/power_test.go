@@ -60,6 +60,15 @@ func TestPowerHostsReadTheRegistryFactsAndDeployments(t *testing.T) {
 	if b, _ := p.BootID(ctx, "nod_1"); b != boot {
 		t.Fatalf("boot id: %q", b)
 	}
+	// A node can send anything in that field.
+	for _, bad := range []string{"", "x", "<script>alert(1)</script>", "57b7b7e7\n\x1b[31m", "57b7b7e7 2aa5", string(make([]byte, 200))} {
+		v := bad
+		facts.Facts.BootID.Value = &v
+		if b, _ := p.BootID(ctx, "nod_1"); b != "" {
+			t.Fatalf("%q was taken as a boot id", bad)
+		}
+	}
+	facts.Facts.BootID.Value = &boot
 	imp, err := p.Impact(ctx, "nod_1")
 	if err != nil || imp.HostsPlatform != "yes" || len(imp.Jobs) != 1 || imp.Jobs[0] != (hostpower.ImpactJob{ID: "job_1", Kind: "compose.deploy"}) ||
 		len(imp.Applications) != 1 || imp.Applications[0] != (hostpower.ImpactApp{ID: "unit_1", Name: "shop"}) {
