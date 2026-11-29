@@ -20,7 +20,7 @@ use hazelminx_privileged::ledger::probe::{Capture, HostProbe, Probe};
 use hazelminx_privileged::ledger::recorder::{ChangeContext, Declared, Recorder};
 use hazelminx_privileged::ledger::store::{Ledger, Security};
 use hazelminx_privileged::ledger::sync::LedgerBatch;
-use hazelminx_privileged::params::{HostPath, PackageName, RestartableUnit, UserName};
+use hazelminx_privileged::params::{HostPath, PackageName, RestartableUnit, UnitName, UserName};
 use hazelminx_privileged::protocol::ErrorCode;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -246,7 +246,7 @@ async fn executor_records_refuses_and_snapshots_on_a_real_host() {
     let e = batch.entries().unwrap();
     assert_eq!(e.len(), 2, "{e:#?}");
     assert_eq!((e[0].phase, e[1].phase), (Phase::Intent, Phase::Result));
-    assert_eq!(e[0].target, Target::SystemdUnit { unit });
+    assert_eq!(e[0].target, Target::SystemdUnit { unit: unit.into_unit() });
     assert_eq!(e[1].job_id.as_deref(), Some("job-e2e-1"));
     assert_eq!(unit_state(&e[0].before).0, "inactive");
     assert_eq!(unit_state(e[1].after.as_ref().unwrap()).0, "active");
@@ -409,7 +409,7 @@ async fn real_probes_and_user_edit_detection() {
     let TargetState::SystemdUnit(s) = probe
         .probe(
             &Target::SystemdUnit {
-                unit: RestartableUnit::try_from("hzx-no-such.service".to_string()).unwrap(),
+                unit: UnitName::try_from("hzx-no-such.service".to_string()).unwrap(),
             },
             Capture::Before,
         )
