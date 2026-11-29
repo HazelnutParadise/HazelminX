@@ -165,13 +165,31 @@ const (
 	DiskHealthUnreadable = "unreadable"
 )
 
+// Reason codes of a disk that is unsupported or unreadable.
+const (
+	DiskHealthReasonUSBBridge    = "usb_bridge"
+	DiskHealthReasonVirtualDisk  = "virtual_disk"
+	DiskHealthReasonNoSMART      = "no_smart"
+	DiskHealthReasonSMARTOff     = "smart_off"
+	DiskHealthReasonAsleep       = "asleep"
+	DiskHealthReasonOpenFailed   = "open_failed"
+	DiskHealthReasonTimeout      = "timeout"
+	DiskHealthReasonRoundTimeout = "round_timeout"
+	DiskHealthReasonNoVerdict    = "no_verdict"
+	DiskHealthReasonToolFailed   = "tool_failed"
+)
+
 // DiskHealthEntry is one disk in a disk_health round.
 type DiskHealthEntry struct {
 	// Name is the kernel name, e.g. "sda" or "nvme0n1".
 	Name  string `json:"name"`
 	State string `json:"state"`
 	// Reason is why the state is not "ok", in words for an operator.
-	Reason                *string `json:"reason"`
+	Reason *string `json:"reason"`
+	// ReasonCode names the reason of an unsupported or unreadable disk
+	// (DiskHealthReason*), so a screen can say it in the reader's language;
+	// nil for ok, warning and failing.
+	ReasonCode            *string `json:"reasonCode"`
 	Model                 *string `json:"model"`
 	Protocol              *string `json:"protocol"`
 	TemperatureCelsius    *int64  `json:"temperatureCelsius"`

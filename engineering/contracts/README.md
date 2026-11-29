@@ -290,7 +290,7 @@ hazelminx-grant-v1
 - 由高權限執行器的唯讀動作 `disk_health`（權限 `host.storage.read`，沒有參數）以 root 讀取，因為 Agent 的帳號開不了區塊裝置。磁碟是核心在 `/sys/block` 列出的那些，loop、ram、zram、device-mapper、md、光碟與網路區塊裝置不算；呼叫端不能指定裝置。
 - 每顆磁碟執行一次 `smartctl --json=c --info --health --attributes --nocheck=standby /dev/<名稱>`。`--nocheck=standby` 讓休眠中的磁碟繼續休眠，不為了讀健康把它叫醒。輸出含序號，只在執行器裡解析，不串流出去。
 - 每顆磁碟最多等 30 秒，逾時就停掉 smartctl；整輪最多 300 秒，來不及問的磁碟回 `unreadable`。一輪最多 64 顆，超過的數量寫在 `skipped`。
-- `state`：`ok`（smartctl 讀到而且沒有異常）、`warning`（有磨損或損壞的跡象，還不算故障，例如有重新配置的磁區、NVMe 溫度超出範圍、耐用度用完）、`failing`（磁碟自己回報故障，或 NVMe 的可靠度下降、變成唯讀、備用空間低於門檻）、`unsupported`（USB 轉接器不轉送 SMART、虛擬磁碟、裝置不支援或關閉了 SMART）、`unreadable`（這次讀不到：休眠中、開不了裝置、逾時、smartctl 沒有給出結論）。不是 `ok` 時 `reason` 寫原因。
+- `state`：`ok`（smartctl 讀到而且沒有異常）、`warning`（有磨損或損壞的跡象，還不算故障，例如有重新配置的磁區、NVMe 溫度超出範圍、耐用度用完）、`failing`（磁碟自己回報故障，或 NVMe 的可靠度下降、變成唯讀、備用空間低於門檻）、`unsupported`（USB 轉接器不轉送 SMART、虛擬磁碟、裝置不支援或關閉了 SMART）、`unreadable`（這次讀不到：休眠中、開不了裝置、逾時、smartctl 沒有給出結論）。不是 `ok` 時 `reason` 寫原因。`unsupported` 與 `unreadable` 另外帶 `reasonCode`（`usb_bridge`、`virtual_disk`、`no_smart`、`smart_off`、`asleep`、`open_failed`、`timeout`、`round_timeout`、`no_verdict`、`tool_failed`），畫面依代碼顯示對應語言的說明；`warning` 與 `failing` 的細節在數字欄位與 `reason`，`reasonCode` 是 `null`。
 - 沒有 smartctl 的話判斷不出健康，所以任何讀不到的情況都不會回 `ok`。主機沒裝 smartctl 時整輪回 `unavailable`（寫出要裝 `smartmontools`），`disks` 是空的。
 - Core 不保存 `collectedAt`（或 `startedAt`）比 Core 的時鐘快 5 分鐘以上的訊息（量測被拒時記為 `INVALID_USAGE`）、比已存的舊的重送、索引超出 `configs` 範圍的清單，類別重複或不認得的用量，以及標成 `complete` 卻加不起來的用量。
 
