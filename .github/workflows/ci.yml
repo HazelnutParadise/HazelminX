@@ -1,6 +1,8 @@
-# Build, test and smoke-run Core (Go) and the agent workspace (Rust) on
-# native x86_64 and ARM64 Linux. Tool versions come from core/go.mod and
-# agent/rust-toolchain.toml; actions are pinned to commit SHAs.
+# Check, test and build the web interface, then build, test and smoke-run
+# Core (Go, with the interface embedded) and the agent workspace (Rust) on
+# native x86_64 and ARM64 Linux. Tool versions come from core/go.mod,
+# agent/rust-toolchain.toml, web/.node-version and web/package.json; actions
+# are pinned to commit SHAs.
 name: ci
 
 on:
@@ -16,8 +18,84 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  web:
+    name: web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Node version matches .node-version
+        run: |
+          want="v$(cat .node-version)"
+          have="$(node --version)"
+          echo ".node-version: $want, node: $have"
+          test "$want" = "$have"
+      - name: Install Vite+ at the version in package.json
+        run: npm install --global "vite-plus@$(node -p "require('./package.json').devDependencies['vite-plus']")"
+      - name: Install dependencies from the lock file
+        run: vp install --frozen-lockfile
+      - run: ./node_modules/.bin/vp check
+      - run: ./node_modules/.bin/vp test run
+      - run: ./node_modules/.bin/vp build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hazelminx-web-dist
+          path: web/dist/
+          if-no-files-found: error
+
+  web-e2e:
+    name: web e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Node version matches .node-version
+        run: |
+          want="v$(cat .node-version)"
+          have="$(node --version)"
+          echo ".node-version: $want, node: $have"
+          test "$want" = "$have"
+      - name: Install Vite+ at the version in package.json
+        run: npm install --global "vite-plus@$(node -p "require('./package.json').devDependencies['vite-plus']")"
+      - name: Install dependencies from the lock file
+        run: vp install --frozen-lockfile
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - name: Install the browser Playwright is pinned to
+        run: ./node_modules/.bin/vp exec playwright install --with-deps chromium
+      # Starts a Core built from this commit on an empty data directory and
+      # the dev server in front of it (e2e/start-core.sh).
+      - run: ./node_modules/.bin/vp exec playwright test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: web-e2e-results
+          path: |
+            web/test-results/
+            web/.e2e/core.log
+          if-no-files-found: ignore
+
   core:
     name: core (${{ matrix.arch }})
+    needs: web
     strategy:
       fail-fast: false
       matrix:
@@ -50,10 +128,15 @@ jobs:
       - run: go mod verify
       - run: go vet ./...
       - run: go test -race ./...
-      - name: Build (no embedded UI until ticket 005)
+      - name: Fetch the web interface built by the web job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hazelminx-web-dist
+          path: core/web/dist
+      - name: Build with the web interface embedded
         env:
           CGO_ENABLED: "0"
-        run: go build -trimpath -o "$RUNNER_TEMP/dist/hazelminx-core" ./cmd/hazelminx-core
+        run: go build -trimpath -tags embedweb -o "$RUNNER_TEMP/dist/hazelminx-core" ./cmd/hazelminx-core
       - name: Smoke test the binary on this OS
         run: |
           bin="$RUNNER_TEMP/dist/hazelminx-core"
@@ -68,10 +151,13 @@ jobs:
           done
           curl -fsS http://127.0.0.1:19800/healthz
           echo
-          # Without -tags embedweb the UI path must say so instead of serving a blank page.
-          code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:19800/)"
-          echo "GET / -> $code"
-          test "$code" = "503"
+          # The embedded interface: the page itself, a client-side route, and
+          # a missing asset (404, not the page).
+          curl -fsS http://127.0.0.1:19800/ | grep -q '<div id="root">'
+          curl -fsS http://127.0.0.1:19800/nodes | grep -q '<div id="root">'
+          code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:19800/assets/no-such-file.js)"
+          echo "GET /assets/no-such-file.js -> $code"
+          test "$code" = "404"
       - name: Dependency report
         run: |
           bin="$RUNNER_TEMP/dist/hazelminx-core"
