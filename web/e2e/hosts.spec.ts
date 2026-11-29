@@ -120,6 +120,10 @@ test("add a host: the code is shown once, the host's report is checked, then it 
   await expect(page.locator(".hx-node-status")).toContainText("從未連線");
   await page.getByRole("navigation", { name: "主機分頁" }).getByRole("link", { name: "設定" }).click();
   await expect(page.getByText(host.hostname, { exact: true })).toBeVisible();
+  // A host that never connected has not confirmed this server's control generation (decision 0040).
+  const connection = page.getByRole("region", { name: "連線" });
+  await expect(connection).toContainText("控制權");
+  await expect(connection).toContainText("尚未確認");
   await scanScreen(page, errors, "host page");
 
   await page.goto(`/nodes?q=${encodeURIComponent(name)}`);

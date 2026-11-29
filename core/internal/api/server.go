@@ -59,6 +59,8 @@ type Server struct {
 	// nodePurpose returns a node's purpose level; ok is false when there is
 	// no such node (set by RegisterNodes).
 	nodePurpose func(ctx context.Context, nodeID string) (level string, ok bool)
+	// nodeControl returns a node's standing against the control generation.
+	nodeControl func(ctx context.Context, fingerprint string) (*NodeControl, error)
 	// platform reports platform-level degradation (addendum 03 機制四);
 	// ticket 017 wires the detectors. Nil means not degraded.
 	platform func() *PlatformDegradation

@@ -8,6 +8,8 @@ import { readWholeList } from "../lists/api";
 
 type S = components["schemas"];
 export type Node = S["Node"];
+/** Where a host stands against this server's control generation; only the host's own page has it. */
+export type NodeControl = S["NodeControl"];
 export type Enrollment = S["Enrollment"];
 export type NodeMatch = S["NodeMatch"];
 export type ClaimedHost = S["ClaimedHost"];

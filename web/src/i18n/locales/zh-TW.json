@@ -1102,7 +1102,16 @@
     },
     "listFailed": "讀不到主機清單",
     "listFailedImpact": "主機本身不受影響，上面的服務照常運作。",
-    "detailFailedImpact": "這台主機本身不受影響，上面的服務照常運作。"
+    "detailFailedImpact": "這台主機本身不受影響，上面的服務照常運作。",
+    "control": {
+      "label": "控制權",
+      "confirmed": "由這台伺服器控制",
+      "confirmedDetail": "這台主機已經確認目前的控制世代，較舊的伺服器的命令會被它拒絕。",
+      "pending": "尚未確認",
+      "pendingDetail": "這台主機還沒確認目前的控制世代，連上後會自動確認。在那之前，較舊的伺服器還能對它下命令。",
+      "refused": "已被另一台伺服器接管",
+      "refusedDetail": "{{when}} 這台主機拒絕了這台伺服器的命令，因為它接受過較新的伺服器。這台伺服器不再對它送工作。"
+    }
   },
   "projects": {
     "add": "新增專案",

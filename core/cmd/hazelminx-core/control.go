@@ -79,3 +79,22 @@ func platformState(db func() *api.PlatformDegradation, g *control.Guard) func() 
 		return nil
 	}
 }
+
+// nodeControl answers the node page's question: has this node accepted the
+// current control generation, not yet, or refused this server.
+func nodeControl(s *control.Store) func(ctx context.Context, fingerprint string) (*api.NodeControl, error) {
+	return func(ctx context.Context, fingerprint string) (*api.NodeControl, error) {
+		st, err := s.NodeStatus(ctx, fingerprint)
+		if err != nil {
+			return nil, err
+		}
+		out := &api.NodeControl{State: api.NodeControlPending, CurrentGeneration: st.Current, ClaimedGeneration: st.Claimed, RefusedAt: st.RefusedAt}
+		switch {
+		case st.RefusedAt != nil:
+			out.State = api.NodeControlRefused
+		case st.Claimed >= st.Current:
+			out.State = api.NodeControlConfirmed
+		}
+		return out, nil
+	}
+}
