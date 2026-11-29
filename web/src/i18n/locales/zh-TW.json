@@ -1191,7 +1191,8 @@
         "boot-id-known": "主機沒有回報開機識別碼，事後無法分辨有沒有重新開機。請先更新主機上的 Agent。",
         "impact-readable": "讀不到主機上的工作與應用，請再試一次。",
         "unfinished-jobs": "有工作還在這台主機上執行，會被中斷。",
-        "hosts-platform": "HazelminX 伺服器可能也在這台主機上，主機回來之前平台可能無法使用。"
+        "hosts-platform": "無法確認 HazelminX 伺服器是不是也在這台主機上。如果是，主機回來之前平台會無法使用。",
+        "hosts-platform-yes": "HazelminX 伺服器也在這台主機上，主機回來之前整個平台都無法使用。"
       },
       "approveRun": "批准並執行",
       "approveElsewhere": "這個計畫可能需要其他人批准。",

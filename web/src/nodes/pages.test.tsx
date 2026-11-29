@@ -915,6 +915,10 @@ describe("restart and power off (SYS-010)", () => {
     // Core's English check text is not shown; the screen says it in the page's language.
     expect(within(review).getByText("有工作還在這台主機上執行，會被中斷。")).toBeInTheDocument();
     expect(within(review).getByText("高風險")).toBeInTheDocument();
+    // Known to be on this host: said as a fact, not as "may be".
+    expect(
+      within(review).getByText("HazelminX 伺服器也在這台主機上，主機回來之前整個平台都無法使用。"),
+    ).toBeInTheDocument();
     expect(review.textContent).not.toContain("still at work");
     expect(core.callsTo(`POST ${B}/change-plans/plan_1/approve`)).toHaveLength(0);
 

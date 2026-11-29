@@ -14,6 +14,11 @@ import { NodeError } from "./parts";
 /** A plan check's status as a pill tone (plans.CheckStatus). */
 const TONE = { failed: "danger", high_risk: "danger", warning: "warn" } as const;
 
+/** The same check id says two things: the server is known to be on this host (high risk), or it is not known. */
+function checkKey(c: { id: string; status: string }): string {
+  return c.id === "hosts-platform" && c.status === "high_risk" ? "hosts-platform-yes" : c.id;
+}
+
 function ImpactLists({ impact }: { impact: PowerImpact }) {
   const { t } = useTranslation();
   const jobs = impact.unfinishedJobs ?? [];
@@ -130,7 +135,7 @@ export function PowerDialog({ node, mode, onClose }: { node: Node; mode: PowerMo
                 <StatusPill tone={TONE[c.status as keyof typeof TONE] ?? "info"}>
                   {t(`nodes.power.checkStatus.${c.status}`, { defaultValue: c.status })}
                 </StatusPill>
-                <span>{t(`nodes.power.check.${c.id}`, { defaultValue: c.detail ?? c.id })}</span>
+                <span>{t(`nodes.power.check.${checkKey(c)}`, { defaultValue: c.detail ?? c.id })}</span>
               </li>
             ))}
           </ul>

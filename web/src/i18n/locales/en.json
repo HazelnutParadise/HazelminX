@@ -1216,7 +1216,8 @@
         "boot-id-known": "The host has not reported which boot it is in, so a restart could not be told from no restart afterwards. Update the agent on the host first.",
         "impact-readable": "The jobs and applications on the host could not be read. Try again.",
         "unfinished-jobs": "Jobs are still running on this host and will be cut off.",
-        "hosts-platform": "The HazelminX server may run on this host too; the platform may be unavailable until the host is back."
+        "hosts-platform": "It is not known whether the HazelminX server runs on this host too. If it does, the platform is unavailable until the host is back.",
+        "hosts-platform-yes": "The HazelminX server runs on this host too: the whole platform is unavailable until the host is back."
       },
       "approveRun": "Approve and run",
       "approveElsewhere": "This plan may need someone else's approval.",

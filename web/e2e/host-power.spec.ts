@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { expect, request, test } from "@playwright/test";
 import { BASE_URL, call, OWNER_STATE } from "./core";
+import { scanIssues, seedPrefs, watchErrors } from "./scan";
 
 /**
  * Restarting a real host through an approved plan (ticket 025.2, decision 0042), from the request to the
@@ -40,6 +41,8 @@ for (const mode of ["reboot", "poweroff"] as const) {
     test.skip(!MACHINE || !AGENT || !PRIV, "set HAZELMINX_E2E_POWER_MACHINE, _AGENT_BIN and _PRIVILEGED_BIN");
     test.setTimeout(600_000);
     const hostName = `power-${mode}-${Date.now().toString(36)}`;
+    const errors = watchErrors(page);
+    await seedPrefs(page, { mode: "dark", lang: "zh-TW" });
     // After a restart from inside, OrbStack runs no more commands in the machine until it restarts it itself.
     execFileSync("orb", ["restart", MACHINE!], { timeout: 120_000 });
 
@@ -106,18 +109,33 @@ for (const mode of ["reboot", "poweroff"] as const) {
       // What the machine itself says, read before it goes down.
       expect(orb("cat /proc/sys/kernel/random/boot_id").trim()).toBe(before);
 
-      const created = (await call(owner, "POST", "/change-plans", {
-        kind: "host.power",
-        params: { nodeId, mode },
-      })) as { plan: { id: string; digest: string; state: string; checks: { id: string; status: string }[] } };
-      const { id, digest } = created.plan;
-      expect(created.plan.state).toBe("awaiting_approval");
-      expect(created.plan.checks.filter((c) => c.status === "failed")).toEqual([]);
-      await call(owner, "POST", `/change-plans/${id}/approve`, { digest });
-      const run = (await call(owner, "POST", `/change-plans/${id}/execute`, {
-        digest,
-        requestId: `power-${Date.now()}`,
-      })) as { jobId: string };
+      // Through the screen: the host's menu, what stops, the plan with its checks, then approve and run.
+      await page.goto(`/nodes/${nodeId}`);
+      await page.getByRole("button", { name: `${hostName} 的更多操作` }).click();
+      const label = mode === "reboot" ? "重新開機" : "關機";
+      await page.getByRole("menuitem", { name: label, exact: true }).click();
+      const first = page.getByRole("dialog", { name: `${label} ${hostName}` });
+      await expect(first.getByText("目前沒有工作在這台主機上執行。")).toBeVisible();
+      for (const [width, shot] of [
+        [1440, "wide"],
+        [360, "narrow"],
+      ] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await scanIssues(page), `power dialog (${mode}) @${width}`).toEqual([]);
+        await page.screenshot({ path: `test-results/power-${mode}-impact-${shot}.png` });
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await first.getByRole("button", { name: "產生計畫" }).click();
+      const review = page.getByRole("dialog", { name: `確認${label} ${hostName}` });
+      await expect(review.getByText(`計畫已產生。批准後會立刻送到主機${label}。`)).toBeVisible();
+      expect(await scanIssues(page), `power plan (${mode})`).toEqual([]);
+      await page.screenshot({ path: `test-results/power-${mode}-plan.png` });
+      await review.getByRole("button", { name: "批准並執行" }).click();
+      const sent = page.getByRole("dialog", { name: `已送出${label}：${hostName}` });
+      const href = await sent.getByRole("link", { name: "查看這個工作" }).getAttribute("href");
+      await page.screenshot({ path: `test-results/power-${mode}-sent.png` });
+      const run = { jobId: decodeURIComponent(href!.split("/").pop()!) };
+      expect(errors, "page and console errors").toEqual([]);
 
       const job = async () => ((await call(owner, "GET", `/jobs/${run.jobId}`)) as { job: Job }).job;
       const seen: string[] = [];
