@@ -982,6 +982,32 @@ describe("restart and power off (SYS-010)", () => {
     expect(core.callsTo(`POST ${B}/change-plans/plan_1/execute`)).toHaveLength(0);
   });
 
+  it("after a run that failed, the next press runs the approved plan again with the same request id", async () => {
+    const core = coreWith();
+    core.on(`GET ${B}/nodes/tw-01/power-impact`, () => ({ status: 200, body: { ...impact, hostsPlatform: "no" } }));
+    core.on(`POST ${B}/change-plans`, () => ({ status: 201, body: plan([]) }));
+    core.on(`POST ${B}/change-plans/plan_1/approve`, () => ({ status: 200, body: plan([]) }));
+    let runs = 0;
+    core.on(`POST ${B}/change-plans/plan_1/execute`, () =>
+      ++runs === 1
+        ? { status: 503, body: { code: "PLATFORM_DEGRADED", message: "try again", traceId: "t", retryable: true } }
+        : { status: 202, body: { jobId: "job-78" } },
+    );
+    const { u, dialog } = await openAction("hazel-tw-01", "重新開機");
+    await u.click(await within(dialog).findByRole("button", { name: "產生計畫" }));
+    const review = await screen.findByRole("dialog", { name: "確認重新開機 hazel-tw-01" });
+    await u.click(within(review).getByRole("button", { name: "批准並執行" }));
+    await within(review).findByRole("alert");
+    await u.click(within(review).getByRole("button", { name: "批准並執行" }));
+    await screen.findByRole("dialog", { name: "已送出重新開機：hazel-tw-01" });
+    expect(core.callsTo(`POST ${B}/change-plans/plan_1/approve`)).toHaveLength(1);
+    const sent = core
+      .callsTo(`POST ${B}/change-plans/plan_1/execute`)
+      .map((c) => (c.body as { requestId: string }).requestId);
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toBe(sent[1]);
+  });
+
   it("offers the two actions to a host operator, and to nobody for a host that is not connected", async () => {
     coreWith([tw, jp], "host_operator");
     renderAt("/nodes");

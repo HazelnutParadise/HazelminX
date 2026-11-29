@@ -1,6 +1,6 @@
 import { Button } from "@cloudflare/kumo/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Notice } from "../auth/parts";
@@ -71,14 +71,21 @@ export function PowerDialog({ node, mode, onClose }: { node: Node; mode: PowerMo
   const impact = useQuery({ queryKey: nodeKeys.powerImpact(node.id), queryFn: () => nodesApi.powerImpact(node.id) });
   const [plan, setPlan] = useState<PowerPlan | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
+  const approved = useRef(false);
+  const requestId = useRef(crypto.randomUUID());
   const create = useMutation({
     mutationFn: () => powerApi.createPlan(node.id, mode),
     onSuccess: (r) => setPlan(r.plan),
   });
   const run = useMutation({
     mutationFn: async (pl: PowerPlan) => {
-      await powerApi.approve(pl.id, pl.digest);
-      return powerApi.execute(pl.id, pl.digest, crypto.randomUUID());
+      // Approved once: a second press after a failed run goes straight to running it. The request id stays
+      // the same too, so a run that did reach Core is answered with its job, not started twice.
+      if (!approved.current) {
+        await powerApi.approve(pl.id, pl.digest);
+        approved.current = true;
+      }
+      return powerApi.execute(pl.id, pl.digest, requestId.current);
     },
     onSuccess: (r) => setJobId(r.jobId),
   });
