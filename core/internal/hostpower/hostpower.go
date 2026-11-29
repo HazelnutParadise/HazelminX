@@ -148,7 +148,7 @@ func verb(mode string) string {
 type PlanKind struct{ S *Service }
 
 func (PlanKind) Name() string       { return Kind }
-func (PlanKind) Action() iam.Action { return iam.ActionNodesWrite }
+func (PlanKind) Action() iam.Action { return iam.ActionHostWrite }
 func (PlanKind) JobKind() string    { return Kind }
 
 // Draft names the host and everything on it that stops. It reads the same

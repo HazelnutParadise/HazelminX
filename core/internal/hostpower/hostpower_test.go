@@ -101,7 +101,7 @@ func TestDraftNamesTheHostAndWhatItCutsOff(t *testing.T) {
 		HostsPlatform: "yes"}}
 	s, _, _ := svc(h)
 	k := PlanKind{S: s}
-	if k.Action() != iam.ActionNodesWrite || k.Name() != Kind || k.JobKind() != Kind {
+	if k.Action() != iam.ActionHostWrite || k.Name() != Kind || k.JobKind() != Kind {
 		t.Fatalf("kind: %s %s %s", k.Name(), k.JobKind(), k.Action())
 	}
 	d, err := k.Draft(context.Background(), raw(map[string]string{"nodeId": "nod_1", "mode": "reboot"}))
