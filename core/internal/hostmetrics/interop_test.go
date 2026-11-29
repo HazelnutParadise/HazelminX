@@ -244,7 +244,9 @@ func TestInteropAgentReportsFactsAndSamples(t *testing.T) {
 	srv2.StartTLS()
 	t.Cleanup(func() { hub2.Close(); srv2.Close() })
 	up := time.Now()
-	waitFor(t, logs, 30*time.Second, "buffered samples delivered after reconnect", func() bool {
+	// The agent failed to connect several times while the Core was down, so
+	// its next attempt may be a whole backoff cap (60 s, full jitter) away.
+	waitFor(t, logs, 90*time.Second, "buffered samples delivered after reconnect", func() bool {
 		pts, err := st.History(ctx, HistoryQuery{NodeID: "node-1", Series: "load.one", Resolution: ResolutionRaw, From: down.Add(time.Second), To: up},
 			paging.Query{Limit: 10, Sort: []paging.SortKey{{Field: "at"}}})
 		return err == nil && len(pts) > 0
