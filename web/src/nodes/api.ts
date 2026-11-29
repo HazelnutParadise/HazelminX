@@ -161,6 +161,7 @@ export const powerApi = {
       method: "POST",
       body: { kind: POWER_KIND, params: { nodeId, mode } },
     }),
+  getPlan: (id: string) => apiFetch<{ plan: PowerPlan }>(`${BASE}/change-plans/${enc(id)}`),
   approve: (id: string, digest: string) =>
     apiFetch<{ plan: PowerPlan }>(`${BASE}/change-plans/${enc(id)}/approve`, { method: "POST", body: { digest } }),
   execute: (id: string, digest: string, requestId: string) =>

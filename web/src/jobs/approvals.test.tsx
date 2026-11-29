@@ -157,6 +157,13 @@ describe("活動 › 待批准 (ticket 016.2)", () => {
     expect(within(row).queryByRole("link")).toBeNull();
     expect(planHref({ kind: "compose.deploy", id: "p", params: {} } as never)).toBeNull();
   });
+
+  it("a restart or power-off plan is reviewed on its host's page", () => {
+    expect(planHref({ kind: "host.power", id: "plan 1", params: { nodeId: "tw/01", mode: "reboot" } } as never)).toBe(
+      "/nodes/tw%2F01?power-plan=plan%201",
+    );
+    expect(planHref({ kind: "host.power", id: "p", params: {} } as never)).toBeNull();
+  });
 });
 
 describe("VersionConflict (T-030)", () => {

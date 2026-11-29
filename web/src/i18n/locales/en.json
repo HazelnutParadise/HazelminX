@@ -1229,7 +1229,8 @@
       },
       "followJob": "Follow this job",
       "needHostWrite": "Restarting and powering off need host:write on this host",
-      "needOnline": "The host is offline, so a restart or power-off request cannot reach it"
+      "needOnline": "The host is offline, so a restart or power-off request cannot reach it",
+      "planGone": "The restart or power-off plan in the address is not for this host, or it has been handled or has expired."
     }
   },
   "projects": {

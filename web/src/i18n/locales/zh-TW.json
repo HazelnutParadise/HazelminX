@@ -1204,7 +1204,8 @@
       },
       "followJob": "查看這個工作",
       "needHostWrite": "重新開機與關機需要這台主機的 host:write 權限",
-      "needOnline": "主機離線，重新開機與關機的要求送不到"
+      "needOnline": "主機離線，重新開機與關機的要求送不到",
+      "planGone": "網址裡的重新開機或關機計畫不是這台主機的，或已經處理完、過期了。"
     }
   },
   "projects": {

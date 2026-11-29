@@ -65,13 +65,28 @@ function ImpactLists({ impact }: { impact: PowerImpact }) {
  * Core made from it with its checks, and where to follow the job. Nothing is sent to the host before the
  * plan is approved, and the plan is made only once the lists of what stops could be read.
  */
-export function PowerDialog({ node, mode, onClose }: { node: Node; mode: PowerMode; onClose: () => void }) {
+export function PowerDialog({
+  node,
+  mode,
+  initialPlan,
+  onClose,
+}: {
+  node: Node;
+  mode: PowerMode;
+  /** A plan someone already made, opened from the approvals list: the dialog starts at its review. */
+  initialPlan?: PowerPlan;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const name = node.name || node.hostname || node.id;
-  const impact = useQuery({ queryKey: nodeKeys.powerImpact(node.id), queryFn: () => nodesApi.powerImpact(node.id) });
-  const [plan, setPlan] = useState<PowerPlan | null>(null);
+  const impact = useQuery({
+    queryKey: nodeKeys.powerImpact(node.id),
+    queryFn: () => nodesApi.powerImpact(node.id),
+    enabled: !initialPlan,
+  });
+  const [plan, setPlan] = useState<PowerPlan | null>(initialPlan ?? null);
   const [jobId, setJobId] = useState<string | null>(null);
-  const approved = useRef(false);
+  const approved = useRef(initialPlan?.state === "approved");
   const requestId = useRef(crypto.randomUUID());
   const create = useMutation({
     mutationFn: () => powerApi.createPlan(node.id, mode),

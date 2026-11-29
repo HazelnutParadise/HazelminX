@@ -82,6 +82,15 @@ function renderAt(path: string) {
   return router;
 }
 
+function renderAtWithHandle(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  return render(
+    <AppProviders status={{}}>
+      <RouterProvider router={router} />
+    </AppProviders>,
+  );
+}
+
 function coreWith(nodes = [tw, jp, mini], role = "owner") {
   return fakeCore({
     [`GET ${B}/auth/session`]: session(role),
@@ -1006,6 +1015,53 @@ describe("restart and power off (SYS-010)", () => {
       .map((c) => (c.body as { requestId: string }).requestId);
     expect(sent).toHaveLength(2);
     expect(sent[0]).toBe(sent[1]);
+  });
+
+  it("opens a waiting plan from the approvals list on its host's page, for someone else to approve", async () => {
+    const core = coreWith();
+    const waiting = {
+      plan: {
+        ...plan([{ id: "unfinished-jobs", status: "warning" }]).plan,
+        params: { nodeId: "tw-01", mode: "poweroff" },
+      },
+    };
+    core.on(`GET ${B}/change-plans/plan_1`, () => ({ status: 200, body: waiting }));
+    core.on(`POST ${B}/change-plans/plan_1/approve`, () => ({ status: 200, body: waiting }));
+    core.on(`POST ${B}/change-plans/plan_1/execute`, () => ({ status: 202, body: { jobId: "job-80" } }));
+    const router = renderAt("/nodes/tw-01?power-plan=plan_1");
+    const review = await screen.findByRole("dialog", { name: "確認關機 hazel-tw-01" });
+    expect(within(review).getByText("有工作還在這台主機上執行，會被中斷。")).toBeInTheDocument();
+    // The plan is already made: nothing new is asked of Core before the approval.
+    expect(core.callsTo(`POST ${B}/change-plans`)).toHaveLength(0);
+    expect(core.callsTo(`GET ${B}/nodes/tw-01/power-impact`)).toHaveLength(0);
+    const u = userEvent.setup();
+    await u.click(within(review).getByRole("button", { name: "批准並執行" }));
+    const sent = await screen.findByRole("dialog", { name: "已送出關機：hazel-tw-01" });
+    expect(core.callsTo(`POST ${B}/change-plans/plan_1/approve`)[0]!.body).toEqual({ digest: "sha256:abc" });
+    await u.click(within(sent).getByRole("button", { name: "完成" }));
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("does not show another host's plan, or one that is no longer waiting, as this host's", async () => {
+    const core = coreWith();
+    core.on(`GET ${B}/change-plans/plan_1`, () => ({
+      status: 200,
+      body: { plan: { ...plan([]).plan, params: { nodeId: "jp-02", mode: "reboot" } } },
+    }));
+    core.on(`GET ${B}/change-plans/plan_2`, () => ({
+      status: 200,
+      body: {
+        plan: { ...plan([]).plan, id: "plan_2", state: "executed", params: { nodeId: "tw-01", mode: "reboot" } },
+      },
+    }));
+    for (const id of ["plan_1", "plan_2"]) {
+      const { unmount } = renderAtWithHandle(`/nodes/tw-01?power-plan=${id}`);
+      expect(
+        await screen.findByText("網址裡的重新開機或關機計畫不是這台主機的，或已經處理完、過期了。"),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      unmount();
+    }
   });
 
   it("offers the two actions to a host operator, and to nobody for a host that is not connected", async () => {
