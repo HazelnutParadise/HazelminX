@@ -38,13 +38,30 @@ func (s *SQLStore) CreateJob(ctx context.Context, j *Job) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.db.ExecContext(ctx, `INSERT INTO jobs (`+jobColumns+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	// The record and its labels are written together: a job is never listed without the labels it was given.
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	_, err = tx.ExecContext(ctx, `INSERT INTO jobs (`+jobColumns+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		j.ID, j.RequestID, j.RequestHash, j.Kind, j.Node, j.Requester, string(j.State), j.StateReason, j.ErrorCode, j.Progress, j.LastEventSeq,
 		rfc(j.CreatedAt), rfc(j.UpdatedAt), rfcPtr(j.StartedAt), rfcPtr(j.FinishedAt), rfcPtr(j.LastHeartbeatAt), string(doc))
 	if err != nil && strings.Contains(err.Error(), "UNIQUE") {
 		return fmt.Errorf("%w: %v", ErrConflict, err)
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	for k, v := range j.Labels {
+		if v == "" {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO job_labels (job_id, key, value) VALUES (?,?,?)`, j.ID, k, v); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 func (s *SQLStore) UpdateJob(ctx context.Context, j *Job) error {
@@ -121,6 +138,17 @@ func jobFilter(opts ListOptions) (where []string, args []any) {
 	if opts.Requester != "" {
 		where = append(where, "requester=?")
 		args = append(args, opts.Requester)
+	}
+	if opts.Project != "" {
+		where = append(where, "id IN (SELECT job_id FROM job_labels WHERE key=? AND value=?)")
+		args = append(args, LabelProject, opts.Project)
+	}
+	if opts.Search != "" {
+		// instr compares text as it is: nothing in the search is a pattern. A commit is matched from its
+		// start, the way people paste the first characters of one; a ref by any part of it.
+		q := strings.ToLower(opts.Search)
+		where = append(where, `id IN (SELECT job_id FROM job_labels WHERE (key=? AND instr(lower(value), ?)=1) OR (key=? AND instr(lower(value), ?)>0))`)
+		args = append(args, LabelCommit, q, LabelRef, q)
 	}
 	return where, args
 }
