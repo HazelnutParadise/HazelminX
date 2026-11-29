@@ -4,6 +4,7 @@
  */
 import { apiFetch } from "../api/client";
 import type { components } from "../api/schema.gen";
+import { readWholeList } from "../lists/api";
 
 type S = components["schemas"];
 export type Node = S["Node"];
@@ -121,11 +122,9 @@ export const nodesApi = {
   createEnrollment: (body: Partial<S["createEnrollmentRequest"]>) =>
     apiFetch<S["enrollmentCreatedResponse"]>(`${BASE}/node-enrollments`, { method: "POST", body }),
   enrollment: (id: string) => apiFetch<S["enrollmentResponse"]>(`${BASE}/node-enrollments/${enc(id)}`),
-  /** Enrollments in one state, newest first (one page of the API's maximum size). */
+  /** Every enrollment in one state, newest first. */
   enrollments: (state: string, signal?: AbortSignal) =>
-    apiFetch<S["ListResponse_nodereg.Enrollment"]>(`${BASE}/node-enrollments${query({ state, limit: String(PAGE) })}`, {
-      signal,
-    }),
+    readWholeList<Enrollment>(`${BASE}/node-enrollments${query({ state })}`, signal),
   withdrawEnrollment: (id: string) =>
     apiFetch<S["enrollmentResponse"]>(`${BASE}/node-enrollments/${enc(id)}`, { method: "DELETE" }),
   approve: (id: string, body: Partial<S["approveEnrollmentRequest"]>) =>

@@ -60,7 +60,16 @@ function session(role: string) {
 
 const page = (items: unknown[], nextCursor?: string) => ({
   items,
-  page: { limit: 200, total: items.length, capped: false, timedOut: false, nextCursor },
+  page: {
+    limit: 200,
+    queryCap: 10000,
+    timeoutSeconds: 10,
+    sort: "name",
+    total: items.length,
+    capped: false,
+    timedOut: false,
+    nextCursor,
+  },
 });
 const caps = { repoRead: "yes", webhook: "no", statusWrite: "no", contentsWrite: "no", orgAdmin: "no", polling: true };
 const connection = (over: Record<string, unknown>) => ({
@@ -273,7 +282,8 @@ describe("設定 › 連線", () => {
   it("keeps App management locked for someone without platform:write", async () => {
     core("project_admin");
     renderAt("/settings/connections");
-    expect(await screen.findByText("@hazelnut")).toBeInTheDocument();
+    // The connection and the App of the same organisation both show "@hazelnut"; either may load first.
+    expect((await screen.findAllByText("@hazelnut")).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /新增 App/ })).toBeDisabled();
   });
 

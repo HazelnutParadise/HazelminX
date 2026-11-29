@@ -26,6 +26,16 @@ beforeAll(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const B = "/management/v1";
+/** Page metadata as Core sends it (api.PageMeta). */
+const PAGE = (total: number) => ({
+  limit: 200,
+  queryCap: 10000,
+  timeoutSeconds: 10,
+  sort: "username",
+  total,
+  capped: false,
+  timedOut: false,
+});
 const NOW = "2026-11-29T00:00:00Z";
 const me = {
   id: "u1",
@@ -54,7 +64,7 @@ function coreAs(role: string, actions: string[]) {
     },
     [`GET ${B}/roles`]: { status: 200, body: role === "owner" ? ROLES : { roles: [{ role, actions }] } },
     [`GET ${B}/nodes`]: { status: 200, body: list([]) },
-    [`GET ${B}/projects`]: { status: 200, body: { items: [{ id: "p1", name: "shop" }], page: {} } },
+    [`GET ${B}/projects`]: { status: 200, body: { items: [{ id: "p1", name: "shop" }], page: PAGE(1) } },
     [`GET ${B}/users`]: {
       status: 200,
       body: {
@@ -69,7 +79,7 @@ function coreAs(role: string, actions: string[]) {
             ],
           },
         ],
-        page: {},
+        page: PAGE(2),
       },
     },
     [`GET ${B}/invitations`]: {

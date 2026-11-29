@@ -18,6 +18,8 @@ import { UntrustedName } from "../components/UntrustedText";
 import { at } from "../nodes/status";
 import { useNodeList, usePermission } from "../nodes/hooks";
 import { projectsApi } from "../projects/api";
+import { ListFoot } from "../lists/ListFoot";
+import { useShownRows } from "../lists/useShownRows";
 import { LoadFailure, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import {
   GLOBAL,
@@ -78,6 +80,7 @@ export function MembersSection() {
     enabled: canRead === true,
   });
   const names = useScopeNames();
+  const drawn = useShownRows(users.data?.items ?? []);
   const [open, setOpen] = useState<Open | null>(null);
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: memberKeys.all });
@@ -154,7 +157,7 @@ export function MembersSection() {
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            {users.data.items.map((u) => {
+            {drawn.shown.map((u) => {
               const lines = grantLines(u.assignments ?? [], names, t);
               const disabled = u.status !== "active";
               const name = u.displayName || u.username;
@@ -267,6 +270,7 @@ export function MembersSection() {
           </Table.Body>
         </Table>
       </div>
+      <ListFoot shown={drawn.shown.length} page={users.data.page} onMore={drawn.more} />
       {invitations.isError && (
         <div className="hx-panel-body">
           <ApiErrorMessage error={invitations.error as unknown as ApiError} />

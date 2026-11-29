@@ -230,7 +230,7 @@ describe("activity › jobs", () => {
     const core = coreWith([running]);
     core.on(`GET ${B}/jobs`, { status: 200, body: page([running], { capped: true, total: 25000, nextCursor: "c1" }) });
     renderAt("/activity");
-    expect(await screen.findByText("已顯示 1 筆；最多可瀏覽前 10000 筆，總數 25000")).toBeInTheDocument();
+    expect(await screen.findByText("已顯示 1 筆 · 可瀏覽前 10,000 筆／總數 25,000")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "載入更多" })).toBeInTheDocument();
     // A capped count is a lower bound: the lead and the top bar do not pass it off as the number.
     expect(screen.queryByText(/件工作正在做/)).not.toBeInTheDocument();

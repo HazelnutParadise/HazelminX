@@ -6,6 +6,7 @@
  */
 import { apiFetch } from "../api/client";
 import type { components } from "../api/schema.gen";
+import { readWholeList } from "../lists/api";
 
 type S = components["schemas"];
 export type GitHubApp = S["App"];
@@ -88,7 +89,7 @@ export interface RepoQuery {
 }
 
 export const githubApi = {
-  apps: () => apiFetch<ListPage<GitHubApp>>(`${BASE}/apps?limit=200`),
+  apps: () => readWholeList<GitHubApp>(`${BASE}/apps`),
   createApp: (body: S["ManualApp"]) => apiFetch<{ app: GitHubApp }>(`${BASE}/apps`, { method: "POST", body }),
   deleteApp: (id: string) => apiFetch<void>(`${BASE}/apps/${enc(id)}`, { method: "DELETE" }),
   reachability: (id: string) => apiFetch<{ reachability: Reachability }>(`${BASE}/apps/${enc(id)}/reachability`),
@@ -101,7 +102,7 @@ export const githubApi = {
     apiFetch<{ result: Completed }>(`${BASE}/authorizations/complete`, { method: "POST", body }),
   cancel: (state: string) => apiFetch<void>(`${BASE}/authorizations/cancel`, { method: "POST", body: { state } }),
 
-  connections: () => apiFetch<ListPage<Connection>>(`${BASE}/connections?limit=200`),
+  connections: () => readWholeList<Connection>(`${BASE}/connections`),
   createPAT: (body: S["PATInput"]) =>
     apiFetch<{ connection: Connection }>(`${BASE}/connections`, { method: "POST", body }),
   rename: (c: Connection, name: string) =>

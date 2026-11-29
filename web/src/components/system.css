@@ -453,6 +453,55 @@
   }
 }
 
+/* The bottom line of a list (ROB-008): count and bounds on the left, actions on the right. */
+.hx-list-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.hx-list-foot-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hx-list-foot-bounds {
+  font-size: 12.5px;
+}
+.hx-list-foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hx-list-foot-error {
+  flex-basis: 100%;
+}
+@media (max-width: 767px) {
+  .hx-list-foot-actions button {
+    min-height: 44px;
+  }
+}
+
+/* Rows of a background query in the job panel: the panel is narrow, so columns share it and text wraps. */
+.hx-job-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.hx-job-result .hx-table {
+  table-layout: fixed;
+  width: 100%;
+}
+.hx-job-result .hx-table th,
+.hx-job-result .hx-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
 /* Untrusted text (ROB-007): names wrap whole, hidden characters are drawn as marks. */
 .hx-untrusted {
   overflow-wrap: anywhere;

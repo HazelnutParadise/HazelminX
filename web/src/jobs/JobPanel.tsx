@@ -1,4 +1,6 @@
 import { Button } from "@cloudflare/kumo/components/button";
+import { LIST_QUERY_KIND } from "../lists/api";
+import { ListQueryResult } from "../lists/ListQueryResult";
 import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -121,6 +123,7 @@ function JobBody({ job: j }: { job: Job }) {
         </ul>
       )}
       {active && <p className="hx-note">{t("jobs.panel.keepsRunning")}</p>}
+      {j.kind === LIST_QUERY_KIND && <ListQueryResult jobId={j.id} finished={j.state === "succeeded"} />}
       <FullOutput job={j} />
       <p className="hx-note hx-mono">{j.id}</p>
     </>
