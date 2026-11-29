@@ -356,7 +356,7 @@ describe("deploying", () => {
     await waitFor(() => expect(c.callsTo(`POST ${B}/change-plans/pln_1/execute`)).toHaveLength(1));
     expect(c.callsTo(`POST ${B}/change-plans/pln_1/execute`)[0]!.body).toMatchObject({ digest: "sha256:abc" });
     const job = await screen.findByRole("region", { name: /^部署進度/ });
-    expect(await within(job).findByText(/不會自動回滾/)).toBeInTheDocument();
+    expect(await within(job).findByText(/沒能回到上一個健康的版本/)).toBeInTheDocument();
   });
 
   it("a retried run keeps its request id, and a conflict reads the plan again instead of failing", async () => {
@@ -408,7 +408,7 @@ describe("deploying", () => {
     renderAt("/projects/prj_1/env_p?check=job_c");
     const job = await screen.findByRole("region", { name: /^主機預檢/ });
     expect(await within(job).findByText("主機沒有任何變更。")).toBeInTheDocument();
-    expect(within(job).queryByText(/不會自動回滾/)).toBeNull();
+    expect(within(job).queryByText(/沒能回到上一個健康的版本/)).toBeNull();
   });
 
   it("a failed deployment row says it was not rolled back", async () => {
@@ -459,8 +459,89 @@ describe("deploying", () => {
     const panel = await screen.findByRole("region", { name: /^部署紀錄/ });
     const rows = (await within(panel).findAllByRole("row")).slice(1);
     expect(rows[0]).toHaveTextContent("失敗");
-    expect(rows[0]).toHaveTextContent("沒有自動回滾，容器可能停在部分更新的狀態");
+    expect(rows[0]).toHaveTextContent("沒回到上一版，可能只更新一部分");
     expect(rows[1]).toHaveTextContent("shop-web-1 · running");
     expect(rows[1]).toHaveTextContent("hazel-tw-01");
+  });
+
+  it("a deployment job that rolled back says so instead of warning about a partial update", async () => {
+    core("owner", {
+      [`GET ${B}/change-plans/pln_1`]: {
+        status: 200,
+        body: {
+          plan: plan({
+            state: "executed",
+            execution: { at: NOW, by: { id: "u1", name: "tim" }, jobId: "job_r", requestId: "r" },
+          }),
+        },
+      },
+      [`GET ${B}/jobs/job_r`]: {
+        status: 200,
+        body: {
+          job: {
+            id: "job_r",
+            state: "rolled_back",
+            progress: 100,
+            steps: [{ index: 0, name: "deploy", status: "rolled_back" }],
+          },
+        },
+      },
+    });
+    renderAt("/projects/prj_1/env_p?plan=pln_1");
+    const job = await screen.findByRole("region", { name: /^部署進度/ });
+    expect(await within(job).findByText("部署失敗，已自動回到上一個健康的版本。")).toBeInTheDocument();
+    expect(within(job).queryByText(/沒能回到上一個健康的版本/)).toBeNull();
+  });
+
+  it("a rolled-back deployment row names the version it went back to", async () => {
+    core("owner", {
+      [`GET ${E}/compose/deployments`]: {
+        status: 200,
+        body: {
+          deployments: [
+            {
+              id: "dep_1",
+              unitId: "unit_1",
+              unitVersion: 3,
+              composeProject: "shop-production-app",
+              revision: "job_1",
+              manifestDigest: "x",
+              nodeId: "n1",
+              engineEnvironmentId: "env:/var/run/docker.sock",
+              jobId: "job_1",
+              state: "failed",
+              errorCode: "EXECUTOR_ACTION_FAILED",
+              errorMessage: "unhealthy",
+              rolledBackTo: "dep_0",
+              result: null,
+              createdBy: "u1",
+              startedAt: NOW,
+              finishedAt: NOW,
+            },
+            {
+              id: "dep_0",
+              unitId: "unit_1",
+              unitVersion: 2,
+              composeProject: "shop-production-app",
+              revision: "job_0",
+              manifestDigest: "x",
+              nodeId: "n1",
+              engineEnvironmentId: "env:/var/run/docker.sock",
+              jobId: "job_0",
+              state: "succeeded",
+              result: null,
+              createdBy: "u1",
+              startedAt: NOW,
+              finishedAt: NOW,
+            },
+          ],
+        },
+      },
+    });
+    renderAt("/projects/prj_1/env_p/deploys");
+    const panel = await screen.findByRole("region", { name: /^部署紀錄/ });
+    const rows = (await within(panel).findAllByRole("row")).slice(1);
+    expect(rows[0]).toHaveTextContent("已回到 job_0");
+    expect(rows[0]).not.toHaveTextContent("沒回到上一版");
   });
 });

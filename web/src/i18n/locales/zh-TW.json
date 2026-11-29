@@ -1139,7 +1139,8 @@
     "job": {
       "progress": "進度 {{n}}%",
       "nothingChanged": "主機沒有任何變更。",
-      "failedNoRollback": "部署失敗，不會自動回滾：已經更新的容器維持新版本，還沒更新的維持舊版本，上一版的檔案留在主機上。"
+      "failedNoRollback": "部署失敗，沒能回到上一個健康的版本：已經更新的容器維持新版本，還沒更新的維持舊版本。",
+      "rolledBack": "部署失敗，已自動回到上一個健康的版本。"
     },
     "plan": {
       "title": "部署計畫",
@@ -1172,7 +1173,7 @@
     "approve": {
       "title": "批准部署 {{name}} 到 {{host}}",
       "what": "批准後，{{env}} 環境的 Compose 會部署到 {{host}}。",
-      "noRollback": "部署失敗不會自動回滾，容器可能停在部分更新的狀態。",
+      "noRollback": "部署失敗會自動回到上一個健康的版本；第一次部署沒有上一版可回，容器可能停在部分更新的狀態。",
       "typeEnv": "輸入環境名稱 {{env}} 確認",
       "submit": "批准 {{env}}"
     },
@@ -1185,7 +1186,8 @@
       "result": "結果",
       "openPlan": "看計畫",
       "running": "主機上正在執行",
-      "leftBehind": "沒有自動回滾，容器可能停在部分更新的狀態"
+      "leftBehind": "沒回到上一版，可能只更新一部分",
+      "rolledBackTo": "已回到 {{revision}}"
     },
     "deployState": {
       "running": "部署中",

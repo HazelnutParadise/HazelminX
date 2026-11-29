@@ -618,6 +618,7 @@ function JobPanel({
               !(j.steps ?? []).some((s) => s.error?.nothingChanged) && (
                 <Notice tone="danger">{t("projects.job.failedNoRollback")}</Notice>
               )}
+            {deploy && j.state === "rolled_back" && <Notice tone="warn">{t("projects.job.rolledBack")}</Notice>}
             {(j.completion?.checks ?? []).length > 0 && (
               <ul className="hx-check-list">
                 {(j.completion?.checks ?? []).map((c) => (
@@ -722,7 +723,15 @@ export function DeploymentsPanel({ project: p, env }: { project: Project; env: E
                             keys={[`projects.code.stepError.${d.errorCode}`]}
                             raw={`${d.errorCode} · ${d.errorMessage}`}
                           />
-                          <div className="hx-danger-text">{t("projects.deployments.leftBehind")}</div>
+                          {d.rolledBackTo ? (
+                            <div className="hx-sub">
+                              {t("projects.deployments.rolledBackTo", {
+                                revision: rows.find((r) => r.id === d.rolledBackTo)?.revision ?? d.rolledBackTo,
+                              })}
+                            </div>
+                          ) : (
+                            <div className="hx-danger-text">{t("projects.deployments.leftBehind")}</div>
+                          )}
                         </>
                       )}
                       {cs.length > 0 && (

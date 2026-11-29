@@ -2028,6 +2028,7 @@ export interface components {
             planId?: string;
             result: unknown;
             revision: string;
+            rolledBackTo?: string;
             /** Format: date-time */
             startedAt: string;
             state: string;
