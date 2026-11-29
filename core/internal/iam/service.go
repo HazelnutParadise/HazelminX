@@ -1008,7 +1008,9 @@ func hashToken(t string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func ts(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+// ts writes fixed-width UTC timestamps so that the text order of two values
+// is their time order (RFC3339Nano drops trailing zeros).
+func ts(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000000000Z07:00") }
 
 func pt(s string) time.Time {
 	t, _ := time.Parse(time.RFC3339Nano, s)

@@ -331,9 +331,9 @@ var JobSortColumns = map[string]paging.Column{
 func (j *Job) SortValue(field string) string {
 	switch field {
 	case "createdAt":
-		return j.CreatedAt.UTC().Format(time.RFC3339Nano)
+		return rfc(j.CreatedAt)
 	case "updatedAt":
-		return j.UpdatedAt.UTC().Format(time.RFC3339Nano)
+		return rfc(j.UpdatedAt)
 	case "kind":
 		return j.Kind
 	case "state":
