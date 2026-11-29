@@ -140,3 +140,24 @@ func TestDeploymentNamesTheEffectivePurposeLevel(t *testing.T) {
 		t.Fatalf("the node's own label must not be shown to an account that may not see the node: %+v", p)
 	}
 }
+
+// A plan carries the level it was drafted with. Relabelling the host
+// afterwards makes the plan differ from what would run, so it cannot be
+// approved under the old level: a new plan is needed, and that one names
+// the new level.
+func TestRelabellingInvalidatesAPlanDraftedUnderTheOldLevel(t *testing.T) {
+	h := newComposeDeployHarness(t, webCompose)
+	pl := h.plan(t)
+	nodePath := "/management/v1/nodes/" + h.node
+	r := h.owner.do(http.MethodGet, nodePath, nil, nil)
+	if r = h.owner.do(http.MethodPatch, nodePath, map[string]any{"purpose": purpose.Production}, etag(r)); r.Code != http.StatusOK {
+		t.Fatalf("label node: %d %s", r.Code, r.Raw)
+	}
+	a := h.owner.do(http.MethodPost, "/management/v1/change-plans/"+pl["id"].(string)+"/approve", map[string]any{"digest": pl["digest"]}, nil)
+	if a.Code != http.StatusConflict || a.Body["code"] != "CHANGE_PLAN_CHANGED" {
+		t.Fatalf("approving the plan drafted before the relabel: %d %s", a.Code, a.Raw)
+	}
+	if tg := obj(h.plan(t)["targets"].([]any)[0]); tg["purpose"] != purpose.Production {
+		t.Fatalf("the new plan must name the new level: %+v", tg)
+	}
+}
