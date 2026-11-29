@@ -418,3 +418,15 @@ func TestInteropRootHelperMeasuresWhatAgentCannotRead(t *testing.T) {
 	t.Logf("measured %s as root for an agent running as uid %d: %+v, other %d, used %d, %d entries in %d ms",
 		found.MountPoint, nobody, found.Categories, *found.OtherBytes, *found.UsedBytes, u.Usage.Entries, u.Usage.DurationMs)
 }
+
+func (m *memSecrets) CreateAll(ctx context.Context, ins []secrets.CreateInput) ([]secrets.Secret, error) {
+	var out []secrets.Secret
+	for _, in := range ins {
+		s, err := m.Create(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}

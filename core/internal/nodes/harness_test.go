@@ -55,6 +55,28 @@ func (m *memSecrets) Create(_ context.Context, in secrets.CreateInput) (secrets.
 	return s, nil
 }
 
+// CreateAll stores every input or none, like secrets.Service.CreateAll.
+func (m *memSecrets) CreateAll(ctx context.Context, ins []secrets.CreateInput) ([]secrets.Secret, error) {
+	m.mu.Lock()
+	keep, vals := append([]secrets.Secret(nil), m.list...), make(map[string][]byte, len(m.vals))
+	for k, v := range m.vals {
+		vals[k] = v
+	}
+	m.mu.Unlock()
+	var out []secrets.Secret
+	for _, in := range ins {
+		s, err := m.Create(ctx, in)
+		if err != nil {
+			m.mu.Lock()
+			m.list, m.vals = keep, vals
+			m.mu.Unlock()
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}
+
 func (m *memSecrets) Reveal(_ context.Context, req secrets.RevealRequest) ([]byte, int, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -499,3 +499,15 @@ func setup(t *testing.T, agentBin, privBin string) *interop {
 	}()
 	return &interop{t: t, d: &Deployer{Grants: issuer}, runner: runner, fp: fp, logs: logs, ledger: ledger}
 }
+
+func (m *memSecrets) CreateAll(ctx context.Context, ins []secrets.CreateInput) ([]secrets.Secret, error) {
+	var out []secrets.Secret
+	for _, in := range ins {
+		s, err := m.Create(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}

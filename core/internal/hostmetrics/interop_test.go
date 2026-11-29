@@ -292,3 +292,15 @@ func (f *failFirst) resentAndStored() bool {
 	defer f.mu.Unlock()
 	return f.resent
 }
+
+func (m *memSecrets) CreateAll(ctx context.Context, ins []secrets.CreateInput) ([]secrets.Secret, error) {
+	var out []secrets.Secret
+	for _, in := range ins {
+		s, err := m.Create(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}

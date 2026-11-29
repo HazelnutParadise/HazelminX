@@ -51,7 +51,8 @@ var (
 // SecretStore is the part of secrets.Service the PKI needs.
 type SecretStore interface {
 	List(ctx context.Context) ([]secrets.Secret, error)
-	Create(ctx context.Context, in secrets.CreateInput) (secrets.Secret, error)
+	// CreateAll stores every input or none of them.
+	CreateAll(ctx context.Context, ins []secrets.CreateInput) ([]secrets.Secret, error)
 	Reveal(ctx context.Context, req secrets.RevealRequest) ([]byte, int, error)
 }
 
@@ -112,9 +113,52 @@ func LoadOrCreatePKI(ctx context.Context, st SecretStore, now func() time.Time) 
 	case caID != "" && coreID != "":
 		return loadPKI(ctx, st, now, caID, coreID)
 	case caID != "" || coreID != "":
-		return nil, fmt.Errorf("nodes: only one of %s and %s exists; refusing to create the missing half", SecretCA, SecretCore)
+		have, missing := SecretCA, SecretCore
+		if caID == "" {
+			have, missing = SecretCore, SecretCA
+		}
+		return nil, fmt.Errorf("%w: secret %s exists and %s does not. If no node has been added yet, start hazelminx-core once with --discard-incomplete-node-pki to set the leftover half aside and create a new node PKI; otherwise restore the data directory from a backup",
+			ErrIncompletePKI, have, missing)
 	}
 	return createPKI(ctx, st, now)
+}
+
+// ErrIncompletePKI reports that exactly one of the two node PKI secrets
+// exists. Cores from before ticket 123 could leave this behind when the
+// second write of the first start failed.
+var ErrIncompletePKI = errors.New("nodes: the node PKI is incomplete")
+
+// PKIDiscarder is the part of secrets.Service DiscardIncompletePKI needs.
+type PKIDiscarder interface {
+	List(ctx context.Context) ([]secrets.Secret, error)
+	Delete(ctx context.Context, id, actor string) error
+}
+
+// DiscardIncompletePKI sets aside the leftover half of a node PKI so that
+// LoadOrCreatePKI creates a new one. It returns the name of the secret it
+// set aside, or "" when the PKI is complete or absent (nothing is touched).
+// The secret is soft-deleted: its versions and change record stay.
+//
+// A new PKI means a new CA, which nodes enrolled under the old one do not
+// trust; the caller checks that there are none.
+func DiscardIncompletePKI(ctx context.Context, st PKIDiscarder) (string, error) {
+	list, err := st.List(ctx)
+	if err != nil {
+		return "", fmt.Errorf("nodes: list secrets: %w", err)
+	}
+	var found []secrets.Secret
+	for _, s := range list {
+		if s.Name == SecretCA || s.Name == SecretCore {
+			found = append(found, s)
+		}
+	}
+	if len(found) != 1 {
+		return "", nil
+	}
+	if err := st.Delete(ctx, found[0].ID, pkiActor); err != nil {
+		return "", fmt.Errorf("nodes: set aside %s: %w", found[0].Name, err)
+	}
+	return found[0].Name, nil
 }
 
 // CACertificatePEM is the trust anchor agents pin (core-ca.crt).
@@ -262,10 +306,9 @@ func newSerial() (*big.Int, error) {
 	return n, nil
 }
 
-// createPKI generates the CA and the Core identity, then stores both secrets.
-// The CA is created first; if the second Create fails the store is left with
-// one half, which LoadOrCreatePKI then refuses (there is no delete in
-// SecretStore to roll back).
+// createPKI generates the CA and the Core identity, then stores both secrets
+// in one transaction, so a failed write leaves neither behind and the next
+// start creates the PKI again.
 func createPKI(ctx context.Context, st SecretStore, now func() time.Time) (*PKI, error) {
 	t := now().UTC()
 
@@ -329,13 +372,11 @@ func createPKI(ctx context.Context, st SecretStore, now func() time.Time) (*PKI,
 	if err != nil {
 		return nil, err
 	}
-	for _, in := range []secrets.CreateInput{
+	if _, err := st.CreateAll(ctx, []secrets.CreateInput{
 		{Kind: secrets.KindPrivateKey, Name: SecretCA, Value: caBundle, Scope: []string{SecretConsumer}, Actor: pkiActor},
 		{Kind: secrets.KindPrivateKey, Name: SecretCore, Value: coreBundle, Scope: []string{SecretConsumer}, Actor: pkiActor},
-	} {
-		if _, err := st.Create(ctx, in); err != nil {
-			return nil, fmt.Errorf("nodes: create %s: %w", in.Name, err)
-		}
+	}); err != nil {
+		return nil, fmt.Errorf("nodes: create %s and %s: %w", SecretCA, SecretCore, err)
 	}
 	return newPKIFromParts(caCert, caKey, coreCert, coreKey, now), nil
 }

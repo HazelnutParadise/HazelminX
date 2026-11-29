@@ -638,3 +638,37 @@ func TestWritesDuringMasterKeyRotationAreNotLeftBehind(t *testing.T) {
 		t.Fatalf("verify: %+v %v", rep, err)
 	}
 }
+
+// CreateAll is all or nothing: when a later input is refused, the earlier
+// ones are not stored either (ticket 123).
+func TestCreateAllStoresEveryInputOrNone(t *testing.T) {
+	svc := newFixture(t).svc
+	ctx := context.Background()
+	if _, err := svc.Create(ctx, CreateInput{Kind: KindGeneric, Name: "taken", Value: []byte("v"), Actor: "t"}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := svc.CreateAll(ctx, []CreateInput{
+		{Kind: KindGeneric, Name: "first", Value: []byte("a"), Actor: "t"},
+		{Kind: KindGeneric, Name: "taken", Value: []byte("b"), Actor: "t"},
+	})
+	if !errors.Is(err, ErrNameTaken) {
+		t.Fatalf("second input takes an existing name: %v", err)
+	}
+	list, _ := svc.List(ctx)
+	if len(list) != 1 || list[0].Name != "taken" {
+		t.Fatalf("a refused CreateAll left something behind: %+v", list)
+	}
+	out, err := svc.CreateAll(ctx, []CreateInput{
+		{Kind: KindGeneric, Name: "first", Value: []byte("a"), Scope: []string{"c"}, Actor: "t"},
+		{Kind: KindGeneric, Name: "second", Value: []byte("b"), Scope: []string{"c"}, Actor: "t"},
+	})
+	if err != nil || len(out) != 2 || out[0].Name != "first" || out[1].Name != "second" {
+		t.Fatalf("CreateAll: %+v %v", out, err)
+	}
+	for i, want := range []string{"a", "b"} {
+		v, _, err := svc.Reveal(ctx, RevealRequest{ID: out[i].ID, Consumer: "c"})
+		if err != nil || string(v) != want {
+			t.Fatalf("reveal %s: %q %v", out[i].Name, v, err)
+		}
+	}
+}

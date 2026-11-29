@@ -13,9 +13,9 @@
 
 ## Acceptance criteria
 
-- [ ] 第二筆機密寫入失敗時，兩筆都不留下，下次啟動會重新建立。
-- [ ] 既有安裝裡已經存在的半套狀態有明確的錯誤訊息與復原方式。
-- [ ] 有一條模擬第二筆寫入失敗的測試。
+- [x] 第二筆機密寫入失敗時，兩筆都不留下，下次啟動會重新建立。 — 證據：兩筆機密改用 `secrets.Service.CreateAll` 在同一個交易寫入；`TestNodePKIFirstCreateLeavesNothingWhenTheSecondWriteFails`、`TestCreateAllStoresEveryInputOrNone`
+- [x] 既有安裝裡已經存在的半套狀態有明確的錯誤訊息與復原方式。 — 證據：錯誤是 `nodes.ErrIncompletePKI`，寫出哪一筆在、哪一筆不在與兩種處理方式；`--discard-incomplete-node-pki` 在沒有任何節點時把剩下那筆軟刪除並重建，有節點時拒絕；`TestIncompleteNodePKIIsExplainedAndRecoverable`
+- [x] 有一條模擬第二筆寫入失敗的測試。 — 證據：`TestNodePKIFirstCreateLeavesNothingWhenTheSecondWriteFails`（用觸發器讓 `node-pki/core` 的寫入失敗）
 
 ## Delivery record
 

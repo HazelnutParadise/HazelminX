@@ -351,3 +351,15 @@ type wrongGrants struct{ i *grants.Issuer }
 func (w wrongGrants) Issue(subject string, _ []string, lifetime time.Duration) (protocol.ExecutorGrant, error) {
 	return w.i.Issue(subject, []string{"host.info.read"}, lifetime)
 }
+
+func (m *memSecrets) CreateAll(ctx context.Context, ins []secrets.CreateInput) ([]secrets.Secret, error) {
+	var out []secrets.Secret
+	for _, in := range ins {
+		s, err := m.Create(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}

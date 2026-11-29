@@ -55,6 +55,11 @@ func (r *pkiRecordingStore) Create(ctx context.Context, in secrets.CreateInput) 
 	return r.memSecrets.Create(ctx, in)
 }
 
+func (r *pkiRecordingStore) CreateAll(ctx context.Context, ins []secrets.CreateInput) ([]secrets.Secret, error) {
+	r.creates = append(r.creates, ins...)
+	return r.memSecrets.CreateAll(ctx, ins)
+}
+
 func pkiLoad(t *testing.T, st SecretStore, now func() time.Time) (*PKI, error) {
 	t.Helper()
 	var p *PKI
