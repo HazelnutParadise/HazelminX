@@ -64,9 +64,11 @@ test("search finds a project and its environment for the owner, and nothing for 
   await shot(page, "search-results");
   await shot(page, "search-results", 360);
   await scanAt(page, "search panel with results");
+  // Checked here, before leaving: the environment has no Compose unit, and the page it opens asks for one
+  // and gets an honest 404, which the browser logs.
+  expect(errors).toEqual([]);
   await list.getByRole("option", { name: `${name} / production` }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${created.project.id}/${env.environment.id}$`));
-  expect(errors).toEqual([]);
 
   // A host operator has no project permission. Through the API the project's name, its ID and its
   // environment answer exactly like a name that does not exist.

@@ -145,7 +145,7 @@ export function MembersSection() {
         </div>
       )}
       <div className="hx-table-wrap">
-        <Table className="hx-table hx-members">
+        <Table className="hx-table hx-members hx-cards-sm">
           <Table.Header>
             <Table.Row>
               <Table.Head>{t("members.col.name")}</Table.Head>
@@ -169,13 +169,13 @@ export function MembersSection() {
                     {u.id === me && <span className="hx-sub hx-members-you">{t("members.you")}</span>}
                     {u.displayName && <div className="hx-sub hx-mono">{u.username}</div>}
                   </Table.Cell>
-                  <Table.Cell>
+                  <Table.Cell data-label={t("members.col.role")}>
                     <GrantList lines={lines} part="role" empty={t("roles.none")} />
                   </Table.Cell>
-                  <Table.Cell className="c4">
+                  <Table.Cell className="c4" data-label={t("members.col.scope")}>
                     <GrantList lines={lines} part="scope" empty="" />
                   </Table.Cell>
-                  <Table.Cell className="c5">
+                  <Table.Cell className="c5" data-label={t("members.col.status")}>
                     <StatusPill tone={disabled ? "warn" : "ok"}>
                       {t(disabled ? "members.status.disabled" : "members.status.active")}
                     </StatusPill>
