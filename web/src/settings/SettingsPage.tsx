@@ -2,13 +2,14 @@ import { useTranslation } from "react-i18next";
 import { NavLink, Navigate, useParams } from "react-router";
 import { PAGES } from "../app/navigation";
 import { ConnectionsSection } from "../github/ConnectionsSection";
+import { MembersSection } from "../members/MembersSection";
 import { PageHead } from "../shell/PageShell";
 import { StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
 import "../account/account.css";
 import "../github/github.css";
 
-/** The 設定 menu (design/redesign/ia.md 設定). Only 連線 is built; the others say so until their tickets land. */
+/** The 設定 menu (design/redesign/ia.md 設定). 成員 and 連線 are built; the others say so until their tickets land. */
 const SETTINGS_SECTIONS = ["members", "connections", "platform", "developer", "migrate"] as const;
 type Section = (typeof SETTINGS_SECTIONS)[number];
 
@@ -41,6 +42,7 @@ export function SettingsPage() {
 function SectionBody({ section }: { section: Section }) {
   const { t } = useTranslation();
   if (section === "connections") return <ConnectionsSection />;
+  if (section === "members") return <MembersSection />;
   const name = t(`settings.section.${section}`);
   return (
     <StateBlock

@@ -15,6 +15,8 @@ import { CallbackPage } from "../github/CallbackPage";
 import { NewFromGitHubPage } from "../github/NewFromGitHubPage";
 import { CALLBACK_PATH, PICK_REPO_PATH } from "../github/paths";
 import { ActivityPage } from "../jobs/ActivityPage";
+import { INVITE_PATH } from "../members/api";
+import { InvitePage } from "../members/InvitePage";
 import { SettingsPage } from "../settings/SettingsPage";
 import { AppShell } from "../shell/AppShell";
 import { SessionFallback } from "../shell/SessionFallback";
@@ -31,6 +33,7 @@ export const routes: RouteObject[] = [
       { path: AUTH_PATHS.login.slice(1), element: <LoginPage /> },
       { path: AUTH_PATHS.setup.slice(1), element: <SetupPage /> },
       { path: AUTH_PATHS.enroll.slice(1), element: <EnrollPage /> },
+      { path: INVITE_PATH.slice(1), element: <InvitePage /> },
     ],
   },
   {

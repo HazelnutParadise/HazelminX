@@ -1910,5 +1910,136 @@
       "notNow": "The current step cannot be interrupted.",
       "noPermission": "This account cannot cancel jobs. It needs write access to the platform."
     }
+  },
+  "members": {
+    "title_other": "Members · {{count}}",
+    "title_one": "Members · {{count}}",
+    "you": "you",
+    "cancel": "Cancel",
+    "close": "Close",
+    "need": "Needs the {{action}} permission",
+    "noAccess": {
+      "title": "This account cannot see members",
+      "detail": "It needs permission to read users. Ask an owner."
+    },
+    "col": {
+      "name": "Name",
+      "role": "Role",
+      "scope": "Covers",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "disabled": "Disabled",
+      "pending": "Invitation not accepted"
+    },
+    "scope": {
+      "all": "Everything",
+      "node": "Host {{name}}",
+      "project": "Project {{name}}",
+      "database": "Database {{name}}"
+    },
+    "scopeKind": {
+      "global": "Everything",
+      "node": "One host",
+      "project": "One project"
+    },
+    "fields": {
+      "label": "For whom",
+      "labelHint": "A name or a purpose, only so that you recognise this invitation.",
+      "role": "Role",
+      "scopeKind": "Covers",
+      "node": "Host",
+      "project": "Project",
+      "choose": "Choose",
+      "expires": "Link valid for"
+    },
+    "expires": "{{count}} {{unit}}",
+    "enable": "Enable",
+    "disable": "Disable",
+    "enableOf": "Enable {{name}}",
+    "disableOf": "Disable {{name}}",
+    "invite": {
+      "open": "Invite",
+      "title": "Invite a member",
+      "what": "They choose their own username and password from the link. You never handle the password.",
+      "submit": "Create invitation",
+      "noRoles": "Your role cannot assign roles. The account this invitation creates has none until an owner assigns one."
+    },
+    "issued": {
+      "title": "Invitation link for {{name}}",
+      "once": "This link is shown only now. After you close this, it cannot be shown again.",
+      "link": "Invitation link",
+      "copy": "Copy",
+      "copied": "Copied",
+      "expires": "Valid until {{time}}",
+      "done": "Done"
+    },
+    "delivery": {
+      "manual": "The platform does not send this link. Pass it on yourself."
+    },
+    "pending": {
+      "until": "Valid until {{time}}",
+      "resend": "Resend",
+      "resendOf": "Resend to {{name}}",
+      "withdraw": "Withdraw",
+      "withdrawOf": "Withdraw the invitation for {{name}}"
+    },
+    "withdraw": {
+      "title": "Withdraw the invitation for {{name}}",
+      "what": "After this, the link you handed over stops working.",
+      "submit": "Withdraw invitation"
+    },
+    "statusDialog": {
+      "self": "You cannot disable your own account.",
+      "disableTitle": "Disable {{name}}",
+      "enableTitle": "Enable {{name}}",
+      "disableWhat": "Every device this account is signed in on is signed out at once, its API tokens stop working, and the jobs it started are asked to stop. A step that cannot be interrupted finishes first.",
+      "enableWhat": "The account can sign in again. Devices that were signed out and tokens that stopped working do not come back.",
+      "disable": "Disable {{name}}",
+      "enable": "Enable {{name}}",
+      "doneTitle": "{{name}} is disabled",
+      "sessions_one": "Signed out {{count}} device",
+      "sessions_other": "Signed out {{count}} devices",
+      "tokens_one": "{{count}} API token stopped working",
+      "tokens_other": "{{count}} API tokens stopped working",
+      "jobs_one": "Asked {{count}} job to stop",
+      "jobs_other": "Asked {{count}} jobs to stop",
+      "jobsNote": "A step that cannot be interrupted finishes before the job stops. Follow it under Activity."
+    },
+    "roles": {
+      "open": "Roles",
+      "openOf": "Roles of {{name}}",
+      "title": "Roles of {{name}}",
+      "none": "This account has no role and can do nothing after signing in.",
+      "current": "Current roles",
+      "remove": "Remove",
+      "removeOf": "Remove {{role}} · {{scope}}",
+      "add": "Add a role",
+      "addSubmit": "Assign"
+    }
+  },
+  "invite": {
+    "title": "Join HazelminX",
+    "from": "{{name}} invited you ({{label}})",
+    "offer": "What this account can do",
+    "noRoles": "This account has no role yet. An owner has to assign one.",
+    "expires": "The link is valid until {{time}}",
+    "usernameHint": "3 to 64 characters: letters, digits, . _ -",
+    "displayName": "Display name (optional)",
+    "passwordHint": "At least 12 characters.",
+    "passwordAgain": "Password again",
+    "mismatch": "The two passwords are not the same.",
+    "submit": "Create account",
+    "invalid": {
+      "title": "This invitation link no longer works",
+      "detail": "It may have expired, been used or been withdrawn. Ask the person who invited you for a new one."
+    },
+    "done": {
+      "title": "Your account is ready",
+      "detail": "Sign in as {{username}} with the password you just chose. Some roles ask you to set up a second factor at the first sign-in.",
+      "signIn": "Go to sign-in"
+    }
   }
 }
