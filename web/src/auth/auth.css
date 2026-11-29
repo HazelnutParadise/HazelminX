@@ -392,6 +392,12 @@
   flex-direction: column;
   gap: 14px;
 }
+/* Fields and buttons wrapped in one form (so Enter submits) keep the dialog's spacing between them. */
+:where(.hx-dialog > form) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 .hx-dialog-title {
   margin: 0;
   font-size: 16px;

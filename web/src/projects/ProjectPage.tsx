@@ -12,6 +12,15 @@ import { projectKeys, projectsApi, type Environment, type Project } from "./api"
 import { EnvironmentContent } from "./EnvironmentContent";
 import { PROJECTS_WRITE, useProjectPermission } from "./hooks";
 import { GuardedButton, ProjectError } from "./parts";
+import {
+  DeleteEnvironmentDialog,
+  DeleteProjectDialog,
+  EditEnvironmentDialog,
+  EditProjectDialog,
+  ManageMenu,
+  RemoveUnitDialog,
+  type ManageAction,
+} from "./Manage";
 import { NameDialog } from "./ProjectsPage";
 import { envHref, PROJECTS_PATH, projectHref } from "./paths";
 import "./projects.css";
@@ -33,6 +42,8 @@ export function ProjectPage() {
     queryFn: ({ signal }) => projectsApi.environments(id, signal),
   });
   const p = project.data?.project;
+  const canWrite = useProjectPermission(PROJECTS_WRITE, id);
+  const [manage, setManage] = useState<ManageAction | null>(null);
   useDocumentTitle(p ? p.displayName || p.name : t("nav.projects"));
   const crumbs = (
     <nav className="hx-crumbs" aria-label={t("projects.breadcrumb")}>
@@ -81,7 +92,25 @@ export function ProjectPage() {
           retrying={project.isFetching}
         />
       )}
-      <PageHead title={p.displayName || p.name} />
+      <PageHead
+        title={p.displayName || p.name}
+        actions={
+          <ManageMenu
+            label={t("projects.manage.moreProject", { name: p.name })}
+            actions={[
+              { key: "edit", label: t("projects.manage.edit") },
+              { key: "delete", label: t("projects.manage.deleteProjectItem") },
+            ]}
+            allowed={canWrite}
+            need={t("projects.needWrite")}
+            onAction={setManage}
+          />
+        }
+      />
+      {manage === "edit" && <EditProjectDialog project={p} onClose={() => setManage(null)} />}
+      {manage === "delete" && (
+        <DeleteProjectDialog project={p} environments={list.length} onClose={() => setManage(null)} />
+      )}
       <p className="hx-project-meta">
         <UntrustedName className="hx-mono" value={p.name ?? ""} />
         {p.description && <span>{p.description}</span>}
@@ -109,7 +138,17 @@ function EnvironmentFrame({
   const { t } = useTranslation();
   const canWrite = useProjectPermission(PROJECTS_WRITE, p.id);
   const [adding, setAdding] = useState(false);
+  const [manage, setManage] = useState<ManageAction | null>(null);
   const env = envs.find((e) => e.id === envId);
+  // The same key the environment's content reads the unit under: whether there is one decides what can be
+  // removed and whether the environment can be deleted.
+  const unit = useQuery({
+    queryKey: projectKeys.unit(p.id, envId),
+    queryFn: () => projectsApi.unit(p.id, envId),
+    enabled: !!env,
+    retry: (n, e) => !isApiError(e, "NOT_FOUND") && n < 2,
+  });
+  const hasUnit = unit.data ? true : isApiError(unit.error, "NOT_FOUND") ? false : undefined;
   return (
     <section className="hx-scope" aria-label={t("projects.env.frame")}>
       <div className="hx-scope-head">
@@ -133,7 +172,27 @@ function EnvironmentFrame({
         <GuardedButton allowed={canWrite} need={t("projects.needWrite")} onClick={() => setAdding(true)}>
           <PlusIcon size={14} aria-hidden="true" /> {t("projects.env.add")}
         </GuardedButton>
+        {env && (
+          <ManageMenu
+            label={t("projects.manage.moreEnv", { name: env.name })}
+            actions={[
+              { key: "edit", label: t("projects.manage.edit") },
+              ...(hasUnit ? [{ key: "removeUnit" as const, label: t("projects.manage.removeUnitItem") }] : []),
+              { key: "delete", label: t("projects.manage.deleteEnvItem") },
+            ]}
+            allowed={canWrite}
+            need={t("projects.needWrite")}
+            onAction={setManage}
+          />
+        )}
       </div>
+      {env && manage === "edit" && <EditEnvironmentDialog project={p} env={env} onClose={() => setManage(null)} />}
+      {env && manage === "delete" && (
+        <DeleteEnvironmentDialog project={p} env={env} hasUnit={hasUnit} onClose={() => setManage(null)} />
+      )}
+      {env && manage === "removeUnit" && unit.data && (
+        <RemoveUnitDialog project={p} env={env} unit={unit.data.unit} onClose={() => setManage(null)} />
+      )}
       <div className="hx-scope-body">
         {envs.length === 0 ? (
           <StateBlock

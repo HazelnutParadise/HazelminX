@@ -187,6 +187,12 @@
     "discard": "放棄修改",
     "reload": "載入目前版本再改"
   },
+  "leave": {
+    "title": "還有沒儲存的修改",
+    "detail": "離開的話，這些修改會不見。",
+    "discard": "離開，不儲存",
+    "stay": "繼續編輯"
+  },
   "approvals": {
     "tab": "待批准",
     "jobsTab": "工作",
@@ -1538,7 +1544,35 @@
     "listFailedImpact": "專案本身不受影響，還在主機上運作。",
     "loadFailedImpact": "這個專案本身不受影響，還在主機上運作。",
     "envsMissing_one": "{{count}} 個專案的環境",
-    "envsMissing_other": "{{count}} 個專案的環境"
+    "envsMissing_other": "{{count}} 個專案的環境",
+    "manage": {
+      "more": "更多操作",
+      "moreProject": "{{name}} 的更多操作",
+      "moreEnv": "環境 {{name}} 的更多操作",
+      "edit": "改名與說明",
+      "deleteProjectItem": "刪除專案",
+      "deleteEnvItem": "刪除環境",
+      "removeUnitItem": "移除 Compose",
+      "editProject": "修改專案 {{name}}",
+      "editEnv": "修改環境 {{name}}",
+      "save": "儲存",
+      "renameKeepsCompose": "改名不會改到已經部署的 Compose 專案名稱，主機上的容器照舊。",
+      "typeName": "輸入 {{name}} 確認",
+      "deleteProject": "刪除專案 {{name}}",
+      "deleteProjectWhat": "專案會從 HazelminX 移除，之後不能復原。",
+      "deleteEnv": "刪除環境 {{name}}",
+      "deleteEnvWhat": "這個環境會從專案移除，之後不能復原。",
+      "deleteSubmit": "刪除",
+      "hasEnvironments_one": "這個專案還有 {{count}} 個環境，先刪除它才能刪專案。",
+      "hasEnvironments_other": "這個專案還有 {{count}} 個環境，先刪除它們才能刪專案。",
+      "hasUnit": "這個環境還有 Compose，先移除 Compose 才能刪環境。",
+      "refusedEnvironments": "沒有刪除：這個專案還有環境，先刪除環境。",
+      "refusedUnit": "沒有刪除：這個環境還有 Compose，先移除 Compose。",
+      "removeUnit": "移除 Compose {{name}}",
+      "removeUnitWhat": "Compose 檔案、機密檔案與部署紀錄會從 HazelminX 移除。",
+      "removeUnitKeeps": "主機上的容器、映像與資料不會被動到，會照常運作。要停掉它們得在主機上處理。",
+      "removeUnitSubmit": "移除"
+    }
   },
   "settings": {
     "menu": "設定選單",

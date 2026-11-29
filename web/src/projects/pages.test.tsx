@@ -800,3 +800,250 @@ describe("deploying", () => {
     expect(rows[0]).not.toHaveTextContent("沒回到上一版");
   });
 });
+
+describe("managing a project and its environments (ticket 044.4)", () => {
+  const ifMatchOf = (method: string) => {
+    const init = vi.mocked(fetch).mock.calls.find((x) => (x[1] as RequestInit)?.method === method)![1] as RequestInit;
+    return new Headers(init.headers).get("If-Match");
+  };
+  const openMenu = async (name: string, item: string) => {
+    await userEvent.click(await screen.findByRole("button", { name }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+  };
+
+  it("renames and describes a project, sending only what changed with the version it was read at", async () => {
+    const c = core("owner", {
+      [`PATCH ${B}/projects/prj_1`]: { status: 200, body: { project: { ...project, version: 2 } } },
+    });
+    renderAt("/projects/prj_1/env_p");
+    await openMenu("shop 的更多操作", "改名與說明");
+    const dialog = await screen.findByRole("dialog", { name: "修改專案 shop" });
+    expect(within(dialog).getByRole("button", { name: "儲存" })).toBeDisabled();
+    await userEvent.type(within(dialog).getByLabelText("說明（選填）"), "the shop");
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }));
+    await waitFor(() => expect(c.callsTo(`PATCH ${B}/projects/prj_1`)).toHaveLength(1));
+    expect(c.callsTo(`PATCH ${B}/projects/prj_1`)[0]!.body).toEqual({ description: "the shop" });
+    expect(ifMatchOf("PATCH")).toBe('"v1"');
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("a new name Core would refuse cannot be sent; a rename says the deployed Compose name stays", async () => {
+    const c = core();
+    renderAt("/projects/prj_1/env_p");
+    await openMenu("shop 的更多操作", "改名與說明");
+    const dialog = await screen.findByRole("dialog", { name: "修改專案 shop" });
+    const name = within(dialog).getByLabelText("專案名稱");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Shop_2");
+    expect(within(dialog).getByRole("button", { name: "儲存" })).toBeDisabled();
+    await userEvent.clear(name);
+    await userEvent.type(name, "shop-2");
+    expect(within(dialog).getByText(/改名不會改到已經部署的 Compose 專案名稱/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "儲存" })).toBeEnabled();
+    expect(c.callsTo(`PATCH ${B}/projects/prj_1`)).toHaveLength(0);
+  });
+
+  it("a project that was changed meanwhile is not overwritten: the conflict is shown", async () => {
+    core("owner", {
+      [`PATCH ${B}/projects/prj_1`]: apiError(412, "VERSION_MISMATCH", { details: { currentVersion: 2 } }),
+    });
+    renderAt("/projects/prj_1/env_p");
+    await openMenu("shop 的更多操作", "改名與說明");
+    const dialog = await screen.findByRole("dialog", { name: "修改專案 shop" });
+    await userEvent.type(within(dialog).getByLabelText("說明（選填）"), "mine");
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }));
+    expect(await within(dialog).findByText("別人在你讀取之後改過這份資料")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("說明（選填）")).toHaveValue("mine");
+  });
+
+  it("a project with environments cannot be deleted, and says which thing to remove first", async () => {
+    const c = core();
+    renderAt("/projects/prj_1/env_p");
+    await openMenu("shop 的更多操作", "刪除專案");
+    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop" });
+    expect(within(dialog).getByText("這個專案還有 2 個環境，先刪除它們才能刪專案。")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "刪除" })).toBeDisabled();
+    expect(c.callsTo(`DELETE ${B}/projects/prj_1`)).toHaveLength(0);
+  });
+
+  it("an empty project is deleted only after its name is typed, with If-Match, then the list opens", async () => {
+    const c = core("owner", {
+      [`GET ${B}/projects/prj_1/environments`]: { status: 200, body: page([]) },
+      [`DELETE ${B}/projects/prj_1`]: { status: 204 },
+    });
+    const router = renderAt("/projects/prj_1");
+    await openMenu("shop 的更多操作", "刪除專案");
+    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop" });
+    const del = within(dialog).getByRole("button", { name: "刪除" });
+    expect(del).toBeDisabled();
+    await userEvent.type(within(dialog).getByLabelText("輸入 shop 確認"), "sho");
+    expect(del).toBeDisabled();
+    await userEvent.type(within(dialog).getByLabelText("輸入 shop 確認"), "p");
+    await userEvent.click(del);
+    await waitFor(() => expect(c.callsTo(`DELETE ${B}/projects/prj_1`)).toHaveLength(1));
+    expect(ifMatchOf("DELETE")).toBe('"v1"');
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects"));
+  });
+
+  it("when Core still refuses the delete, its reason is written and nothing is claimed deleted", async () => {
+    core("owner", {
+      [`GET ${B}/projects/prj_1/environments`]: { status: 200, body: page([]) },
+      [`DELETE ${B}/projects/prj_1`]: apiError(409, "RESOURCE_REFERENCED"),
+    });
+    const router = renderAt("/projects/prj_1");
+    await openMenu("shop 的更多操作", "刪除專案");
+    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop" });
+    await userEvent.type(within(dialog).getByLabelText("輸入 shop 確認"), "shop");
+    await userEvent.click(within(dialog).getByRole("button", { name: "刪除" }));
+    expect(await within(dialog).findByText("沒有刪除：這個專案還有環境，先刪除環境。")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/projects/prj_1");
+  });
+
+  it("renames an environment with the version it was read at", async () => {
+    const c = core("owner", {
+      [`PATCH ${E}`]: { status: 200, body: { environment: { ...prod, name: "live", version: 2 } } },
+    });
+    renderAt("/projects/prj_1/env_p");
+    await openMenu("環境 production 的更多操作", "改名與說明");
+    const dialog = await screen.findByRole("dialog", { name: "修改環境 production" });
+    const name = within(dialog).getByLabelText("環境名稱");
+    await userEvent.clear(name);
+    await userEvent.type(name, "live");
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }));
+    await waitFor(() => expect(c.callsTo(`PATCH ${E}`)).toHaveLength(1));
+    expect(c.callsTo(`PATCH ${E}`)[0]!.body).toEqual({ name: "live" });
+    expect(ifMatchOf("PATCH")).toBe('"v1"');
+  });
+
+  it("an environment that still has a Compose unit cannot be deleted until the unit is removed", async () => {
+    const c = core();
+    renderAt("/projects/prj_1/env_p");
+    await openMenu("環境 production 的更多操作", "刪除環境");
+    const dialog = await screen.findByRole("dialog", { name: "刪除環境 production" });
+    expect(within(dialog).getByText("這個環境還有 Compose，先移除 Compose 才能刪環境。")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "刪除" })).toBeDisabled();
+    expect(c.callsTo(`DELETE ${E}`)).toHaveLength(0);
+  });
+
+  it("an environment without a unit is deleted after its name is typed; it offers no Compose to remove", async () => {
+    const S = `${B}/projects/prj_1/environments/env_s`;
+    let left = [prod, staging];
+    const c = core("owner", {
+      [`GET ${B}/projects/prj_1/environments`]: () => ({ status: 200, body: page(left) }),
+      [`DELETE ${S}`]: () => {
+        left = [prod];
+        return { status: 204 };
+      },
+    });
+    const router = renderAt("/projects/prj_1/env_s");
+    await userEvent.click(await screen.findByRole("button", { name: "環境 staging 的更多操作" }));
+    expect(await screen.findByRole("menuitem", { name: "刪除環境" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "移除 Compose" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "刪除環境" }));
+    const dialog = await screen.findByRole("dialog", { name: "刪除環境 staging" });
+    await userEvent.type(within(dialog).getByLabelText("輸入 staging 確認"), "staging");
+    await userEvent.click(within(dialog).getByRole("button", { name: "刪除" }));
+    await waitFor(() => expect(c.callsTo(`DELETE ${S}`)).toHaveLength(1));
+    expect(ifMatchOf("DELETE")).toBe('"v1"');
+    // The project page opens its first environment: the deleted one is gone from the tabs.
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/prj_1/env_p"));
+    expect(screen.queryByRole("link", { name: /staging/ })).toBeNull();
+  });
+
+  it("removing the Compose unit says the host's containers are left alone, and sends the unit's version", async () => {
+    const c = core("owner", { [`DELETE ${E}/compose`]: { status: 204 } });
+    renderAt("/projects/prj_1/env_p");
+    await openMenu("環境 production 的更多操作", "移除 Compose");
+    const dialog = await screen.findByRole("dialog", { name: "移除 Compose shop-production-app" });
+    expect(within(dialog).getByText(/主機上的容器、映像與資料不會被動到/)).toBeInTheDocument();
+    expect(c.callsTo(`DELETE ${E}/compose`)).toHaveLength(0);
+    c.on(`GET ${E}/compose`, apiError(404, "NOT_FOUND"));
+    await userEvent.click(within(dialog).getByRole("button", { name: "移除" }));
+    await waitFor(() => expect(c.callsTo(`DELETE ${E}/compose`)).toHaveLength(1));
+    expect(ifMatchOf("DELETE")).toBe('"v3"');
+    expect(await screen.findByRole("heading", { name: "匯入 Compose" })).toBeInTheDocument();
+  });
+
+  it("someone who may not change the project sees the entries locked with the reason", async () => {
+    const c = core("viewer");
+    renderAt("/projects/prj_1/env_p");
+    await userEvent.click(await screen.findByRole("button", { name: "shop 的更多操作" }));
+    const item = await screen.findByRole("menuitem", { name: "刪除專案" });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("note")).toHaveTextContent("需要 projects:write 權限");
+    await userEvent.click(item);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(c.calls.filter((x) => x.method !== "GET")).toHaveLength(0);
+  });
+});
+
+describe("leaving the editor with unsaved changes (ticket 044.4)", () => {
+  it("asks before another environment is opened; staying keeps the edit, leaving drops it", async () => {
+    core();
+    const router = renderAt("/projects/prj_1/env_p/compose");
+    await screen.findByRole("heading", { name: "編輯 Compose" });
+    await userEvent.type(screen.getByLabelText("工作目錄"), "app");
+    await userEvent.click(screen.getByRole("link", { name: /staging/ }));
+    const ask = await screen.findByRole("dialog", { name: "還有沒儲存的修改" });
+    expect(router.state.location.pathname).toBe("/projects/prj_1/env_p/compose");
+    await userEvent.click(within(ask).getByRole("button", { name: "繼續編輯" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByLabelText("工作目錄")).toHaveValue("app");
+    await userEvent.click(screen.getByRole("link", { name: /staging/ }));
+    await userEvent.click(
+      within(await screen.findByRole("dialog", { name: "還有沒儲存的修改" })).getByRole("button", {
+        name: "離開，不儲存",
+      }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/prj_1/env_s"));
+  });
+
+  it("an editor nothing was changed in lets you leave without asking", async () => {
+    core();
+    const router = renderAt("/projects/prj_1/env_p/compose");
+    await screen.findByRole("heading", { name: "編輯 Compose" });
+    await userEvent.click(screen.getByRole("link", { name: /staging/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/prj_1/env_s"));
+    expect(screen.queryByRole("dialog", { name: "還有沒儲存的修改" })).toBeNull();
+  });
+
+  it("saving an edit leaves the editor without being asked about the edit that was just saved", async () => {
+    const c = core("owner", {
+      [`PUT ${E}/compose`]: { status: 200, body: { unit: { ...unit, version: 4, workingDir: "app" }, analysis } },
+    });
+    const router = renderAt("/projects/prj_1/env_p/compose");
+    await screen.findByRole("heading", { name: "編輯 Compose" });
+    await userEvent.type(screen.getByLabelText("工作目錄"), "app");
+    await userEvent.click(screen.getByRole("button", { name: "儲存" }));
+    await waitFor(() => expect(c.callsTo(`PUT ${E}/compose`)).toHaveLength(1));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/prj_1/env_p"));
+    expect(screen.queryByRole("dialog", { name: "還有沒儲存的修改" })).toBeNull();
+  });
+
+  it("dropping an edit after a conflict is not asked about a second time", async () => {
+    core("owner", {
+      [`PUT ${E}/compose`]: apiError(412, "VERSION_MISMATCH", { details: { currentVersion: 4 } }),
+    });
+    const router = renderAt("/projects/prj_1/env_p/compose");
+    await screen.findByRole("heading", { name: "編輯 Compose" });
+    await userEvent.type(screen.getByLabelText("工作目錄"), "app");
+    await userEvent.click(screen.getByRole("button", { name: "儲存" }));
+    await userEvent.click(await screen.findByRole("button", { name: "放棄修改" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/prj_1/env_p"));
+    expect(screen.queryByRole("dialog", { name: "還有沒儲存的修改" })).toBeNull();
+  });
+
+  it("closing the tab with unsaved changes gets the browser's own question, and none once saved or untouched", async () => {
+    core();
+    renderAt("/projects/prj_1/env_p/compose");
+    await screen.findByRole("heading", { name: "編輯 Compose" });
+    const fire = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(fire()).toBe(false);
+    await userEvent.type(screen.getByLabelText("工作目錄"), "app");
+    expect(fire()).toBe(true);
+  });
+});
