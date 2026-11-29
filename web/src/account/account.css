@@ -136,3 +136,10 @@
     min-width: 44px;
   }
 }
+
+.hx-account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+}

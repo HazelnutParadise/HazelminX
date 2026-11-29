@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from "react-router";
 import { ShellStatusContext, useShellStatus } from "../app/shellStatus";
 import { useRunningJobs } from "../jobs/hooks";
+import { setAccountTimeZone } from "../lib/time";
 import { useUnreachableHosts } from "../nodes/hooks";
 import type { SessionResponse } from "./api";
 import { AUTH_PATHS, withNext } from "./nextPath";
@@ -31,6 +32,8 @@ function SignedInStatus({ session, children }: { session: SessionResponse; child
   const user = useShellUser(session);
   const unreachableHosts = useUnreachableHosts() ?? outer.unreachableHosts;
   const jobs = useRunningJobs() ?? outer.jobs;
+  // Every time on the page is formatted in the account's zone from here on (ticket 015.1).
+  setAccountTimeZone(session.user.timeZone);
   return (
     <ShellStatusContext.Provider value={{ ...outer, user, unreachableHosts, jobs, signedOut: false }}>
       {children}

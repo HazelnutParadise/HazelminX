@@ -325,7 +325,30 @@
     "menu": "Account menu",
     "section": {
       "factors": "Second factors",
-      "devices": "Signed-in devices"
+      "devices": "Signed-in devices",
+      "password": "Password",
+      "display": "Time zone"
+    },
+    "password": {
+      "title": "Password",
+      "what": "After the change, this account is signed out on every other device.",
+      "current": "Current password",
+      "new": "New password",
+      "hint_one": "At least {{count}} character.",
+      "hint_other": "At least {{count}} characters.",
+      "again": "New password again",
+      "keepTokens": "Keep this account's API tokens (they are revoked by default)",
+      "mismatch": "The two new passwords are not the same.",
+      "wrongCurrent": "The current password is not right.",
+      "rejected": "The new password does not meet the rules, or is the same as the current one.",
+      "done": "Password changed. Signed out {{sessions}} other devices and revoked {{tokens}} API tokens.",
+      "submit": "Change password"
+    },
+    "timeZone": {
+      "title": "Time zone",
+      "what": "Times on screen are shown in this zone.",
+      "label": "Zone for showing times",
+      "browser": "Follow this device ({{zone}})"
     }
   },
   "kumo": {
@@ -2040,6 +2063,54 @@
       "title": "Your account is ready",
       "detail": "Sign in as {{username}} with the password you just chose. Some roles ask you to set up a second factor at the first sign-in.",
       "signIn": "Go to sign-in"
+    }
+  },
+  "tokens": {
+    "title_one": "API token · {{count}}",
+    "title_other": "API tokens · {{count}}",
+    "neverUsed": "Never used",
+    "empty": {
+      "title": "No API tokens yet",
+      "detail": "A credential for programs and scripts. It carries only the roles you pick, and never more than your own."
+    },
+    "col": {
+      "name": "Name",
+      "grants": "Can do",
+      "lastUsed": "Last used",
+      "expires": "Expires"
+    },
+    "state": {
+      "active": "Usable",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    },
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "fields": {
+      "name": "Purpose",
+      "nameHint": "Who uses this token and for what, such as \"deploy bot\".",
+      "grants": "Can do",
+      "grantsHint": "Only your own roles can be picked. If you lose a role later, the token loses it too.",
+      "expires": "Expires in"
+    },
+    "new": {
+      "open": "New",
+      "title": "New API token",
+      "submit": "Create",
+      "reauth": "Confirm it is you before creating an API token",
+      "noRoles": "Your account has no role, so there is nothing to give a token."
+    },
+    "created": {
+      "title": "Token for {{name}}",
+      "once": "This token is shown only now. After you close this, it cannot be shown again.",
+      "use": "Send it in the header: Authorization: Bearer followed by this token."
+    },
+    "revoke": {
+      "open": "Revoke",
+      "of": "Revoke {{name}}",
+      "title": "Revoke {{name}}",
+      "what": "Programs using this token are refused at once. This cannot be undone.",
+      "submit": "Revoke token"
     }
   }
 }
