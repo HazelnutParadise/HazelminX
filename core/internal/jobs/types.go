@@ -51,7 +51,19 @@ type ResourceRef struct {
 	ResolvedPath string `json:"resolvedPath,omitempty"`
 	// Node scopes the resource; refs on different nodes never conflict.
 	Node string `json:"node,omitempty"`
+	// Access says what the job does at a mount or path, for the precheck of
+	// the host's file systems: AccessCreate (it creates files or
+	// directories there) or AccessWrite (it changes what is there). Empty
+	// means the job did not say, and nothing is checked. It is not part of
+	// the lock identity.
+	Access string `json:"access,omitempty"`
 }
+
+// ResourceRef.Access values.
+const (
+	AccessCreate = "create"
+	AccessWrite  = "write"
+)
 
 // Budget is what a job may consume without starving the management process
 // (ENG-011). The engine admits a job only while the running count of its kind

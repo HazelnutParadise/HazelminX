@@ -101,7 +101,11 @@ func run(args []string) error {
 	if err := os.WriteFile(issuerPub, issuer.PublicKeyPEM(), 0o644); err != nil {
 		return fmt.Errorf("write %s: %w", issuerPub, err)
 	}
-	engine := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{FreeBytes: jobs.FreeBytesOf(cfg.DataDir)})
+	// Host facts and metrics (ticket 020.1): agents report every 10 s;
+	// raw points are kept 48 hours and 5-minute rollups 90 days. The job
+	// engine asks it before queueing a job that writes on a host (T-165).
+	hostMetrics := hostmetrics.NewStore(st.DB, nil)
+	engine := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{FreeBytes: jobs.FreeBytesOf(cfg.DataDir), Precheck: hostMetrics.JobPrecheck})
 	// Node registry (ticket 019): which nodes may connect, enrollment on the
 	// agent listener, certificate rotation, revocation and maintenance.
 	registry, err := nodereg.New(nodereg.Options{DB: st.DB, PKI: pki, IssuerKeyPEM: issuer.PublicKeyPEM(), Jobs: engine,
@@ -118,9 +122,6 @@ func run(args []string) error {
 	var reconciler *nodes.Reconciler
 	var ledgers *hostledger.Syncer
 	var engineProber *engines.Prober
-	// Host facts and metrics (ticket 020.1): agents report every 10 s;
-	// raw points are kept 48 hours and 5-minute rollups 90 days.
-	hostMetrics := hostmetrics.NewStore(st.DB, nil)
 	go hostMetrics.RunPruner(ctx, time.Hour, st.Maintain)
 	// Storage inventory and usage (ticket 030.1).
 	hostStorage := hoststorage.NewStore(st.DB, nil)
