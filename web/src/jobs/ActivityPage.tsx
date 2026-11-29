@@ -8,6 +8,7 @@ import type { ApiError } from "../api/client";
 import { useSession } from "../auth/session";
 import { ApiErrorMessage } from "../components/RawMessage";
 import { StatusPill } from "../components/StatusPill";
+import { UntrustedName } from "../components/UntrustedText";
 import { activeLocale } from "../i18n";
 import { formatRelative } from "../lib/time";
 import { useNodeList } from "../nodes/hooks";
@@ -220,16 +221,22 @@ function JobTable({
             return (
               <Table.Row key={j.id}>
                 <Table.Cell>
-                  <span className="hx-name">{what}</span>
+                  <UntrustedName className="hx-name" value={what} />
                   {stepProgress(j, t) && <div className="hx-sub">{stepProgress(j, t)}</div>}
                   {/* Phones hide the target column; without this line two deployments look the same. */}
                   {(target || host) && (
-                    <div className="hx-sub hx-job-on">{[target, host].filter(Boolean).join(" · ")}</div>
+                    <div className="hx-sub hx-job-on">
+                      <UntrustedName value={[target, host].filter(Boolean).join(" · ")} />
+                    </div>
                   )}
                 </Table.Cell>
                 <Table.Cell className="c4">
-                  {target && <span className="hx-job-target">{target}</span>}
-                  {host && <div className={target ? "hx-sub" : undefined}>{host}</div>}
+                  {target && <UntrustedName className="hx-job-target" value={target} />}
+                  {host && (
+                    <div className={target ? "hx-sub" : undefined}>
+                      <UntrustedName value={host} />
+                    </div>
+                  )}
                 </Table.Cell>
                 <Table.Cell>
                   <StatusPill tone={stateTone(j.state)}>{stateLabel(j.state, t)}</StatusPill>

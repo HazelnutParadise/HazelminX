@@ -57,4 +57,5 @@
 - Windows Server 節點（WIN 系列、`scope:pending-approval`）是建議範圍；未經核定與實測不得在 UI 或文件顯示為正式支援。
 - Docker Compose 檔案以 `${VAR:?必須設定 VAR}` 宣告必要變數，不用 `env_file` 屬性；交付前執行 `docker compose config --quiet`。
 - Commit 訊息採 Conventional Commits，英文主旨；以當次實際使用模型的 `Co-Authored-By` 行結尾。
+- `web/` 顯示來自主機或他人輸入的名稱（檔名、容器名、標籤、專案名、帳號名）用 `UntrustedName`，程式輸出與日誌用 `AnsiLog`，可能不是 UTF-8 的名稱用 `RawNameText`（都在 `web/src/components/UntrustedText.tsx`）；直接輸出字串會讓方向控制字元把文字倒過來顯示。
 - 設計與實作並行（2026-11-08 使用者決定）：介面不等全部設計完才實作。實作中發現設計缺少畫面、狀態或元件規格時，不自行設計，在回報與 PR 描述用「設計缺口」標題逐條列出（哪一頁、缺什麼）；設計負責人補畫後同步回 `design/` 與 DESIGN.md。

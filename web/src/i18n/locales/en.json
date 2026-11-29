@@ -2112,5 +2112,20 @@
       "what": "Programs using this token are refused at once. This cannot be undone.",
       "submit": "Revoke token"
     }
+  },
+  "untrusted": {
+    "kind": {
+      "control": "control character",
+      "bidi": "direction control character",
+      "zero-width": "invisible character",
+      "line-break": "line break character",
+      "tag": "tag character",
+      "invalid": "bytes that are not text"
+    },
+    "spoken": "{{kind}} {{code}}",
+    "bytes": "Original bytes",
+    "bytesUnreadable": "The bytes cannot be read",
+    "removed_one": "Removed {{count}} terminal control sequence",
+    "removed_other": "Removed {{count}} terminal control sequences"
   }
 }

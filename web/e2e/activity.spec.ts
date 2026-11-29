@@ -102,9 +102,42 @@ const failed = job({
     suggestedActions: ["free-space", "choose-another-destination"],
   },
 });
+// T-175: a name with a direction override, a value with a line break and a control character, and a legal
+// name of more than 100 characters; plus terminal output with colours and a screen-clearing sequence.
+const weird = job({
+  id: "job_weird",
+  state: "running",
+  kind: "node.inspect",
+  requester: "system:nodes",
+  resources: [
+    { kind: "container", id: "invoice\u202Efdp.exe" },
+    { kind: "label", id: "line1\nline2\u0007" },
+    { kind: "container", id: "c".repeat(120) },
+  ],
+  createdAt: ago(30),
+  startedAt: ago(30),
+  currentStep: 0,
+  steps: [
+    {
+      index: 0,
+      name: "read\u200b container",
+      status: "running",
+      startedAt: ago(30),
+      logTail: [
+        "\u001b[32mok\u001b[0m 12 containers",
+        "\u001b[2J\u001b[31mERROR\u001b[0m one failed\u0008",
+        "\u001b[1;33mwarning\u001b[0m slow disk",
+      ],
+      cancellable: false,
+      irreversible: false,
+      retryable: true,
+    },
+  ],
+});
 const rows = [
   running,
   failed,
+  weird,
   job({ id: "job_ok", kind: "node.recheck", requester: "system:nodes", createdAt: ago(5 * 3600) }),
   job({ id: "job_cancelled", state: "cancelled", requester: "schedule:nightly", createdAt: ago(26 * 3600) }),
   job({ id: "job_attention", state: "needs_attention", kind: "an.unnamed.kind", createdAt: ago(50 * 3600) }),
@@ -172,8 +205,8 @@ test("the list shows every state, filters by result, and the top bar counts jobs
   await page.goto("/activity");
   const table = page.getByRole("table");
   await expect(table.getByRole("row")).toHaveCount(rows.length + 1);
-  await expect(page.getByText("1 件工作正在做，2 件沒有完成。")).toBeVisible();
-  await expect(page.getByRole("link", { name: "進行中的工作 · 1 個工作進行中" })).toBeVisible();
+  await expect(page.getByText("2 件工作正在做，2 件沒有完成。")).toBeVisible();
+  await expect(page.getByRole("link", { name: "進行中的工作 · 2 個工作進行中" })).toBeVisible();
   await expect(table.getByText("第 3 步，共 5 步")).toBeVisible();
   // A kind with no name yet is shown as it is, not hidden.
   await expect(table.getByText("an.unnamed.kind")).toBeVisible();
@@ -227,6 +260,46 @@ test("the job panel shows the steps, survives a reload, and explains a job that 
   await scanAt(page, "job panel (failed)");
   if (process.env.HAZELMINX_E2E_SHOTS) {
     await page.screenshot({ path: `${process.env.HAZELMINX_E2E_SHOTS}/job-fail-1440-light.png` });
+  }
+  expect(errors).toEqual([]);
+});
+
+test("hidden characters are drawn as marks, long names wrap whole, and terminal colours are kept (T-175)", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await mockJobs(page);
+  await page.goto("/activity?job=job_weird");
+  const panel = page.getByRole("dialog");
+  // The direction override is a visible mark, so the name reads in the order it was written.
+  await expect(panel.getByRole("heading").first()).toContainText("invoice⟨U+202E⟩fdp.exe");
+  await expect(panel.getByRole("heading").first()).toContainText("line1⟨U+000A⟩line2⟨U+0007⟩");
+  await expect(panel.getByRole("heading").first()).toContainText("c".repeat(120));
+  await expect(panel.getByRole("list", { name: "步驟" }).getByText("read⟨U+200B⟩ container")).toBeVisible();
+  // Colours survive; the screen-clearing sequence is removed and counted; the backspace is marked.
+  const log = panel.getByLabel("這一步最新的輸出");
+  await expect(log.locator(".hx-ansi-green")).toHaveText("ok");
+  await expect(log.locator(".hx-ansi-red")).toHaveText("ERROR");
+  await expect(log.locator(".hx-ansi-yellow.hx-ansi-bold")).toHaveText("warning");
+  await expect(log).toContainText("one failed⟨U+0008⟩");
+  await expect(panel.getByText("已移除 1 個終端機控制序列").first()).toBeVisible();
+  // The list row is safe too, at phone width where the target moves under the job's name.
+  await page.setViewportSize({ width: 360, height: 900 });
+  await expect(page.locator(".hx-jobs .hx-job-on").filter({ hasText: "invoice" })).toContainText(
+    "invoice⟨U+202E⟩fdp.exe",
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(
+    await page.evaluate(() => document.body.innerText.includes("\u001b") || document.body.innerText.includes("\u202e")),
+  ).toBe(false);
+  await scanAt(page, "job panel (hidden characters and colours)");
+  if (process.env.HAZELMINX_E2E_SHOTS) {
+    await page.screenshot({ path: `${process.env.HAZELMINX_E2E_SHOTS}/job-weird-1440-dark.png` });
+    await page.setViewportSize({ width: 360, height: 900 });
+    await page.screenshot({ path: `${process.env.HAZELMINX_E2E_SHOTS}/job-weird-360-dark.png`, fullPage: true });
+    await page.evaluate(() => document.documentElement.setAttribute("data-mode", "light"));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: `${process.env.HAZELMINX_E2E_SHOTS}/job-weird-1440-light.png` });
   }
   expect(errors).toEqual([]);
 });

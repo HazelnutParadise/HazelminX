@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { ApiError } from "../api/client";
 import { ApiErrorMessage, RawMessage } from "../components/RawMessage";
 import { StatusPill } from "../components/StatusPill";
+import { AnsiLog, UntrustedName } from "../components/UntrustedText";
 import { usePermission } from "../nodes/hooks";
 import { useNow } from "../shell/useNow";
 import { groupOf, jobKeys, jobsApi, type Job, type Step } from "./api";
@@ -33,7 +34,9 @@ export function JobPanel({ jobId, onClose }: { jobId: string; onClose: () => voi
   return (
     <Dialog.Root open onOpenChange={(open: boolean) => !open && onClose()}>
       <Dialog className="hx-dialog hx-job-panel" size="lg">
-        <Dialog.Title className="hx-dialog-title">{title}</Dialog.Title>
+        <Dialog.Title className="hx-dialog-title">
+          <UntrustedName value={title} />
+        </Dialog.Title>
         <div className="hx-dialog-body">
           {j ? (
             <JobBody job={j} />
@@ -132,13 +135,11 @@ function StepRow({ step: s, now, current }: { step: Step; now: Date; current: bo
     <li aria-current={current ? "step" : undefined}>
       <div className="hx-job-step">
         <StatusPill tone={stepTone(s.status)}>{t(`jobs.step.${s.status}`, { defaultValue: s.status })}</StatusPill>
-        <span className="hx-job-step-name">{s.name}</span>
+        <UntrustedName className="hx-job-step-name" value={s.name} />
         {secs !== undefined && s.status !== "running" && <span className="hx-muted">{formatDuration(secs, t)}</span>}
       </div>
       {current && tail.length > 0 && (
-        <pre className="hx-log hx-job-tail" tabIndex={0} aria-label={t("jobs.panel.lastOutput")}>
-          {tail.join("\n")}
-        </pre>
+        <AnsiLog className="hx-job-tail" label={t("jobs.panel.lastOutput")} lines={tail} />
       )}
       {s.waitReason && <p className="hx-note">{s.waitReason}</p>}
       {s.error && (
@@ -160,10 +161,10 @@ function FullOutput({ job: j }: { job: Job }) {
       <summary>{t("jobs.panel.fullOutput")}</summary>
       {steps.map((s) => (
         <div key={s.index}>
-          <h3 className="hx-job-h3">{s.name}</h3>
-          <pre className="hx-log" tabIndex={0}>
-            {[...(s.logTail ?? []), ...(s.error?.evidence ?? [])].join("\n")}
-          </pre>
+          <h3 className="hx-job-h3">
+            <UntrustedName value={s.name} />
+          </h3>
+          <AnsiLog lines={[...(s.logTail ?? []), ...(s.error?.evidence ?? [])]} />
           {(s.logsDropped ?? 0) > 0 && <p className="hx-note">{t("jobs.panel.dropped", { count: s.logsDropped })}</p>}
         </div>
       ))}
