@@ -11,15 +11,17 @@ export function DegradationBanner() {
   const { t } = useTranslation();
   const state = usePlatformState();
   if (!state?.degraded) return null;
-  const readOnly = state.mode === PLATFORM_MODE.databaseReadOnly;
+  // Modes with a sentence of their own; any other mode is named as it is.
+  const key =
+    state.mode === PLATFORM_MODE.databaseReadOnly
+      ? "readOnly"
+      : state.mode === PLATFORM_MODE.controlSuperseded
+        ? "superseded"
+        : "other";
   return (
     <div className="hx-degraded" role="status">
-      <StatusPill tone={state.writable ? "warn" : "danger"}>
-        {readOnly ? t("platform.readOnly.title") : t("platform.other.title")}
-      </StatusPill>
-      <span className="hx-note">
-        {readOnly ? t("platform.readOnly.detail") : t("platform.other.detail", { mode: state.mode })}
-      </span>
+      <StatusPill tone={state.writable ? "warn" : "danger"}>{t(`platform.${key}.title`)}</StatusPill>
+      <span className="hx-note">{t(`platform.${key}.detail`, { mode: state.mode })}</span>
     </div>
   );
 }

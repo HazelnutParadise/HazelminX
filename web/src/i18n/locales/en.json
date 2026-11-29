@@ -238,6 +238,10 @@
       "title": "The platform is read-only",
       "detail": "The platform database takes no writes, so every change is disabled for now. Viewing and logs work as usual, and what runs on the hosts is not affected. This bar leaves by itself on recovery."
     },
+    "superseded": {
+      "title": "Another HazelminX server has taken over hosts",
+      "detail": "A host refused this server's commands because it has accepted a newer server. This server sends those hosts no more work; other hosts go on. Decide which server is the one to use, stop the other, then start the one to use with --take-over-control."
+    },
     "other": {
       "title": "The platform is degraded",
       "detail": "Mode: {{mode}}. Some new work cannot be submitted for now; everything else works as usual."
