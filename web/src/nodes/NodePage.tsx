@@ -6,6 +6,8 @@ import { Link, NavLink, useParams } from "react-router";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
 import { StatusPill, type StatusTone } from "../components/StatusPill";
+import { PurposeBadge } from "../components/Purpose";
+import { purposeOf } from "../lib/purpose";
 import { PageHead } from "../shell/PageShell";
 import { FailureDetail, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
@@ -106,6 +108,7 @@ function NodeDetail({ node: n, tab }: { node: Node; tab: string }) {
     <>
       <PageHead
         title={name}
+        badge={purposeOf(n.purpose) ? <PurposeBadge level={n.purpose} /> : undefined}
         actions={<NodeActionsMenu name={name} actions={actions} allowed={canWrite} onAction={setOpen} />}
       />
       <div className="hx-node-status">

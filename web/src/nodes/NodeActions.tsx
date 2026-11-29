@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
+import { PurposeSelect } from "../components/Purpose";
 import { StatusPill } from "../components/StatusPill";
 import { nodeKeys, nodesApi, REMOVAL_MODES, type AffectedJob, type Node, type RemovalMode } from "./api";
 import { NodeError } from "./parts";
@@ -127,10 +128,12 @@ function EditDialog({ node, onClose }: { node: Node; onClose: () => void }) {
   const [name, setName] = useState(node.name);
   const [tags, setTags] = useState((node.tags ?? []).join(", "));
   const [group, setGroup] = useState(node.group);
+  const [level, setLevel] = useState(node.purpose ?? "");
   const patch = {
     ...(name.trim() !== base.name ? { name: name.trim() } : {}),
     ...(parseTags(tags).join("\n") !== (base.tags ?? []).join("\n") ? { tags: parseTags(tags) } : {}),
     ...(group.trim() !== base.group ? { group: group.trim() } : {}),
+    ...(level !== (base.purpose ?? "") ? { purpose: level } : {}),
   };
   const dirty = Object.keys(patch).length > 0;
   const save = useMutation({
@@ -148,6 +151,7 @@ function EditDialog({ node, onClose }: { node: Node; onClose: () => void }) {
       setName(r.node.name);
       setTags((r.node.tags ?? []).join(", "));
       setGroup(r.node.group);
+      setLevel(r.node.purpose ?? "");
       save.reset();
       void refresh(r.node);
     },
@@ -202,6 +206,7 @@ function EditDialog({ node, onClose }: { node: Node; onClose: () => void }) {
           spellCheck={false}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setGroup(e.target.value)}
         />
+        <PurposeSelect value={level} onChange={setLevel} />
         <button type="submit" hidden />
       </form>
       {conflict ? (

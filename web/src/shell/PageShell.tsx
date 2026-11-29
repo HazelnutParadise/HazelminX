@@ -4,10 +4,26 @@ import { StateBlock } from "./PageStates";
 import { useDocumentTitle } from "./useDocumentTitle";
 
 /** Page heading row: h1 on the left, page actions on the right (DESIGN.md Layout「頁面標題列」). */
-export function PageHead({ title, actions }: { title: string; actions?: React.ReactNode }) {
+export function PageHead({
+  title,
+  badge,
+  actions,
+}: {
+  title: string;
+  /** Shown next to the title, e.g. the purpose level of the resource. */
+  badge?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
   return (
     <div className="hx-phead">
-      <h1>{title}</h1>
+      {badge ? (
+        <div className="hx-phead-title">
+          <h1>{title}</h1>
+          {badge}
+        </div>
+      ) : (
+        <h1>{title}</h1>
+      )}
       {actions && <div className="hx-phead-actions">{actions}</div>}
     </div>
   );

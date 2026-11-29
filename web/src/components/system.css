@@ -502,6 +502,35 @@
   vertical-align: top;
 }
 
+/* Purpose-level badge (ROB-005): the level is the text; production is the one that stands out. */
+.hx-purpose {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border: 1px solid var(--color-kumo-line);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--text-color-kumo-default);
+  vertical-align: middle;
+}
+.hx-purpose--production {
+  border-color: var(--text-color-kumo-danger);
+  color: var(--text-color-kumo-danger);
+}
+.hx-purpose--experimental {
+  color: var(--text-color-kumo-subtle);
+}
+.hx-phead-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 /* Untrusted text (ROB-007): names wrap whole, hidden characters are drawn as marks. */
 .hx-untrusted {
   overflow-wrap: anywhere;

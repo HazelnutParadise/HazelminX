@@ -15,6 +15,8 @@ import { GuardedButton, ProjectError } from "./parts";
 import { NameDialog } from "./ProjectsPage";
 import { envHref, PROJECTS_PATH, projectHref } from "./paths";
 import "./projects.css";
+import { PurposeBadge, PurposeSelect } from "../components/Purpose";
+import { purposeOf } from "../lib/purpose";
 import { UntrustedName } from "../components/UntrustedText";
 
 /**
@@ -118,6 +120,13 @@ function EnvironmentFrame({
           {envs.map((e) => (
             <NavLink key={e.id} to={envHref(p.id, e.id)} className="hx-scope-tab hx-mono">
               {e.name}
+              {/* The level sits with the environment's name, where the page says which environment this is. */}
+              {purposeOf(e.purpose) && (
+                <>
+                  {" "}
+                  <PurposeBadge level={e.purpose} />
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -154,8 +163,14 @@ function CreateEnvironmentDialog({ project: p, onClose }: { project: Project; on
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [description, setDescription] = useState("");
+  const [level, setLevel] = useState("");
   const create = useMutation({
-    mutationFn: (name: string) => projectsApi.createEnvironment(p.id, { name, description: description.trim() }),
+    mutationFn: (name: string) =>
+      projectsApi.createEnvironment(p.id, {
+        name,
+        description: description.trim(),
+        ...(level ? { purpose: level } : {}),
+      }),
     onSuccess: async (r) => {
       await qc.invalidateQueries({ queryKey: projectKeys.environments(p.id) });
       onClose();
@@ -169,15 +184,18 @@ function CreateEnvironmentDialog({ project: p, onClose }: { project: Project; on
       submitLabel={t("projects.env.create.submit")}
       busy={create.isPending}
       error={create.error}
-      dirty={description !== ""}
+      dirty={description !== "" || level !== ""}
       onSubmit={(name) => create.mutate(name)}
       onClose={onClose}
       extra={
-        <Input
-          label={t("projects.env.create.description")}
-          value={description}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDescription(e.target.value)}
-        />
+        <>
+          <Input
+            label={t("projects.env.create.description")}
+            value={description}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDescription(e.target.value)}
+          />
+          <PurposeSelect value={level} onChange={setLevel} />
+        </>
       }
     />
   );
