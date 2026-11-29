@@ -29,7 +29,7 @@ const sessionKey = "hazelminx.session"
 // IAMOptions configures MountIAM.
 type IAMOptions struct {
 	// Tokens accepts "Authorization: Bearer" credentials (ticket 015). Nil
-	// means only cookies authenticate.
+	// uses the service's own API tokens.
 	Tokens iam.TokenAuthenticator
 	// TrustedProxies are the CIDRs whose X-Forwarded-For is believed when
 	// deriving the client IP for throttling and audit. Empty trusts nobody,
@@ -67,7 +67,10 @@ func (s *Server) MountIAM(svc *iam.Service, opts IAMOptions) {
 		Errors: []string{CodeInvalidCredentials, CodeTooManyAttempts}}, s.login)
 	s.mountSecondFactorLogin(pub, base)
 
-	s.protected = s.engine.Group(base, s.requireSession(opts.Tokens), s.csrf(), s.enrollmentGate())
+	if opts.Tokens == nil {
+		opts.Tokens = svc.Tokens()
+	}
+	s.protected = s.engine.Group(base, s.requireSession(opts.Tokens), s.csrf(), s.enrollmentGate(), s.tokenGate())
 	p := s.protected
 	auth := func(op Operation) Operation { op.Auth = true; return op }
 	s.handle(p, base, auth(Operation{Method: "GET", Path: base + "/auth/session", ID: "getSession", Tag: "auth",
@@ -104,6 +107,7 @@ func (s *Server) MountIAM(svc *iam.Service, opts IAMOptions) {
 		Summary: "audit ledger, limited to scopes where the account holds audit:read", Permission: "audit:read on at least one scope",
 		List: &auditList, Responses: []Response{{Status: 200, Body: ListResponse[iam.AuditEvent]{}}}}), s.listAudit)
 	s.mountSecondFactors(p, base)
+	s.mountAccounts(p, base)
 }
 
 var optionalIfMatch = Param{Name: "If-Match", In: "header", Description: `optional "v<version>" of the account; when sent it must be current`,
@@ -214,6 +218,8 @@ func failErr(c *gin.Context, err error) {
 		respond(c, e)
 	case errors.Is(err, iam.ErrLastFactor):
 		fail(c, CodeLastSecondFactor, "this account must keep at least one authenticator app or passkey; add another one first")
+	case errors.Is(err, iam.ErrLastOwner):
+		fail(c, CodeLastOwner, "this is the last active owner; make another account an owner first")
 	case errors.Is(err, iam.ErrUnavailable):
 		fail(c, CodeNotAvailable, strings.TrimPrefix(err.Error(), "iam: not available: "))
 	default:

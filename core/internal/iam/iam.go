@@ -112,6 +112,9 @@ type User struct {
 	Username    string `json:"username"`
 	DisplayName string `json:"displayName"`
 	Status      string `json:"status"`
+	// TimeZone is the IANA zone the account wants times shown in; empty
+	// means the browser's zone.
+	TimeZone string `json:"timeZone"`
 	// Version grows by one on every change to the account or its role
 	// assignments; the API sends it as the ETag (spec 36.1).
 	Version   int64     `json:"version"`
@@ -151,6 +154,9 @@ type Principal struct {
 	User        User         `json:"user"`
 	Assignments []Assignment `json:"assignments"`
 	SessionID   string       `json:"sessionId,omitempty"`
+	// TokenID is set for a token principal. Its Assignments are the
+	// token's grants that the owning account still holds.
+	TokenID string `json:"tokenId,omitempty"`
 	// EnrollmentRequired is set for a session of an account that must use a
 	// second factor (RequiresSecondFactor) but has none yet; the API layer
 	// then only lets it reach the enrolment routes.

@@ -31,6 +31,9 @@
 | 013 | 管理員可以一行安裝單機模式、重開機後登入，且安裝不需要任何編譯器 | 安裝、更新與卸載 | 003, 004, 009, 012 | [#13](https://github.com/HazelnutParadise/hazelminx/issues/13) |
 | 014 | 使用者可以設定 TOTP、Passkey、復原碼並檢視與撤銷自己的工作階段 | 身分與存取 | 009 | [#14](https://github.com/HazelnutParadise/hazelminx/issues/14) |
 | 015 | 擁有者可以管理使用者、角色、資源範圍與有期限的 API Token | 身分與存取 | 009, 010 | [#15](https://github.com/HazelnutParadise/hazelminx/issues/15) |
+| 015.1 | 擁有者可以用 API 建立有期限的 API Token、停用帳號，使用者可以自己改密碼與設定時區 | 身分與存取 | 009, 010 | [#208](https://github.com/HazelnutParadise/hazelminx/issues/208) |
+| 015.2 | 擁有者可以邀請使用者並管理待接受的邀請 | 身分與存取 | 015.1 | [#209](https://github.com/HazelnutParadise/hazelminx/issues/209) |
+| 015.3 | 擁有者可以在畫面上管理使用者、角色、API Token 與邀請 | 身分與存取 | 015.1, 015.2, 017 | [#210](https://github.com/HazelnutParadise/hazelminx/issues/210) |
 | 016 | 管理員可以預覽並批准高風險變更計畫，內容改變時原批准失效 | 身分與存取 | 008, 010 | [#16](https://github.com/HazelnutParadise/hazelminx/issues/16) |
 | 016.1 | 管理員可以用 API 產生、批准並執行變更計畫，內容或資源版本改變時原批准失效 | 身分與存取 | 008, 010 | [#147](https://github.com/HazelnutParadise/hazelminx/issues/147) |
 | 016.2 | 使用者修改設定前可以在畫面上看差異、受影響服務與預檢，並在工作中心批准或拒絕計畫 | 身分與存取 | 016.1, 017 | [#148](https://github.com/HazelnutParadise/hazelminx/issues/148) |

@@ -277,12 +277,57 @@
         "009",
         "010"
       ],
+      "requirements": [],
+      "acceptance_tests": [],
+      "issue": 15
+    },
+    {
+      "id": "015.1",
+      "file": "015.1-tokens-suspension-account-api.md",
+      "title": "擁有者可以用 API 建立有期限的 API Token、停用帳號，使用者可以自己改密碼與設定時區",
+      "epic": "iam",
+      "milestone": "M1",
+      "blocked_by": [
+        "009",
+        "010"
+      ],
       "requirements": [
         "IAM-004",
         "IAM-009"
       ],
       "acceptance_tests": [],
-      "issue": 15
+      "issue": 208,
+      "parent": "015"
+    },
+    {
+      "id": "015.2",
+      "file": "015.2-user-invitations.md",
+      "title": "擁有者可以邀請使用者並管理待接受的邀請",
+      "epic": "iam",
+      "milestone": "M1",
+      "blocked_by": [
+        "015.1"
+      ],
+      "requirements": [],
+      "acceptance_tests": [],
+      "issue": 209,
+      "parent": "015"
+    },
+    {
+      "id": "015.3",
+      "file": "015.3-iam-screens.md",
+      "title": "擁有者可以在畫面上管理使用者、角色、API Token 與邀請",
+      "epic": "iam",
+      "milestone": "M1",
+      "blocked_by": [
+        "015.1",
+        "015.2",
+        "017"
+      ],
+      "requirements": [],
+      "acceptance_tests": [],
+      "issue": 210,
+      "parent": "015"
     },
     {
       "id": "016",

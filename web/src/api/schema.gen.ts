@@ -825,6 +825,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** change your own password with the current one; every other session of the account is signed out and its API tokens are revoked unless keepTokens is set */
+        post: operations["changeOwnPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** set the time zone times are shown in for this account (empty: the browser's) */
+        patch: operations["updateOwnPreferences"];
+        trace?: never;
+    };
     "/management/v1/me/recovery-codes": {
         parameters: {
             query?: never;
@@ -1451,6 +1485,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management/v1/projects/{id}/environments/{envId}/compose/git": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** where the unit's files came from: repository, ref, commit and the paths taken; credentials are never returned */
+        get: operations["getComposeGitSource"];
+        /** move a Git unit to the commit ref names now, or change its repository or files; credential {unchanged: true} keeps the stored one for the same URL; either github {connectionId, repoId} (a connection of the caller) or url (https:// or ssh://) with an optional credential {kind: none | token | ssh-key, username, token, privateKey, hostKey}; ref is a branch, tag or commit, fixed to a commit SHA by Core; Core fetches only that commit and takes mainFile, extraFiles and the files they mount, as env files, secrets and configs; symbolic links, submodules, Git LFS files and local builds are refused (ticket 049.2); requires If-Match */
+        put: operations["updateComposeUnitFromGit"];
+        /** make the environment's unit from one commit of a Git repository; either github {connectionId, repoId} (a connection of the caller) or url (https:// or ssh://) with an optional credential {kind: none | token | ssh-key, username, token, privateKey, hostKey}; ref is a branch, tag or commit, fixed to a commit SHA by Core; Core fetches only that commit and takes mainFile, extraFiles and the files they mount, as env files, secrets and configs; symbolic links, submodules, Git LFS files and local builds are refused (ticket 049.2) */
+        post: operations["importComposeUnitFromGit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/projects/{id}/environments/{envId}/compose/git/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** fetch and check a Git source without saving: the commit it resolves to, the files that would be taken and their check; either github {connectionId, repoId} (a connection of the caller) or url (https:// or ssh://) with an optional credential {kind: none | token | ssh-key, username, token, privateKey, hostKey}; ref is a branch, tag or commit, fixed to a commit SHA by Core; Core fetches only that commit and takes mainFile, extraFiles and the files they mount, as env files, secrets and configs; symbolic links, submodules, Git LFS files and local builds are refused (ticket 049.2) */
+        post: operations["checkComposeUnitFromGit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/management/v1/projects/{id}/environments/{envId}/compose/host-checks": {
         parameters: {
             query?: never;
@@ -1539,6 +1609,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management/v1/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** own API tokens (never the token itself); ?all=true lists every account's */
+        get: operations["listTokens"];
+        put?: never;
+        /** create an API token with a purpose, an expiry and grants the account holds; the token is shown in this response only (needs recent authentication) */
+        post: operations["createToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/tokens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** revoke an API token at once; your own, or anyone's with users:write on the global scope */
+        delete: operations["revokeToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/management/v1/users": {
         parameters: {
             query?: never;
@@ -1573,6 +1678,40 @@ export interface paths {
         head?: never;
         /** change account fields (displayName); requires If-Match */
         patch: operations["updateUser"];
+        trace?: never;
+    };
+    "/management/v1/users/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** disable an account: its sessions and API tokens are revoked at once and its jobs are asked to stop; If-Match optional */
+        post: operations["disableUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/users/{id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** enable a disabled account; revoked sessions and tokens stay revoked; If-Match optional */
+        post: operations["enableUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/management/v1/users/{id}/roles": {
@@ -1662,7 +1801,7 @@ export interface components {
         apiError: {
             alsoBlockedBy?: string[];
             /** @enum {string} */
-            code: "ALREADY_EXISTS" | "CHANGE_PLAN_CHANGED" | "CHANGE_PLAN_EXPIRED" | "CHANGE_PLAN_REQUIRED" | "CHANGE_PLAN_STATE" | "CONFIRMATION_EXPIRED" | "CONFIRMATION_NEW_CONNECTION_REQUIRED" | "CONFIRMATION_REQUIRED" | "CONTROLLER_CONFLICT" | "CSRF_TOKEN_MISMATCH" | "DRY_RUN_UNSUPPORTED" | "FORBIDDEN" | "GITHUB_AUTHORIZATION_INVALID" | "GITHUB_REAUTHORIZATION_REQUIRED" | "GITHUB_REJECTED" | "GITHUB_REPOSITORY_EMPTY" | "GITHUB_UNAVAILABLE" | "INTERNAL" | "INVALID_CREDENTIALS" | "JOB_NOT_CANCELLABLE" | "LAST_SECOND_FACTOR" | "LIST_QUERY_EXPIRED" | "LIST_QUERY_LIMIT_REACHED" | "LIST_QUERY_NOT_READY" | "LOGIN_CHALLENGE_INVALID" | "NOT_AVAILABLE" | "NOT_FOUND" | "ORIGIN_MISMATCH" | "PAYLOAD_TOO_LARGE" | "PLATFORM_DEGRADED" | "PRECHECK_FAILED" | "QUERY_LIMIT_EXCEEDED" | "REAUTHENTICATION_REQUIRED" | "REQUEST_ID_CONFLICT" | "RESOURCE_READ_ONLY" | "RESOURCE_REFERENCED" | "SCOPE_DEGRADED" | "SECOND_FACTOR_ENROLLMENT_REQUIRED" | "SECOND_FACTOR_INVALID" | "SETUP_CODE_INVALID" | "SETUP_DONE" | "TOO_MANY_ATTEMPTS" | "UI_INDEX_MISSING" | "UI_NOT_EMBEDDED" | "UNAUTHENTICATED" | "VALIDATION_FAILED" | "VERSION_MISMATCH" | "VERSION_REQUIRED";
+            code: "ALREADY_EXISTS" | "CHANGE_PLAN_CHANGED" | "CHANGE_PLAN_EXPIRED" | "CHANGE_PLAN_REQUIRED" | "CHANGE_PLAN_STATE" | "CONFIRMATION_EXPIRED" | "CONFIRMATION_NEW_CONNECTION_REQUIRED" | "CONFIRMATION_REQUIRED" | "CONTROLLER_CONFLICT" | "CSRF_TOKEN_MISMATCH" | "DRY_RUN_UNSUPPORTED" | "FORBIDDEN" | "GITHUB_AUTHORIZATION_INVALID" | "GITHUB_REAUTHORIZATION_REQUIRED" | "GITHUB_REJECTED" | "GITHUB_REPOSITORY_EMPTY" | "GITHUB_UNAVAILABLE" | "GIT_AUTHENTICATION_FAILED" | "GIT_SOURCE_REFUSED" | "GIT_UNAVAILABLE" | "INTERNAL" | "INVALID_CREDENTIALS" | "JOB_NOT_CANCELLABLE" | "LAST_OWNER" | "LAST_SECOND_FACTOR" | "LIST_QUERY_EXPIRED" | "LIST_QUERY_LIMIT_REACHED" | "LIST_QUERY_NOT_READY" | "LOGIN_CHALLENGE_INVALID" | "NOT_AVAILABLE" | "NOT_FOUND" | "ORIGIN_MISMATCH" | "PAYLOAD_TOO_LARGE" | "PLATFORM_DEGRADED" | "PRECHECK_FAILED" | "QUERY_LIMIT_EXCEEDED" | "REAUTHENTICATION_REQUIRED" | "REQUEST_ID_CONFLICT" | "RESOURCE_READ_ONLY" | "RESOURCE_REFERENCED" | "SCOPE_DEGRADED" | "SECOND_FACTOR_ENROLLMENT_REQUIRED" | "SECOND_FACTOR_INVALID" | "SETUP_CODE_INVALID" | "SETUP_DONE" | "TOO_MANY_ATTEMPTS" | "UI_INDEX_MISSING" | "UI_NOT_EMBEDDED" | "UNAUTHENTICATED" | "VALIDATION_FAILED" | "VERSION_MISMATCH" | "VERSION_REQUIRED";
             details?: Record<string, never>;
             evidence?: string[];
             fields?: components["schemas"]["FieldError"][];
@@ -1992,6 +2131,10 @@ export interface components {
             usage: number;
             user: number;
         };
+        CreatedToken: {
+            secret: string;
+            token: components["schemas"]["Token"];
+        };
         createEnrollmentRequest: {
             group: string;
             name: string;
@@ -2002,10 +2145,24 @@ export interface components {
             kind: string;
             params: unknown;
         };
+        CreateTokenInput: {
+            /** Format: date-time */
+            expiresAt: string;
+            grants: components["schemas"]["TokenGrant"][];
+            name: string;
+        };
         CreateUserInput: {
             displayName: string;
             password: string;
             username: string;
+        };
+        Credential: {
+            hostKey?: string;
+            kind: string;
+            privateKey?: string;
+            token?: string;
+            unchanged?: boolean;
+            username?: string;
         };
         Decision: {
             /** Format: date-time */
@@ -2029,6 +2186,9 @@ export interface components {
             result: unknown;
             revision: string;
             rolledBackTo?: string;
+            sourceCommit?: string;
+            sourceRef?: string;
+            sourceRepo?: string;
             /** Format: date-time */
             startedAt: string;
             state: string;
@@ -2318,6 +2478,10 @@ export interface components {
             /** Format: int64 */
             usedBytes: number;
         };
+        gitCheckResponse: {
+            analysis: components["schemas"]["Analysis"];
+            source: components["schemas"]["Source"];
+        };
         "github.Connection": {
             /** Format: date-time */
             accessExpiresAt?: string;
@@ -2388,6 +2552,11 @@ export interface components {
         githubReachabilityResponse: {
             reachability: components["schemas"]["Reachability"];
         };
+        GitHubRepo: {
+            connectionId: string;
+            /** Format: int64 */
+            repoId: number;
+        };
         githubRepositoryResponse: {
             repository: components["schemas"]["RepoItem"];
         };
@@ -2399,6 +2568,14 @@ export interface components {
         };
         githubSyncResponse: {
             sync: components["schemas"]["SyncStatus"];
+        };
+        gitSourceResponse: {
+            source: components["schemas"]["Source"];
+        };
+        gitUnitResponse: {
+            analysis: components["schemas"]["Analysis"];
+            source: components["schemas"]["Source"];
+            unit: components["schemas"]["projects.Unit"];
         };
         Health: {
             reason: string;
@@ -2460,6 +2637,18 @@ export interface components {
             name?: string;
             relation?: string;
             scope?: string;
+        };
+        Input: {
+            credential?: components["schemas"]["Credential"];
+            extraFiles: string[];
+            github?: components["schemas"]["GitHubRepo"];
+            mainFile: string;
+            name?: string;
+            profiles: string[];
+            ref: string;
+            target: components["schemas"]["projects.Target"];
+            url?: string;
+            workingDir?: string;
         };
         Job: {
             approver?: string;
@@ -2881,6 +3070,15 @@ export interface components {
             credential: unknown;
             name?: string;
         };
+        PasswordChange: {
+            sessionsRevoked: number;
+            tokensRevoked: number;
+        };
+        passwordRequest: {
+            current: string;
+            keepTokens: boolean;
+            new: string;
+        };
         Patch: {
             name: string;
         };
@@ -2944,6 +3142,9 @@ export interface components {
             protocol: string;
             published?: string;
             target: number;
+        };
+        preferencesRequest: {
+            timeZone: string;
         };
         Pressure: {
             cpu: components["schemas"]["PressureLine"];
@@ -3269,6 +3470,28 @@ export interface components {
         setupStatusResponse: {
             needsSetup: boolean;
         };
+        Source: {
+            auth: string;
+            commit: string;
+            connectionId?: string;
+            digest: string;
+            /** Format: date-time */
+            fetchedAt: string;
+            fetchedBy: string;
+            files: string[];
+            host: string;
+            hostKey?: string;
+            kind: string;
+            ref: string;
+            /** Format: int64 */
+            repoId?: number;
+            repoName?: string;
+            unitId: string;
+            /** Format: int64 */
+            unitVersion: number;
+            url?: string;
+            username?: string;
+        };
         SourceStatus: {
             error?: string;
             key: string;
@@ -3293,6 +3516,12 @@ export interface components {
             redirectUri: string;
             state: string;
             url: string;
+        };
+        statusChangeResponse: {
+            jobsCancelRequested: string[];
+            sessionsRevoked: number;
+            tokensRevoked: number;
+            user: components["schemas"]["UserDetail"];
         };
         Step: {
             attempts?: number;
@@ -3419,6 +3648,32 @@ export interface components {
             label: string;
             source: string;
         };
+        Token: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            grants: components["schemas"]["TokenGrant"][];
+            hint: string;
+            id: string;
+            /** Format: date-time */
+            lastUsedAt?: string;
+            name: string;
+            /** Format: date-time */
+            revokedAt?: string;
+            revokedBy?: string;
+            revokeReason?: string;
+            state: string;
+            userId: string;
+            username: string;
+        };
+        TokenGrant: {
+            role: string;
+            scope: components["schemas"]["Scope"];
+        };
+        tokensResponse: {
+            tokens: components["schemas"]["Token"][];
+        };
         totpConfirmRequest: {
             code: string;
         };
@@ -3486,6 +3741,7 @@ export interface components {
             displayName: string;
             id: string;
             status: string;
+            timeZone: string;
             /** Format: date-time */
             updatedAt: string;
             username: string;
@@ -3499,6 +3755,7 @@ export interface components {
             displayName: string;
             id: string;
             status: string;
+            timeZone: string;
             /** Format: date-time */
             updatedAt: string;
             username: string;
@@ -8193,6 +8450,177 @@ export interface operations {
             };
         };
     };
+    changeOwnPassword: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["passwordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordChange"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: INVALID_CREDENTIALS, UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Too Many Requests: TOO_MANY_ATTEMPTS */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    updateOwnPreferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["preferencesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["userResponse"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
     regenerateRecoveryCodes: {
         parameters: {
             query?: never;
@@ -12194,6 +12622,430 @@ export interface operations {
             };
         };
     };
+    getComposeGitSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                envId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["gitSourceResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    updateComposeUnitFromGit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description "v<version>" from the ETag of the resource as you read it */
+                "If-Match": string;
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                envId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Input"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["gitUnitResponse"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Conflict: GITHUB_REAUTHORIZATION_REQUIRED, GITHUB_REPOSITORY_EMPTY */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Precondition Failed: VERSION_MISMATCH */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unprocessable Entity: GIT_AUTHENTICATION_FAILED, GIT_SOURCE_REFUSED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Precondition Required: VERSION_REQUIRED */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Bad Gateway: GITHUB_UNAVAILABLE, GIT_UNAVAILABLE */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    importComposeUnitFromGit: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                envId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Input"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    ETag?: string;
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["gitUnitResponse"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Conflict: ALREADY_EXISTS, GITHUB_REAUTHORIZATION_REQUIRED, GITHUB_REPOSITORY_EMPTY */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unprocessable Entity: GIT_AUTHENTICATION_FAILED, GIT_SOURCE_REFUSED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Bad Gateway: GITHUB_UNAVAILABLE, GIT_UNAVAILABLE */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    checkComposeUnitFromGit: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                envId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Input"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["gitCheckResponse"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Conflict: GITHUB_REAUTHORIZATION_REQUIRED, GITHUB_REPOSITORY_EMPTY */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unprocessable Entity: GIT_AUTHENTICATION_FAILED, GIT_SOURCE_REFUSED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Bad Gateway: GITHUB_UNAVAILABLE, GIT_UNAVAILABLE */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
     checkComposeUnitOnHost: {
         parameters: {
             query?: never;
@@ -12755,6 +13607,223 @@ export interface operations {
             };
         };
     };
+    listTokens: {
+        parameters: {
+            query?: {
+                /** @description true lists every account's tokens; needs users:read on the global scope */
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["tokensResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    createToken: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTokenInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedToken"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH, REAUTHENTICATION_REQUIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    revokeToken: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
     listUsers: {
         parameters: {
             query?: {
@@ -13072,6 +14141,179 @@ export interface operations {
             };
             /** @description Precondition Required: VERSION_REQUIRED */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    disableUser: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description optional "v<version>" of the account; when sent it must be current */
+                "If-Match"?: string;
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["statusChangeResponse"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Conflict: LAST_OWNER */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Precondition Failed: VERSION_MISMATCH */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    enableUser: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description optional "v<version>" of the account; when sent it must be current */
+                "If-Match"?: string;
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["statusChangeResponse"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Precondition Failed: VERSION_MISMATCH */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };
