@@ -62,7 +62,7 @@ func TestDiskHealthInTheViewComesOnlyFromAReading(t *testing.T) {
 			}
 			continue
 		}
-		if h == nil || h.State != HealthNotCollected || h.Reason == "" || h.CollectedAt != nil {
+		if h == nil || h.State != HealthNotCollected || h.Reason == "" || h.CollectedAt != nil || *h.ReasonCode != HealthReasonNeverRead {
 			t.Fatalf("%s before any reading: %+v", name, h)
 		}
 	}
@@ -70,7 +70,8 @@ func TestDiskHealthInTheViewComesOnlyFromAReading(t *testing.T) {
 	if err := s.RecordHealth(ctx, node, reading(now,
 		protocol.DiskHealthEntry{Name: "nvme0n1", State: protocol.DiskHealthOK, Protocol: sp("NVMe"), TemperatureCelsius: ip(41)},
 		protocol.DiskHealthEntry{Name: "sda", State: protocol.DiskHealthWarning, Reason: sp("8 reallocated sectors")},
-		protocol.DiskHealthEntry{Name: "sdb", State: protocol.DiskHealthUnsupported, Reason: sp("USB bridge does not pass SMART through")},
+		protocol.DiskHealthEntry{Name: "sdb", State: protocol.DiskHealthUnsupported, Reason: sp("USB bridge does not pass SMART through"),
+			ReasonCode: sp(protocol.DiskHealthReasonUSBBridge)},
 	)); err != nil {
 		t.Fatal(err)
 	}
@@ -82,11 +83,12 @@ func TestDiskHealthInTheViewComesOnlyFromAReading(t *testing.T) {
 		t.Fatalf("sda: %+v", h["sda"])
 	}
 	// T: a USB bridge without SMART says so.
-	if h["sdb"].State != protocol.DiskHealthUnsupported || !strings.Contains(h["sdb"].Reason, "USB bridge") {
+	if h["sdb"].State != protocol.DiskHealthUnsupported || !strings.Contains(h["sdb"].Reason, "USB bridge") ||
+		h["sdb"].ReasonCode == nil || *h["sdb"].ReasonCode != protocol.DiskHealthReasonUSBBridge || h["sda"].ReasonCode != nil {
 		t.Fatalf("sdb: %+v", h["sdb"])
 	}
 	// A disk the reading did not mention is not healthy by omission.
-	if h["sdz"].State != HealthNotCollected || !strings.Contains(h["sdz"].Reason, "not in the last health reading") {
+	if h["sdz"].State != HealthNotCollected || *h["sdz"].ReasonCode != HealthReasonNotInReading {
 		t.Fatalf("sdz: %+v", h["sdz"])
 	}
 	v, _ := s.NodeView(ctx, nilMetrics{}, node)
@@ -114,7 +116,7 @@ func TestDiskHealthWithoutSmartctlOrWithTooManyDisksSaysWhy(t *testing.T) {
 	if err := s.RecordHealth(ctx, node, m); err != nil {
 		t.Fatal(err)
 	}
-	if h := healthByName(t, s, node)["sda"]; h.State != HealthNotCollected || !strings.Contains(h.Reason, "smartmontools") {
+	if h := healthByName(t, s, node)["sda"]; h.State != HealthNotCollected || !strings.Contains(h.Reason, "smartmontools") || *h.ReasonCode != HealthReasonNoTool {
 		t.Fatalf("no smartctl: %+v", h)
 	}
 	m = reading(now, protocol.DiskHealthEntry{Name: "sdb", State: protocol.DiskHealthOK})
@@ -122,14 +124,14 @@ func TestDiskHealthWithoutSmartctlOrWithTooManyDisksSaysWhy(t *testing.T) {
 	if err := s.RecordHealth(ctx, node, m); err != nil {
 		t.Fatal(err)
 	}
-	if h := healthByName(t, s, node)["sda"]; h.State != HealthNotCollected || !strings.Contains(h.Reason, "3 left out") {
+	if h := healthByName(t, s, node)["sda"]; h.State != HealthNotCollected || !strings.Contains(h.Reason, "3 left out") || *h.ReasonCode != HealthReasonTooManyDisks {
 		t.Fatalf("skipped: %+v", h)
 	}
 	// Only a failure on record, never a reading.
 	s2, node2 := openStore(t, now)
 	inventoryWith(t, s2, node2, now, "sda")
 	_ = s2.RecordHealthError(ctx, node2, CodeAgentUnsupported, "agent does not support host.storage v2")
-	if h := healthByName(t, s2, node2)["sda"]; h.State != HealthNotCollected || !strings.Contains(h.Reason, CodeAgentUnsupported) {
+	if h := healthByName(t, s2, node2)["sda"]; h.State != HealthNotCollected || !strings.Contains(h.Reason, CodeAgentUnsupported) || *h.ReasonCode != HealthReasonReadFailed {
 		t.Fatalf("failure only: %+v", h)
 	}
 }
@@ -146,16 +148,17 @@ func TestRecordHealthRefusesWhatCouldReadAsHealthyByAccident(t *testing.T) {
 	unavailableWithDisks := reading(now, ok)
 	unavailableWithDisks.Health.Unavailable = sp("x")
 	for name, m := range map[string]*protocol.DiskHealth{
-		"clock ahead":            reading(now.Add(time.Hour), ok),
-		"unknown state":          reading(now, protocol.DiskHealthEntry{Name: "sda", State: "healthy"}),
-		"empty state":            reading(now, protocol.DiskHealthEntry{Name: "sda"}),
-		"warning without reason": reading(now, protocol.DiskHealthEntry{Name: "sda", State: protocol.DiskHealthWarning}),
-		"failing, empty reason":  reading(now, protocol.DiskHealthEntry{Name: "sda", State: protocol.DiskHealthFailing, Reason: sp("")}),
-		"same disk twice":        reading(now, ok, ok),
-		"name with a path":       reading(now, protocol.DiskHealthEntry{Name: "../sda", State: protocol.DiskHealthOK}),
-		"name with markup":       reading(now, protocol.DiskHealthEntry{Name: "<b>", State: protocol.DiskHealthOK}),
-		"too many disks":         reading(now, many...),
-		"unavailable with disks": unavailableWithDisks,
+		"clock ahead":             reading(now.Add(time.Hour), ok),
+		"unknown state":           reading(now, protocol.DiskHealthEntry{Name: "sda", State: "healthy"}),
+		"empty state":             reading(now, protocol.DiskHealthEntry{Name: "sda"}),
+		"warning without reason":  reading(now, protocol.DiskHealthEntry{Name: "sda", State: protocol.DiskHealthWarning}),
+		"failing, empty reason":   reading(now, protocol.DiskHealthEntry{Name: "sda", State: protocol.DiskHealthFailing, Reason: sp("")}),
+		"same disk twice":         reading(now, ok, ok),
+		"name with a path":        reading(now, protocol.DiskHealthEntry{Name: "../sda", State: protocol.DiskHealthOK}),
+		"reason code with markup": reading(now, protocol.DiskHealthEntry{Name: "sda", State: protocol.DiskHealthUnreadable, Reason: sp("x"), ReasonCode: sp("<img src=x>")}),
+		"name with markup":        reading(now, protocol.DiskHealthEntry{Name: "<b>", State: protocol.DiskHealthOK}),
+		"too many disks":          reading(now, many...),
+		"unavailable with disks":  unavailableWithDisks,
 	} {
 		if err := s.RecordHealth(ctx, node, m); !errors.Is(err, ErrValidation) {
 			t.Errorf("%s: %v", name, err)

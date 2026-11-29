@@ -19,6 +19,11 @@ type Health struct {
 	// time), or notCollected (Core has no reading for this disk).
 	State  string `json:"state"`
 	Reason string `json:"reason"`
+	// ReasonCode names the reason of an unsupported or unreadable disk
+	// (protocol.DiskHealthReason*) and of notCollected (HealthReason*
+	// below), so a screen can say it in the reader's language. Null for ok,
+	// warning and failing.
+	ReasonCode *string `json:"reasonCode"`
 	// CollectedAt is when the reading this comes from was taken; null for
 	// notCollected.
 	CollectedAt           *time.Time `json:"collectedAt"`
@@ -35,26 +40,43 @@ type Health struct {
 // HealthNotCollected is the state of a disk Core has no reading for.
 const HealthNotCollected = "notCollected"
 
+// Reason codes of a notCollected disk.
+const (
+	// HealthReasonNeverRead: no reading has arrived yet.
+	HealthReasonNeverRead = "never_read"
+	// HealthReasonReadFailed: the only thing on record is a failed request.
+	HealthReasonReadFailed = "read_failed"
+	// HealthReasonNoTool: the host has no smartctl.
+	HealthReasonNoTool = "no_tool"
+	// HealthReasonNotInReading: the last reading did not list this disk.
+	HealthReasonNotInReading = "not_in_reading"
+	// HealthReasonTooManyDisks: the host has more disks than one reading
+	// covers.
+	HealthReasonTooManyDisks = "too_many_disks"
+)
+
 // healthOf builds one disk's health from the node's stored reading. No
 // path here answers "ok" without an entry that says so.
 func healthOf(name string, h *DiskHealth) Health {
-	none := func(reason string) Health { return Health{State: HealthNotCollected, Reason: reason} }
+	none := func(code, reason string) Health {
+		return Health{State: HealthNotCollected, Reason: reason, ReasonCode: &code}
+	}
 	switch {
 	case h == nil:
-		return none("disk health has not been read yet")
+		return none(HealthReasonNeverRead, "disk health has not been read yet")
 	case !h.Read && h.Error != nil:
-		return none("disk health could not be read: " + h.Error.Code + ": " + h.Error.Message)
+		return none(HealthReasonReadFailed, "disk health could not be read: "+h.Error.Code+": "+h.Error.Message)
 	case !h.Read:
-		return none("disk health has not been read yet")
+		return none(HealthReasonNeverRead, "disk health has not been read yet")
 	case h.Health.Unavailable != nil:
-		return none(*h.Health.Unavailable)
+		return none(HealthReasonNoTool, *h.Health.Unavailable)
 	}
 	for _, d := range h.Health.Disks {
 		if d.Name != name {
 			continue
 		}
 		at := h.Health.CollectedAt
-		out := Health{State: d.State, CollectedAt: &at, Protocol: d.Protocol, TemperatureCelsius: d.TemperatureCelsius, PowerOnHours: d.PowerOnHours,
+		out := Health{State: d.State, ReasonCode: d.ReasonCode, CollectedAt: &at, Protocol: d.Protocol, TemperatureCelsius: d.TemperatureCelsius, PowerOnHours: d.PowerOnHours,
 			ReallocatedSectors: d.ReallocatedSectors, PendingSectors: d.PendingSectors, PercentageUsed: d.PercentageUsed,
 			AvailableSparePercent: d.AvailableSparePercent, MediaErrors: d.MediaErrors}
 		if d.Reason != nil {
@@ -63,9 +85,9 @@ func healthOf(name string, h *DiskHealth) Health {
 		return out
 	}
 	if h.Health.Skipped > 0 {
-		return none(fmt.Sprintf("not read: the host has more disks than one reading covers (%d left out)", h.Health.Skipped))
+		return none(HealthReasonTooManyDisks, fmt.Sprintf("not read: the host has more disks than one reading covers (%d left out)", h.Health.Skipped))
 	}
-	return none("this disk was not in the last health reading")
+	return none(HealthReasonNotInReading, "this disk was not in the last health reading")
 }
 
 type Device struct {

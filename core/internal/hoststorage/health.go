@@ -32,6 +32,21 @@ func diskName(name string) bool {
 	return true
 }
 
+// reasonCode reports whether code looks like one of the executor's reason
+// names: lowercase letters and underscores. Codes Core does not know yet
+// are kept; a screen falls back to the reason's own words.
+func reasonCode(code string) bool {
+	if code == "" || len(code) > 40 {
+		return false
+	}
+	for _, c := range []byte(code) {
+		if (c < 'a' || c > 'z') && c != '_' {
+			return false
+		}
+	}
+	return true
+}
+
 // RecordHealth replaces a node's disk health reading. Readings answer
 // Core's own request one at a time, so the latest answer wins.
 //
@@ -63,6 +78,9 @@ func (s *Store) RecordHealth(ctx context.Context, nodeID string, m *protocol.Dis
 		}
 		if d.State != protocol.DiskHealthOK && (d.Reason == nil || *d.Reason == "") {
 			return fmt.Errorf("%w: disk %s is %s without a reason", ErrValidation, d.Name, d.State)
+		}
+		if d.ReasonCode != nil && !reasonCode(*d.ReasonCode) {
+			return fmt.Errorf("%w: disk %s has a reason code that is not a lowercase name", ErrValidation, d.Name)
 		}
 		for _, p := range []**string{&d.Reason, &d.Model, &d.Protocol} {
 			if *p != nil {
