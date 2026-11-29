@@ -246,7 +246,12 @@ async fn executor_records_refuses_and_snapshots_on_a_real_host() {
     let e = batch.entries().unwrap();
     assert_eq!(e.len(), 2, "{e:#?}");
     assert_eq!((e[0].phase, e[1].phase), (Phase::Intent, Phase::Result));
-    assert_eq!(e[0].target, Target::SystemdUnit { unit: unit.into_unit() });
+    assert_eq!(
+        e[0].target,
+        Target::SystemdUnit {
+            unit: unit.into_unit()
+        }
+    );
     assert_eq!(e[1].job_id.as_deref(), Some("job-e2e-1"));
     assert_eq!(unit_state(&e[0].before).0, "inactive");
     assert_eq!(unit_state(e[1].after.as_ref().unwrap()).0, "active");
