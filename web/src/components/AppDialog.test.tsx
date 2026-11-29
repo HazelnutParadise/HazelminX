@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { initI18n } from "../i18n";
-import { AppDialog } from "./AppDialog";
+import { AppDialog, DialogShell } from "./AppDialog";
 
 beforeAll(() => {
   initI18n("zh-TW");
@@ -85,5 +85,36 @@ describe("AppDialog closing (DESIGN.md 對話框關閉規則)", () => {
     await userEvent.keyboard("{Escape}");
     fireEvent.submit(screen.getByLabelText("名稱").closest("form")!);
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a dialog that shows something once", () => {
+  it("does not close on the backdrop, and closes on Esc without asking", async () => {
+    const onClose = show({ noBackdropClose: true });
+    await pressOutside();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.querySelector(".hx-dialog")).toHaveClass("hx-dialog--flash");
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("group", { name: "輸入的內容還沒儲存。" })).toBeNull();
+  });
+});
+
+describe("DialogShell with its own content", () => {
+  it("applies the same rule and shows the question below the content", async () => {
+    const onClose = vi.fn();
+    render(
+      <DialogShell title="輪替" dirty onClose={onClose}>
+        <div className="hx-dialog-body">
+          <input aria-label="權杖" />
+        </div>
+      </DialogShell>,
+    );
+    await pressOutside();
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("權杖")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "不儲存，關閉" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

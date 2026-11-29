@@ -1,8 +1,8 @@
 import { Button } from "@cloudflare/kumo/components/button";
-import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AppDialog } from "../components/AppDialog";
 import { PurposeBadge, PurposeSelect } from "../components/Purpose";
 import { purposeOf } from "../lib/purpose";
 import { projectKeys, projectsApi, type Environment, type Project } from "./api";
@@ -54,33 +54,27 @@ function PurposeDialog({ project: p, env, onClose }: { project: Project; env: En
       onClose();
     },
   });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (dirty && !save.isPending) save.mutate();
-  };
   return (
-    <Dialog.Root
-      open
-      disablePointerDismissal={dirty || save.isPending}
-      onOpenChange={(o: boolean) => !o && !save.isPending && onClose()}
+    <AppDialog
+      title={t("purpose.setTitle", { name: env.name })}
+      dirty={dirty}
+      busy={save.isPending}
+      onClose={onClose}
+      onSubmit={() => dirty && !save.isPending && save.mutate()}
+      onSaveAndClose={() => save.mutate()}
+      actions={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
+            {t("projects.cancel")}
+          </Button>
+          <Button variant="primary" type="submit" disabled={!dirty} loading={save.isPending}>
+            {t("purpose.save")}
+          </Button>
+        </>
+      }
     >
-      <Dialog className="hx-dialog" size="base">
-        <Dialog.Title className="hx-dialog-title">{t("purpose.setTitle", { name: env.name })}</Dialog.Title>
-        <form onSubmit={submit}>
-          <div className="hx-dialog-body hx-form">
-            <PurposeSelect value={level} onChange={setLevel} disabled={save.isPending} />
-            <ProjectError error={save.error} />
-          </div>
-          <div className="hx-dialog-actions">
-            <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
-              {t("projects.cancel")}
-            </Button>
-            <Button variant="primary" type="submit" disabled={!dirty} loading={save.isPending}>
-              {t("purpose.save")}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
-    </Dialog.Root>
+      <PurposeSelect value={level} onChange={setLevel} disabled={save.isPending} />
+      <ProjectError error={save.error} />
+    </AppDialog>
   );
 }

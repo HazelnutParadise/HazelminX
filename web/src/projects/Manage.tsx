@@ -1,14 +1,14 @@
 import { Button } from "@cloudflare/kumo/components/button";
-import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
 import { Input } from "@cloudflare/kumo/components/input";
 import { DotsThreeIcon, LockIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
+import { AppDialog } from "../components/AppDialog";
 import { VersionConflict } from "../components/VersionConflict";
 import { usePlatformBlock } from "../shell/platform";
 import { projectKeys, projectsApi, type Environment, type Project, type Unit } from "./api";
@@ -65,39 +65,6 @@ export function ManageMenu({
   );
 }
 
-function Frame({
-  title,
-  children,
-  actions,
-  onSubmit,
-  onClose,
-  sticky,
-}: {
-  title: string;
-  children: ReactNode;
-  actions: ReactNode;
-  onSubmit: () => void;
-  onClose: () => void;
-  /** The dialog holds input or is working: a click outside does not close it. */
-  sticky: boolean;
-}) {
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    onSubmit();
-  };
-  return (
-    <Dialog.Root open disablePointerDismissal={sticky} onOpenChange={(o: boolean) => !o && onClose()}>
-      <Dialog className="hx-dialog" size="base">
-        <Dialog.Title className="hx-dialog-title">{title}</Dialog.Title>
-        <form onSubmit={submit}>
-          <div className="hx-dialog-body hx-form">{children}</div>
-          <div className="hx-dialog-actions">{actions}</div>
-        </form>
-      </Dialog>
-    </Dialog.Root>
-  );
-}
-
 /** A failed save: the version conflict with its two ways out, or the error in four parts. */
 function SaveError({ error, onDiscard, onReload }: { error: unknown; onDiscard: () => void; onReload: () => void }) {
   if (isApiError(error, "VERSION_MISMATCH")) {
@@ -131,10 +98,12 @@ export function EditProjectDialog({ project: p, onClose }: { project: Project; o
     },
   });
   return (
-    <Frame
+    <AppDialog
       title={t("projects.manage.editProject", { name: p.name })}
-      sticky={dirty || save.isPending}
-      onClose={() => !save.isPending && onClose()}
+      dirty={dirty}
+      busy={save.isPending}
+      onClose={onClose}
+      onSaveAndClose={valid ? () => save.mutate() : undefined}
       onSubmit={() => dirty && valid && !save.isPending && save.mutate()}
       actions={
         <>
@@ -176,7 +145,7 @@ export function EditProjectDialog({ project: p, onClose }: { project: Project; o
           onClose();
         }}
       />
-    </Frame>
+    </AppDialog>
   );
 }
 
@@ -208,10 +177,12 @@ export function EditEnvironmentDialog({
     },
   });
   return (
-    <Frame
+    <AppDialog
       title={t("projects.manage.editEnv", { name: env.name })}
-      sticky={dirty || save.isPending}
-      onClose={() => !save.isPending && onClose()}
+      dirty={dirty}
+      busy={save.isPending}
+      onClose={onClose}
+      onSaveAndClose={valid ? () => save.mutate() : undefined}
       onSubmit={() => dirty && valid && !save.isPending && save.mutate()}
       actions={
         <>
@@ -248,7 +219,7 @@ export function EditEnvironmentDialog({
           onClose();
         }}
       />
-    </Frame>
+    </AppDialog>
   );
 }
 
@@ -284,10 +255,11 @@ function DeleteDialog({
   const [typed, setTyped] = useState("");
   const ok = !blocker && typed === name;
   return (
-    <Frame
+    <AppDialog
       title={title}
-      sticky={typed !== "" || busy}
-      onClose={() => !busy && onClose()}
+      dirty={typed !== ""}
+      busy={busy}
+      onClose={onClose}
       onSubmit={() => ok && !busy && onDelete()}
       actions={
         <>
@@ -318,7 +290,7 @@ function DeleteDialog({
       ) : (
         <ProjectError error={error} />
       )}
-    </Frame>
+    </AppDialog>
   );
 }
 
@@ -421,10 +393,10 @@ export function RemoveUnitDialog({
     },
   });
   return (
-    <Frame
+    <AppDialog
       title={t("projects.manage.removeUnit", { name: unit.composeProject })}
-      sticky={del.isPending}
-      onClose={() => !del.isPending && onClose()}
+      busy={del.isPending}
+      onClose={onClose}
       onSubmit={() => !del.isPending && del.mutate()}
       actions={
         <>
@@ -447,6 +419,6 @@ export function RemoveUnitDialog({
           onClose();
         }}
       />
-    </Frame>
+    </AppDialog>
   );
 }
