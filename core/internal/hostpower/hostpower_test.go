@@ -365,3 +365,25 @@ type neverStarted struct{ fakeSteps }
 func (*neverStarted) Reconcile(context.Context, *jobs.Job, *jobs.Step) (jobs.StepReport, error) {
 	return jobs.StepReport{}, nil
 }
+
+// The executor is stopped by systemd before it can answer and the agent's
+// report of that reaches Core before the connection drops: the step is not a
+// failure, the host's next report decides. Any other failure stays one.
+func TestAnExecutorThatWentAwayIsLeftToVerification(t *testing.T) {
+	s, _, steps := svc(&fakeHosts{node: online(t0)})
+	j := job(ModeReboot, "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", t0)
+	steps.err = &jobs.StepError{Code: CodeExecutorWentAway, Summary: "closed without an answer"}
+	rep := &nopReporter{}
+	if err := (Handler{S: s}).Execute(context.Background(), j, &j.Steps[0], rep); err != nil {
+		t.Fatalf("went away: %v", err)
+	}
+	if len(rep.logs) == 0 || !strings.Contains(rep.logs[len(rep.logs)-1], "went away") {
+		t.Fatalf("the log says what happened: %v", rep.logs)
+	}
+	for _, code := range []string{"EXECUTOR_UNREACHABLE", "EXECUTOR_PERMISSION_DENIED", "NODE_OFFLINE"} {
+		steps.err = &jobs.StepError{Code: code, Summary: "no"}
+		if err := (Handler{S: s}).Execute(context.Background(), j, &j.Steps[0], &nopReporter{}); err == nil {
+			t.Fatalf("%s was taken as the host going down", code)
+		}
+	}
+}

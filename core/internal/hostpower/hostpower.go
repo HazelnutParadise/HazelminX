@@ -33,6 +33,10 @@ const (
 	ModeReboot   = "reboot"
 	ModePoweroff = "poweroff"
 
+	// CodeExecutorWentAway is the agent's failure code for an executor that
+	// took the request and closed the connection without an answer.
+	CodeExecutorWentAway = "EXECUTOR_WENT_AWAY"
+
 	// ResourceKind and ResourceID name the host itself; the agent's action
 	// declares the same pair as what it touches.
 	ResourceKind = "host"
@@ -286,7 +290,15 @@ func (h Handler) Execute(ctx context.Context, job *jobs.Job, step *jobs.Step, re
 		return &jobs.StepError{Code: "GRANT_FAILED", Summary: "cannot issue the executor grant: " + err.Error(), NothingChanged: true}
 	}
 	rep.Log("asking the host to " + verb(p.Mode))
-	if _, err := h.S.Steps.Execute(ctx, job, step, rep, nodes.Action{Name: ActionName, Version: 1, Params: map[string]any{"grant": g, "mode": p.Mode}}); err != nil {
+	_, err = h.S.Steps.Execute(ctx, job, step, rep, nodes.Action{Name: ActionName, Version: 1, Params: map[string]any{"grant": g, "mode": p.Mode}})
+	var stepErr *jobs.StepError
+	if errors.As(err, &stepErr) && stepErr.Code == CodeExecutorWentAway {
+		// systemd stopped the executor before it could answer: the request
+		// was taken. Whether the host went down is for Verify to read.
+		rep.Log("the executor went away before answering, as it does when the host goes down; waiting for what the host reports next")
+		return nil
+	}
+	if err != nil {
 		return err
 	}
 	rep.Log("the host accepted the request; waiting for what it reports next")
