@@ -34,6 +34,7 @@ import { shortSha, SYNC_TONE, syncView } from "./status";
 import "../nodes/nodes.css";
 import "../projects/projects.css";
 import "./github.css";
+import { UntrustedName } from "../components/UntrustedText";
 
 /** What the picker hands back: a repository read through one chosen connection, fixed to a commit. */
 export type RepoSelection =
@@ -235,7 +236,9 @@ function RepoRow({ repo: r, onPick }: { repo: RepoItem; onPick: () => void }) {
     <Table.Row>
       <Table.Cell>
         <div className="hx-gh-account">
-          <strong className="hx-mono">{r.fullName}</strong>
+          <strong className="hx-mono">
+            <UntrustedName value={r.fullName} />
+          </strong>
           <span className="hx-gh-sub">
             {pushed ? t("github.picker.pushed", { when: pushed }) : t("github.picker.neverPushed")}
           </span>
@@ -312,7 +315,9 @@ function SyncLine({ connection: c, sync, error }: { connection: Connection; sync
   const retryAt = sync?.retryAt ?? (sync?.sources ?? []).find((s) => s.retryAt)?.retryAt;
   return (
     <li className="hx-gh-sync-line">
-      <strong>{c.name}</strong>
+      <strong>
+        <UntrustedName value={c.name} />
+      </strong>
       <StatusPill tone={SYNC_TONE[view]}>{t(`github.sync.${view}`)}</StatusPill>
       {sync && <span className="hx-gh-sub">{t("github.sync.loaded", { count: sync.repositories })}</span>}
       {view === "rateLimited" && retryAt && (
@@ -471,7 +476,9 @@ function VersionStep({
             <ArrowLeftIcon size={16} aria-hidden="true" />
           </button>
           <div className="hx-gh-account">
-            <strong className="hx-mono">{repo.fullName}</strong>
+            <strong className="hx-mono">
+              <UntrustedName value={repo.fullName} />
+            </strong>
             <span className="hx-gh-sub">{t("github.picker.via", { name: repo.connectionName })}</span>
           </div>
         </div>

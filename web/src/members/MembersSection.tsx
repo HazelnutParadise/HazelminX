@@ -14,6 +14,7 @@ import { Notice } from "../auth/parts";
 import { useSession } from "../auth/session";
 import { ApiErrorMessage } from "../components/RawMessage";
 import { StatusPill } from "../components/StatusPill";
+import { UntrustedName } from "../components/UntrustedText";
 import { at } from "../nodes/status";
 import { useNodeList, usePermission } from "../nodes/hooks";
 import { projectsApi } from "../projects/api";
@@ -142,7 +143,7 @@ export function MembersSection() {
               return (
                 <Table.Row key={u.id}>
                   <Table.Cell>
-                    <span className="hx-name">{name}</span>
+                    <UntrustedName className="hx-name" value={name} />
                     {u.id === me && <span className="hx-sub hx-members-you">{t("members.you")}</span>}
                     {u.displayName && <div className="hx-sub hx-mono">{u.username}</div>}
                   </Table.Cell>
@@ -197,7 +198,7 @@ export function MembersSection() {
               return (
                 <Table.Row key={inv.id}>
                   <Table.Cell>
-                    <span className="hx-name">{inv.label}</span>
+                    <UntrustedName className="hx-name" value={inv.label} />
                     <div className="hx-sub">
                       {t("members.pending.until", { time: at(inv.expiresAt) ?? inv.expiresAt })}
                     </div>

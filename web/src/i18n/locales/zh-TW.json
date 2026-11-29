@@ -2084,5 +2084,27 @@
       "what": "撤銷後，用這個 Token 的程式會立刻被拒絕，不能復原。",
       "submit": "撤銷 Token"
     }
+  },
+  "untrusted": {
+    "kind": {
+      "control": "控制字元",
+      "bidi": "方向控制字元",
+      "zero-width": "看不見的字元",
+      "line-break": "換行字元",
+      "tag": "標籤字元",
+      "invalid": "無法解讀的位元組"
+    },
+    "spoken": "{{kind}} {{code}}",
+    "bytes": "原始位元組",
+    "bytesUnreadable": "位元組資料無法解讀",
+    "repeated": "{{mark}}，連續 {{count}} 個",
+    "more_one": "另有 {{count}} 個看不見的字元",
+    "more_other": "另有 {{count}} 個看不見的字元",
+    "cutName_one": "⟨後面還有 {{count}} 個字元未顯示⟩",
+    "cutName_other": "⟨後面還有 {{count}} 個字元未顯示⟩",
+    "cutLog_one": "輸出太長，前面 {{count}} 個字元未顯示",
+    "cutLog_other": "輸出太長，前面 {{count}} 個字元未顯示",
+    "removed_one": "已移除 {{count}} 個終端機控制序列",
+    "removed_other": "已移除 {{count}} 個終端機控制序列"
   }
 }

@@ -21,6 +21,7 @@ import { connectionStatus, expiryOf, grantList, renewAction } from "./status";
 import "../nodes/nodes.css";
 import "../projects/projects.css";
 import "./github.css";
+import { UntrustedName } from "../components/UntrustedText";
 
 const NEED_USE = "projects:deploy";
 
@@ -147,7 +148,9 @@ function ConnectionRow({ connection: c }: { connection: Connection }) {
     <Table.Row>
       <Table.Cell>
         <div className="hx-gh-account">
-          <strong>{c.name}</strong>
+          <strong>
+            <UntrustedName value={c.name} />
+          </strong>
           <span className="hx-gh-sub">
             <span className="hx-mono">@{c.account.login}</span>
             {" · "}

@@ -2112,5 +2112,27 @@
       "what": "Programs using this token are refused at once. This cannot be undone.",
       "submit": "Revoke token"
     }
+  },
+  "untrusted": {
+    "kind": {
+      "control": "control character",
+      "bidi": "direction control character",
+      "zero-width": "invisible character",
+      "line-break": "line break character",
+      "tag": "tag character",
+      "invalid": "bytes that are not text"
+    },
+    "spoken": "{{kind}} {{code}}",
+    "bytes": "Original bytes",
+    "bytesUnreadable": "The bytes cannot be read",
+    "repeated": "{{mark}}, {{count}} in a row",
+    "more_one": "{{count}} more hidden character",
+    "more_other": "{{count}} more hidden characters",
+    "cutName_one": "⟨{{count}} more character not shown⟩",
+    "cutName_other": "⟨{{count}} more characters not shown⟩",
+    "cutLog_one": "The output is too long; the first {{count}} character is not shown",
+    "cutLog_other": "The output is too long; the first {{count}} characters are not shown",
+    "removed_one": "Removed {{count}} terminal control sequence",
+    "removed_other": "Removed {{count}} terminal control sequences"
   }
 }

@@ -386,3 +386,49 @@
     align-items: center;
   }
 }
+
+/* Untrusted text (ROB-007): names wrap whole, hidden characters are drawn as marks. */
+.hx-untrusted {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.hx-ctl {
+  padding: 0 2px;
+  border: 1px solid var(--color-kumo-line);
+  border-radius: 3px;
+  color: var(--text-color-kumo-warning);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+.hx-rawname-bytes > summary {
+  cursor: pointer;
+  color: var(--text-color-kumo-subtle);
+  font-size: 12px;
+}
+.hx-ansi-red {
+  color: var(--text-color-kumo-danger);
+}
+.hx-ansi-green {
+  color: var(--text-color-kumo-success);
+}
+.hx-ansi-yellow {
+  color: var(--text-color-kumo-warning);
+}
+.hx-ansi-blue,
+.hx-ansi-cyan {
+  color: var(--text-color-kumo-info);
+}
+.hx-ansi-magenta {
+  color: var(--text-color-kumo-brand);
+}
+.hx-ansi-black,
+.hx-ansi-dim {
+  color: var(--text-color-kumo-subtle);
+}
+.hx-ansi-bold {
+  font-weight: 600;
+}
+.hx-ansi-underline {
+  text-decoration: underline;
+}
