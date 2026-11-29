@@ -864,3 +864,141 @@ describe("review regressions", () => {
     expect(router.state.location.search).toBe("?enrollment=enr-1");
   });
 });
+
+describe("restart and power off (SYS-010)", () => {
+  const impact = {
+    nodeId: "tw-01",
+    connection: "online",
+    hostsPlatform: "yes",
+    unfinishedJobs: [{ id: "job-9", kind: "compose.deploy", state: "running" }],
+    applications: [{ unitId: "unit_1", composeProject: "shop", revision: "rev_3", deployedAt: NOW }],
+  };
+  const plan = (checks: { id: string; status: string; detail?: string }[]) => ({
+    plan: { id: "plan_1", digest: "sha256:abc", kind: "host.power", state: "awaiting_approval", checks },
+  });
+  async function openAction(name: string, actionName: string) {
+    renderAt("/nodes");
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: `${name} 的更多操作` }));
+    await u.click(await screen.findByRole("menuitem", { name: actionName }));
+    return { u, dialog: await screen.findByRole("dialog") };
+  }
+
+  it("shows what stops, makes a plan, and sends nothing to the host before the plan is approved", async () => {
+    const core = coreWith();
+    core.on(`GET ${B}/nodes/tw-01/power-impact`, () => ({ status: 200, body: impact }));
+    core.on(`POST ${B}/change-plans`, () => ({
+      status: 201,
+      body: plan([
+        { id: "unfinished-jobs", status: "warning", detail: "1 job(s) are still at work" },
+        { id: "hosts-platform", status: "high_risk", detail: "the HazelminX server runs on this host" },
+      ]),
+    }));
+    core.on(`POST ${B}/change-plans/plan_1/approve`, () => ({ status: 200, body: plan([]) }));
+    core.on(`POST ${B}/change-plans/plan_1/execute`, () => ({ status: 202, body: { jobId: "job-77" } }));
+
+    const { u, dialog } = await openAction("hazel-tw-01", "重新開機");
+    expect(
+      await within(dialog).findByText("HazelminX 伺服器也在這台主機上。主機回來之前，整個平台都無法使用。"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "compose.deploy" })).toHaveAttribute("href", "/jobs/job-9");
+    expect(within(dialog).getByText("shop")).toBeInTheDocument();
+    expect(within(dialog).getByText("會被中斷的工作（1）")).toBeInTheDocument();
+    expect(core.callsTo(`POST ${B}/change-plans`)).toHaveLength(0);
+
+    await u.click(within(dialog).getByRole("button", { name: "產生計畫" }));
+    const review = await screen.findByRole("dialog", { name: "確認重新開機 hazel-tw-01" });
+    expect(core.callsTo(`POST ${B}/change-plans`)[0]!.body).toEqual({
+      kind: "host.power",
+      params: { nodeId: "tw-01", mode: "reboot" },
+    });
+    // Core's English check text is not shown; the screen says it in the page's language.
+    expect(within(review).getByText("有工作還在這台主機上執行，會被中斷。")).toBeInTheDocument();
+    expect(within(review).getByText("高風險")).toBeInTheDocument();
+    expect(review.textContent).not.toContain("still at work");
+    expect(core.callsTo(`POST ${B}/change-plans/plan_1/approve`)).toHaveLength(0);
+
+    await u.click(within(review).getByRole("button", { name: "批准並執行" }));
+    const sent = await screen.findByRole("dialog", { name: "已送出重新開機：hazel-tw-01" });
+    expect(core.callsTo(`POST ${B}/change-plans/plan_1/approve`)[0]!.body).toEqual({ digest: "sha256:abc" });
+    const run = core.callsTo(`POST ${B}/change-plans/plan_1/execute`)[0]!.body as { digest: string; requestId: string };
+    expect(run.digest).toBe("sha256:abc");
+    expect(run.requestId).toMatch(/\S{8,}/);
+    expect(within(sent).getByRole("link", { name: "查看這個工作" })).toHaveAttribute("href", "/jobs/job-77");
+  });
+
+  it("does not let a plan be made when what stops cannot be read", async () => {
+    const core = coreWith();
+    core.on(`GET ${B}/nodes/tw-01/power-impact`, () => ({
+      status: 500,
+      body: { code: "INTERNAL", message: "boom", traceId: "t", retryable: true },
+    }));
+    const { dialog } = await openAction("hazel-tw-01", "關機");
+    expect(await within(dialog).findByText("讀不到這台主機上的工作與應用，不能繼續。請稍後再試。")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "產生計畫" })).toBeDisabled();
+    expect(core.callsTo(`POST ${B}/change-plans`)).toHaveLength(0);
+  });
+
+  it("cannot run a plan with a failed check, and says which", async () => {
+    const core = coreWith();
+    core.on(`GET ${B}/nodes/tw-01/power-impact`, () => ({
+      status: 200,
+      body: { ...impact, hostsPlatform: "no", unfinishedJobs: [], applications: [] },
+    }));
+    core.on(`POST ${B}/change-plans`, () => ({
+      status: 201,
+      body: plan([{ id: "boot-id-known", status: "failed", detail: "the host has not reported which boot it is in" }]),
+    }));
+    const { u, dialog } = await openAction("hazel-tw-01", "重新開機");
+    expect(await within(dialog).findByText("目前沒有工作在這台主機上執行。")).toBeInTheDocument();
+    expect(within(dialog).getByText("這台主機上沒有部署應用。")).toBeInTheDocument();
+    await u.click(within(dialog).getByRole("button", { name: "產生計畫" }));
+    const review = await screen.findByRole("dialog", { name: "確認重新開機 hazel-tw-01" });
+    expect(within(review).getByText("有檢查沒通過，這個計畫不能執行。")).toBeInTheDocument();
+    expect(within(review).getByText(/請先更新主機上的 Agent/)).toBeInTheDocument();
+    expect(within(review).getByRole("button", { name: "批准並執行" })).toBeDisabled();
+  });
+
+  it("points to the approvals list when this account may not approve the plan", async () => {
+    const core = coreWith();
+    core.on(`GET ${B}/nodes/tw-01/power-impact`, () => ({ status: 200, body: { ...impact, hostsPlatform: "no" } }));
+    core.on(`POST ${B}/change-plans`, () => ({ status: 201, body: plan([]) }));
+    core.on(`POST ${B}/change-plans/plan_1/approve`, () => ({
+      status: 403,
+      body: { code: "FORBIDDEN", message: "owner approval required", traceId: "t", retryable: false },
+    }));
+    const { u, dialog } = await openAction("hazel-tw-01", "重新開機");
+    await u.click(await within(dialog).findByRole("button", { name: "產生計畫" }));
+    const review = await screen.findByRole("dialog", { name: "確認重新開機 hazel-tw-01" });
+    await u.click(within(review).getByRole("button", { name: "批准並執行" }));
+    expect(await within(review).findByRole("link", { name: "到「待批准」查看" })).toHaveAttribute(
+      "href",
+      "/activity/approvals",
+    );
+    expect(core.callsTo(`POST ${B}/change-plans/plan_1/execute`)).toHaveLength(0);
+  });
+
+  it("offers the two actions to a host operator, and to nobody for a host that is not connected", async () => {
+    coreWith([tw, jp], "host_operator");
+    renderAt("/nodes");
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: "hazel-tw-01 的更多操作" }));
+    expect(await screen.findByRole("menuitem", { name: "重新開機" })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: "關機" })).not.toHaveAttribute("aria-disabled", "true");
+    // The registration actions need nodes:write, which this role does not have.
+    expect(screen.getByRole("menuitem", { name: "撤銷" })).toHaveAttribute("aria-disabled", "true");
+    await u.keyboard("{Escape}");
+    await u.click(await screen.findByRole("button", { name: "hazel-jp-02 的更多操作" }));
+    expect(await screen.findByRole("menuitem", { name: "重新開機" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText("主機離線，重新開機與關機的要求送不到")).toBeInTheDocument();
+  });
+
+  it("locks the two actions with the reason for an account without host:write", async () => {
+    coreWith([tw], "auditor");
+    renderAt("/nodes");
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: "hazel-tw-01 的更多操作" }));
+    expect(await screen.findByRole("menuitem", { name: "重新開機" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText("重新開機與關機需要這台主機的 host:write 權限")).toBeInTheDocument();
+  });
+});

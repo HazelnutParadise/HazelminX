@@ -78,11 +78,21 @@ describe("host status", () => {
   });
 
   it("offers only the actions Core allows in each state", () => {
-    expect(availableActions(node({ id: "a" }))).toEqual(["edit", "maintenanceOn", "rotate", "revoke", "remove"]);
+    expect(availableActions(node({ id: "a" }))).toEqual([
+      "edit",
+      "maintenanceOn",
+      "rotate",
+      "reboot",
+      "poweroff",
+      "revoke",
+      "remove",
+    ]);
     expect(availableActions(node({ id: "a", maintenance: { enabled: true } as never }))).toEqual([
       "edit",
       "maintenanceOff",
       "rotate",
+      "reboot",
+      "poweroff",
       "revoke",
       "remove",
     ]);

@@ -13,7 +13,8 @@ import { activeLocale } from "../i18n";
 import { formatRelative } from "../lib/time";
 import { useNow } from "../shell/useNow";
 import type { Node } from "./api";
-import { at, certificateStatus, hostStatus, pendingSync, type NodeAction } from "./status";
+import { at, certificateStatus, HOST_WRITE, hostStatus, isPowerAction, pendingSync, type NodeAction } from "./status";
+import { usePermission } from "./hooks";
 import { usePlatformBlock } from "../shell/platform";
 
 /** Host status pill (connection or trust state); offline and stale also say the channel is what failed. */
@@ -147,15 +148,24 @@ export function NodeActionsMenu({
   name,
   actions,
   allowed,
+  node,
   onAction,
 }: {
   name: string;
   actions: NodeAction[];
   allowed: boolean | undefined;
+  /** The host, for the two power actions: they need host:write on it and a connected agent. */
+  node: Node;
   onAction: (a: NodeAction) => void;
 }) {
   const { t } = useTranslation();
   const blocked = usePlatformBlock();
+  const canPower = usePermission(HOST_WRITE)(node.id);
+  const online = hostStatus(node).key === "online";
+  // Why a power action is off, in the order a person can do something about it.
+  const powerOff =
+    blocked ?? (canPower === false ? t("nodes.power.needHostWrite") : !online ? t("nodes.power.needOnline") : null);
+  const hasPower = actions.some(isPowerAction);
   if (actions.length === 0) return null;
   return (
     <DropdownMenu>
@@ -172,12 +182,24 @@ export function NodeActionsMenu({
         }
       />
       <DropdownMenu.Content align="end">
-        {actions.map((a) => (
-          <DropdownMenu.Item key={a} disabled={allowed !== true || !!blocked} onClick={() => onAction(a)}>
-            {(allowed === false || blocked) && <LockIcon size={14} aria-hidden="true" />}
-            {t(`nodes.action.${a}`)}
-          </DropdownMenu.Item>
-        ))}
+        {actions.map((a) =>
+          isPowerAction(a) ? (
+            <DropdownMenu.Item key={a} disabled={canPower !== true || !!powerOff} onClick={() => onAction(a)}>
+              {powerOff && <LockIcon size={14} aria-hidden="true" />}
+              {t(`nodes.action.${a}`)}
+            </DropdownMenu.Item>
+          ) : (
+            <DropdownMenu.Item key={a} disabled={allowed !== true || !!blocked} onClick={() => onAction(a)}>
+              {(allowed === false || blocked) && <LockIcon size={14} aria-hidden="true" />}
+              {t(`nodes.action.${a}`)}
+            </DropdownMenu.Item>
+          ),
+        )}
+        {hasPower && powerOff && !blocked && (
+          <div className="hx-menu-note" role="note">
+            {powerOff}
+          </div>
+        )}
         {(allowed === false || blocked) && (
           <div className="hx-menu-note" role="note">
             {blocked ?? t("nodes.needWrite")}

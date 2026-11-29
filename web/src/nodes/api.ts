@@ -14,6 +14,9 @@ export type Enrollment = S["Enrollment"];
 export type NodeMatch = S["NodeMatch"];
 export type ClaimedHost = S["ClaimedHost"];
 export type AffectedJob = S["affectedJob"];
+export type PowerImpact = S["powerImpactResponse"];
+export type PowerMode = "reboot" | "poweroff";
+export type PowerPlan = S["Plan"];
 export type PageMeta = S["PageMeta"];
 export type RoleInfo = S["roleInfo"];
 
@@ -112,6 +115,8 @@ export const nodesApi = {
     apiFetch<S["nodeResponse"]>(`${BASE}/nodes/${enc(id)}/revoke`, { method: "POST", body: { reason } }),
   rotate: (id: string) =>
     apiFetch<S["nodeResponse"]>(`${BASE}/nodes/${enc(id)}/rotate-certificate`, { method: "POST" }),
+  /** What a restart or a shutdown of the host would cut off (SYS-010). */
+  powerImpact: (id: string) => apiFetch<PowerImpact>(`${BASE}/nodes/${enc(id)}/power-impact`),
   maintenance: (id: string, enabled: boolean, reason: string) =>
     apiFetch<S["maintenanceResponse"]>(`${BASE}/nodes/${enc(id)}/maintenance`, {
       method: "PUT",
@@ -144,4 +149,23 @@ export const nodeKeys = {
   enrollment: (id: string) => ["node-enrollments", id] as const,
   enrollments: (state: string) => ["node-enrollments", "list", state] as const,
   roles: ["roles"] as const,
+  powerImpact: (id: string) => ["nodes", "power-impact", id] as const,
+};
+
+/** Restarting or powering off a host goes through a change plan of this kind (hostpower.Kind). */
+const POWER_KIND = "host.power";
+
+export const powerApi = {
+  createPlan: (nodeId: string, mode: PowerMode) =>
+    apiFetch<{ plan: PowerPlan }>(`${BASE}/change-plans`, {
+      method: "POST",
+      body: { kind: POWER_KIND, params: { nodeId, mode } },
+    }),
+  approve: (id: string, digest: string) =>
+    apiFetch<{ plan: PowerPlan }>(`${BASE}/change-plans/${enc(id)}/approve`, { method: "POST", body: { digest } }),
+  execute: (id: string, digest: string, requestId: string) =>
+    apiFetch<S["JobAccepted"]>(`${BASE}/change-plans/${enc(id)}/execute`, {
+      method: "POST",
+      body: { digest, requestId },
+    }),
 };

@@ -109,7 +109,7 @@ function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeContr
       <PageHead
         title={name}
         badge={purposeOf(n.purpose) ? <PurposeBadge level={n.purpose} /> : undefined}
-        actions={<NodeActionsMenu name={name} actions={actions} allowed={canWrite} onAction={setOpen} />}
+        actions={<NodeActionsMenu name={name} actions={actions} allowed={canWrite} node={n} onAction={setOpen} />}
       />
       <div className="hx-node-status">
         <HostStatusPill node={n} />

@@ -308,7 +308,13 @@ function HostTable({
                   <PendingSync node={n} />
                 </Table.Cell>
                 <Table.Cell className="hx-acts">
-                  <NodeActionsMenu name={name} actions={actions} allowed={allowed} onAction={(a) => onAction(n, a)} />
+                  <NodeActionsMenu
+                    name={name}
+                    actions={actions}
+                    allowed={allowed}
+                    node={n}
+                    onAction={(a) => onAction(n, a)}
+                  />
                 </Table.Cell>
               </Table.Row>
             );
