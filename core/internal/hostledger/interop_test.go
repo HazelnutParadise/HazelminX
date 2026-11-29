@@ -375,3 +375,15 @@ func (m *memSecrets) Reveal(_ context.Context, req secrets.RevealRequest) ([]byt
 	}
 	return nil, 0, secrets.ErrNotFound
 }
+
+func (m *memSecrets) CreateAll(ctx context.Context, ins []secrets.CreateInput) ([]secrets.Secret, error) {
+	var out []secrets.Secret
+	for _, in := range ins {
+		s, err := m.Create(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}

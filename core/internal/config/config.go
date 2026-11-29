@@ -30,6 +30,9 @@ type Config struct {
 	// "https://panel.example.com". Passkeys are bound to its host name.
 	// Empty derives it from each request.
 	PublicOrigin string
+	// DiscardIncompleteNodePKI lets this start set aside the leftover half
+	// of a node PKI and create a new one (flag only; see ticket 123).
+	DiscardIncompleteNodePKI bool
 }
 
 // Defaults match the install layout in engineering/architecture.md and spec chapter 37.
@@ -65,6 +68,7 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	fs.StringVar(&cfg.DataDir, "data-dir", cfg.DataDir, "platform data directory")
 	fs.StringVar(&cfg.LogFormat, "log-format", cfg.LogFormat, "log format: json or text")
 	fs.StringVar(&cfg.PublicOrigin, "public-origin", cfg.PublicOrigin, "address users open the panel at, e.g. https://panel.example.com (passkeys bind to its host)")
+	fs.BoolVar(&cfg.DiscardIncompleteNodePKI, "discard-incomplete-node-pki", false, "recovery: if only one of the two node PKI secrets exists and no node has been added, set it aside and create a new node PKI")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
 	}

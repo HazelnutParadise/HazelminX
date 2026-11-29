@@ -213,3 +213,15 @@ func (e *env) enroll(h host, in CreateInput, approve ApproveInput) Node {
 	}
 	return n
 }
+
+func (m *memSecrets) CreateAll(ctx context.Context, ins []secrets.CreateInput) ([]secrets.Secret, error) {
+	var out []secrets.Secret
+	for _, in := range ins {
+		s, err := m.Create(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}

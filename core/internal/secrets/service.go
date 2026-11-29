@@ -123,68 +123,97 @@ func (s *Service) timestamp() string { return s.now().UTC().Format(time.RFC3339)
 // Create stores a new secret at version 1.
 // Errors: ErrInvalidKind, ErrEmptyValue, ErrNameTaken.
 func (s *Service) Create(ctx context.Context, in CreateInput) (Secret, error) {
-	if !kinds[in.Kind] {
-		return Secret{}, fmt.Errorf("%w: %q", ErrInvalidKind, in.Kind)
-	}
-	if len(in.Value) == 0 {
-		return Secret{}, ErrEmptyValue
-	}
-	if strings.TrimSpace(in.Name) == "" {
-		return Secret{}, errors.New("secrets: name is required")
-	}
-	if in.Actor == "" {
-		return Secret{}, errActorRequired
-	}
-	scopeJSON, err := encodeScope(in.Scope)
+	out, err := s.CreateAll(ctx, []CreateInput{in})
 	if err != nil {
 		return Secret{}, err
+	}
+	return out[0], nil
+}
+
+// CreateAll stores several new secrets at version 1 in one transaction:
+// either every one of them exists afterwards or none does.
+// Errors: ErrInvalidKind, ErrEmptyValue, ErrNameTaken.
+func (s *Service) CreateAll(ctx context.Context, ins []CreateInput) ([]Secret, error) {
+	scopes := make([]string, len(ins))
+	for i, in := range ins {
+		if !kinds[in.Kind] {
+			return nil, fmt.Errorf("%w: %q", ErrInvalidKind, in.Kind)
+		}
+		if len(in.Value) == 0 {
+			return nil, ErrEmptyValue
+		}
+		if strings.TrimSpace(in.Name) == "" {
+			return nil, errors.New("secrets: name is required")
+		}
+		if in.Actor == "" {
+			return nil, errActorRequired
+		}
+		scopeJSON, err := encodeScope(in.Scope)
+		if err != nil {
+			return nil, err
+		}
+		scopes[i] = scopeJSON
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	keyID := s.kr.ActiveKeyID()
 	key, ok := s.kr.key(keyID)
 	if !ok {
-		return Secret{}, fmt.Errorf("%w: active generation %s", ErrKeyNotFound, keyID)
+		return nil, fmt.Errorf("%w: active generation %s", ErrKeyNotFound, keyID)
 	}
-	id := "sec_" + newID()
 	now := s.timestamp()
-	var expires any
-	if in.ExpiresAt != nil {
-		expires = in.ExpiresAt.UTC().Format(time.RFC3339)
-	}
-	ct, err := seal(key, in.Value, aad(id, 1))
-	if err != nil {
-		return Secret{}, fmt.Errorf("secrets: seal: %w", err)
+	ids := make([]string, len(ins))
+	cts := make([][]byte, len(ins))
+	for i, in := range ins {
+		ids[i] = "sec_" + newID()
+		ct, err := seal(key, in.Value, aad(ids[i], 1))
+		if err != nil {
+			return nil, fmt.Errorf("secrets: seal: %w", err)
+		}
+		cts[i] = ct
 	}
 
 	tx, err := s.st.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return Secret{}, err
+		return nil, err
 	}
 	defer tx.Rollback()
-	var taken int
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM secrets WHERE name=? AND deleted_at IS NULL`, in.Name).Scan(&taken); err != nil {
-		return Secret{}, err
-	}
-	if taken > 0 {
-		return Secret{}, fmt.Errorf("%w: %q", ErrNameTaken, in.Name)
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO secrets(id, kind, name, current_version, scope, expires_at, created_at, updated_at)
-		VALUES(?, ?, ?, 1, ?, ?, ?, ?)`, id, string(in.Kind), in.Name, scopeJSON, expires, now, now); err != nil {
-		return Secret{}, fmt.Errorf("secrets: insert: %w", err)
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO secret_versions(secret_id, version, key_id, ciphertext, created_at) VALUES(?, 1, ?, ?, ?)`,
-		id, keyID, ct, now); err != nil {
-		return Secret{}, fmt.Errorf("secrets: insert version: %w", err)
-	}
-	one := 1
-	if err := recordChange(ctx, tx, Change{SecretID: id, SecretName: in.Name, Action: "created", ToVersion: &one, KeyID: keyID, Actor: in.Actor}, now); err != nil {
-		return Secret{}, err
+	for i, in := range ins {
+		id := ids[i]
+		var expires any
+		if in.ExpiresAt != nil {
+			expires = in.ExpiresAt.UTC().Format(time.RFC3339)
+		}
+		var taken int
+		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM secrets WHERE name=? AND deleted_at IS NULL`, in.Name).Scan(&taken); err != nil {
+			return nil, err
+		}
+		if taken > 0 {
+			return nil, fmt.Errorf("%w: %q", ErrNameTaken, in.Name)
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO secrets(id, kind, name, current_version, scope, expires_at, created_at, updated_at)
+			VALUES(?, ?, ?, 1, ?, ?, ?, ?)`, id, string(in.Kind), in.Name, scopes[i], expires, now, now); err != nil {
+			return nil, fmt.Errorf("secrets: insert: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO secret_versions(secret_id, version, key_id, ciphertext, created_at) VALUES(?, 1, ?, ?, ?)`,
+			id, keyID, cts[i], now); err != nil {
+			return nil, fmt.Errorf("secrets: insert version: %w", err)
+		}
+		one := 1
+		if err := recordChange(ctx, tx, Change{SecretID: id, SecretName: in.Name, Action: "created", ToVersion: &one, KeyID: keyID, Actor: in.Actor}, now); err != nil {
+			return nil, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
-		return Secret{}, err
+		return nil, err
 	}
-	return s.Get(ctx, id)
+	out := make([]Secret, len(ins))
+	for i, id := range ids {
+		if out[i], err = s.Get(ctx, id); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // Get returns metadata (never the value). Deleted secrets are ErrNotFound.

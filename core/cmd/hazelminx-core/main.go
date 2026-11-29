@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"database/sql"
 	"errors"
 	"fmt"
 	"github.com/HazelnutParadise/hazelminx/core/internal/composedeploy"
@@ -84,7 +85,7 @@ func run(args []string) error {
 	// Agent channel (ticket 007): node PKI in the secrets store, the hub
 	// agents dial, and the step runner job handlers use. Reconnecting agents
 	// are reconciled before anything else reaches them.
-	pki, err := nodes.LoadOrCreatePKI(ctx, sec, nil)
+	pki, err := loadNodePKI(ctx, st.DB, sec, cfg.DiscardIncompleteNodePKI)
 	if err != nil {
 		return fmt.Errorf("refusing to start, node PKI: %w", err)
 	}
@@ -311,6 +312,30 @@ func announceSetup(ctx context.Context, identity *iam.Service, out io.Writer) er
 // blank one (DAT-002, T-012). Secrets are checked against the key file before
 // anything is served, so a key generation lost since the last backup is found
 // now rather than at restore time (DAT-004).
+// loadNodePKI loads the node PKI, creating it on a first start. With
+// discardIncomplete, a PKI left half-created by an older Core is set aside
+// first, but only while no node exists: nodes pin the CA they enrolled
+// under, and a new PKI has a new CA.
+func loadNodePKI(ctx context.Context, db *sql.DB, sec *secrets.Service, discardIncomplete bool) (*nodes.PKI, error) {
+	if discardIncomplete {
+		var n int
+		if err := db.QueryRowContext(ctx, `SELECT count(*) FROM nodes`).Scan(&n); err != nil {
+			return nil, err
+		}
+		if n > 0 {
+			return nil, fmt.Errorf("--discard-incomplete-node-pki refused: %d node(s) are registered and trust the existing CA; restore the data directory from a backup instead", n)
+		}
+		name, err := nodes.DiscardIncompletePKI(ctx, sec)
+		if err != nil {
+			return nil, err
+		}
+		if name != "" {
+			slog.Warn("node PKI was incomplete; the leftover secret was set aside and a new node PKI is created", "secret", name)
+		}
+	}
+	return nodes.LoadOrCreatePKI(ctx, sec, nil)
+}
+
 func openPlatformData(ctx context.Context, cfg config.Config) (*store.Store, *secrets.Keyring, *secrets.Service, error) {
 	dbPath, keyPath := cfg.DatabasePath(), cfg.MasterKeyPath()
 	var st *store.Store

@@ -247,3 +247,15 @@ func TestRecheckOverTheAPI(t *testing.T) {
 		t.Fatalf("recheck during maintenance: %d", r.Code)
 	}
 }
+
+func (m *pkiSecrets) CreateAll(ctx context.Context, ins []secrets.CreateInput) ([]secrets.Secret, error) {
+	var out []secrets.Secret
+	for _, in := range ins {
+		s, err := m.Create(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}
