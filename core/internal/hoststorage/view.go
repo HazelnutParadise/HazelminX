@@ -2,6 +2,7 @@ package hoststorage
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostmetrics"
@@ -9,17 +10,85 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/protocol"
 )
 
-// Health of a disk. SMART and NVMe health need root and are read by the
-// privileged executor in ticket 020.3; until then every disk says so, and
-// nothing is reported healthy.
+// Health of a disk, from the privileged executor's SMART / NVMe reading
+// (ticket 020.3). A disk is "ok" only when smartctl said so; every other
+// case names its reason.
 type Health struct {
-	// State: notCollected (nothing reads it yet). 020.3 adds ok, warning,
-	// failing and unsupported.
+	// State: ok, warning, failing, unsupported (the disk or what it is
+	// attached through gives no SMART), unreadable (not readable this
+	// time), or notCollected (Core has no reading for this disk).
 	State  string `json:"state"`
 	Reason string `json:"reason"`
+	// ReasonCode names the reason of an unsupported or unreadable disk
+	// (protocol.DiskHealthReason*) and of notCollected (HealthReason*
+	// below), so a screen can say it in the reader's language. Null for ok,
+	// warning and failing.
+	ReasonCode *string `json:"reasonCode"`
+	// CollectedAt is when the reading this comes from was taken; null for
+	// notCollected.
+	CollectedAt           *time.Time `json:"collectedAt"`
+	Protocol              *string    `json:"protocol"`
+	TemperatureCelsius    *int64     `json:"temperatureCelsius"`
+	PowerOnHours          *uint64    `json:"powerOnHours"`
+	ReallocatedSectors    *uint64    `json:"reallocatedSectors"`
+	PendingSectors        *uint64    `json:"pendingSectors"`
+	PercentageUsed        *uint64    `json:"percentageUsed"`
+	AvailableSparePercent *uint64    `json:"availableSparePercent"`
+	MediaErrors           *uint64    `json:"mediaErrors"`
 }
 
-var healthNotCollected = Health{State: "notCollected", Reason: "SMART and NVMe health are not read yet (ticket 020.3); this is not a healthy result"}
+// HealthNotCollected is the state of a disk Core has no reading for.
+const HealthNotCollected = "notCollected"
+
+// Reason codes of a notCollected disk.
+const (
+	// HealthReasonNeverRead: no reading has arrived yet.
+	HealthReasonNeverRead = "never_read"
+	// HealthReasonReadFailed: the only thing on record is a failed request.
+	HealthReasonReadFailed = "read_failed"
+	// HealthReasonNoTool: the host has no smartctl.
+	HealthReasonNoTool = "no_tool"
+	// HealthReasonNotInReading: the last reading did not list this disk.
+	HealthReasonNotInReading = "not_in_reading"
+	// HealthReasonTooManyDisks: the host has more disks than one reading
+	// covers.
+	HealthReasonTooManyDisks = "too_many_disks"
+)
+
+// healthOf builds one disk's health from the node's stored reading. No
+// path here answers "ok" without an entry that says so.
+func healthOf(name string, h *DiskHealth) Health {
+	none := func(code, reason string) Health {
+		return Health{State: HealthNotCollected, Reason: reason, ReasonCode: &code}
+	}
+	switch {
+	case h == nil:
+		return none(HealthReasonNeverRead, "disk health has not been read yet")
+	case !h.Read && h.Error != nil:
+		return none(HealthReasonReadFailed, "disk health could not be read: "+h.Error.Code+": "+h.Error.Message)
+	case !h.Read:
+		return none(HealthReasonNeverRead, "disk health has not been read yet")
+	case h.Health.Unavailable != nil:
+		return none(HealthReasonNoTool, *h.Health.Unavailable)
+	}
+	for _, d := range h.Health.Disks {
+		if d.Name != name {
+			continue
+		}
+		at := h.Health.CollectedAt
+		out := Health{State: d.State, ReasonCode: d.ReasonCode, CollectedAt: &at, Protocol: d.Protocol, TemperatureCelsius: d.TemperatureCelsius, PowerOnHours: d.PowerOnHours,
+			ReallocatedSectors: d.ReallocatedSectors, PendingSectors: d.PendingSectors, PercentageUsed: d.PercentageUsed,
+			AvailableSparePercent: d.AvailableSparePercent, MediaErrors: d.MediaErrors}
+		if d.Reason != nil {
+			out.Reason = *d.Reason
+		}
+		return out
+	}
+	if h.Health.Skipped > 0 {
+		return none(HealthReasonTooManyDisks, fmt.Sprintf("not read: the host has more disks than one reading covers (%d left out)", h.Health.Skipped))
+	}
+	return none(HealthReasonNotInReading, "this disk was not in the last health reading")
+}
 
 type Device struct {
 	protocol.BlockDevice
@@ -75,13 +144,18 @@ type View struct {
 	// UsageError is why the latest request got no measurement (the
 	// privileged executor is not reachable, refused, or failed); the
 	// previous measurement, if any, stays. Null when the latest succeeded.
-	UsageError *UsageError             `json:"usageError"`
-	Devices    []Device                `json:"devices"`
-	Mounts     []MountView             `json:"mounts"`
-	Configs    []protocol.MountConfig  `json:"configs"`
-	Swaps      []protocol.SwapArea     `json:"swaps"`
-	Problems   []protocol.MountProblem `json:"problems"`
-	Unreadable []string                `json:"unreadable"`
+	UsageError *UsageError `json:"usageError"`
+	// HealthCollectedAt is when the latest disk health reading was taken;
+	// null when there is none. HealthError is why the latest request got no
+	// reading; the last reading, if any, stays in the devices.
+	HealthCollectedAt *time.Time              `json:"healthCollectedAt"`
+	HealthError       *UsageError             `json:"healthError"`
+	Devices           []Device                `json:"devices"`
+	Mounts            []MountView             `json:"mounts"`
+	Configs           []protocol.MountConfig  `json:"configs"`
+	Swaps             []protocol.SwapArea     `json:"swaps"`
+	Problems          []protocol.MountProblem `json:"problems"`
+	Unreadable        []string                `json:"unreadable"`
 	// BackupStaging: whether alerts include the space backups need to
 	// stage. notApplicable until backup jobs exist (ticket 078).
 	BackupStaging string `json:"backupStaging"`
@@ -107,6 +181,16 @@ func (s *Store) NodeView(ctx context.Context, m Metrics, nodeID string) (View, e
 	if use != nil {
 		v.UsageError = use.Error
 	}
+	health, err := s.DiskHealth(ctx, nodeID)
+	if err != nil {
+		return v, err
+	}
+	if health != nil {
+		v.HealthError = health.Error
+		if health.Read {
+			v.HealthCollectedAt = &health.Health.CollectedAt
+		}
+	}
 	inv, err := s.Inventory(ctx, nodeID)
 	if err != nil || inv == nil {
 		return v, err
@@ -120,7 +204,7 @@ func (s *Store) NodeView(ctx context.Context, m Metrics, nodeID string) (View, e
 	for _, d := range st.Devices {
 		dv := Device{BlockDevice: d}
 		if d.Kind == "disk" {
-			h := healthNotCollected
+			h := healthOf(d.Name, health)
 			dv.Health = &h
 		}
 		v.Devices = append(v.Devices, dv)

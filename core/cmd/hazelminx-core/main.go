@@ -193,6 +193,17 @@ func run(args []string) error {
 		}
 		return fps
 	}, StorageUsageCheckInterval)
+	// Disk health (ticket 020.3): SMART and NVMe readings through the
+	// privileged executor, on the same check as usage.
+	healthProber := &hoststorage.HealthProber{Store: hostStorage, Grants: issuer, Hub: hub, NodeID: registry.NodeIDByFingerprint}
+	go healthProber.Run(ctx, func() []string {
+		conns, _ := hub.Connections()
+		fps := make([]string, len(conns))
+		for i, c := range conns {
+			fps[i] = c.NodeID
+		}
+		return fps
+	}, StorageUsageCheckInterval)
 	registry.AttachChannel(hub)
 	runner := nodes.NewStepRunner(hub)
 	runner.Gate = registry.GateJob

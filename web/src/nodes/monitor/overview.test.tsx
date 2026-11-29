@@ -277,6 +277,38 @@ describe("host overview: exhaustion and hardware", () => {
     expect(rows[1]).toHaveTextContent("acpitz");
   });
 
+  it("adds each disk's temperature from its health reading, named as smartctl's (ticket 020.3)", async () => {
+    const c = coreWith();
+    c.on(`GET ${B}/nodes/tw-01/storage`, {
+      status: 200,
+      body: {
+        reported: true,
+        devices: [
+          { name: "nvme0n1", kind: "disk", model: "Samsung 980", health: { state: "ok", temperatureCelsius: 41 } },
+          { name: "nvme0n1p1", kind: "partition", health: null },
+          { name: "sdb", kind: "disk", model: null, health: { state: "unsupported", temperatureCelsius: null } },
+        ],
+      },
+    });
+    renderAt("/nodes/tw-01");
+    const temp = await panel("溫度");
+    const disk = (await within(temp).findByText("nvme0n1")).closest("li")!;
+    expect(disk).toHaveTextContent("Samsung 980 · smartctl");
+    expect(disk).toHaveTextContent("41°C");
+    // A disk without a temperature gets no row, and the sensors keep their order above it.
+    expect(within(temp).queryByText("sdb")).toBeNull();
+    expect(within(temp).getAllByRole("listitem")[0]).toHaveTextContent("Tctl");
+  });
+
+  it("the temperature list is the sensors alone when the disks cannot be read", async () => {
+    const c = coreWith();
+    c.on(`GET ${B}/nodes/tw-01/storage`, { status: 500, body: { code: "INTERNAL", message: "x", retryable: false } });
+    renderAt("/nodes/tw-01");
+    const temp = await panel("溫度");
+    expect(within(temp).getAllByRole("listitem")[0]).toHaveTextContent("Tctl");
+    expect(within(temp).queryByText(/smartctl/)).toBeNull();
+  });
+
   it("shows swap the host did not report as 「未提供」, not 0", async () => {
     coreWith();
     renderAt("/nodes/tw-01");

@@ -1043,9 +1043,10 @@
       },
       "health": {
         "ok": "Healthy",
-        "warning": "Warning",
+        "warning": "Needs attention",
         "failing": "Failing",
-        "unsupported": "Unsupported"
+        "unsupported": "Not supported",
+        "unreadable": "Unreadable"
       },
       "notRead": "Not read yet",
       "mountsTitle": "Mounts · {{count}}",
@@ -1125,7 +1126,41 @@
         "mountPoint": "Alert rule: this mount point on every host",
         "nodeMountPoint": "Alert rule: this mount point on this host"
       },
-      "scrollTable": "Table, scrolls sideways"
+      "scrollTable": "Table, scrolls sideways",
+      "healthSum": {
+        "failing_one": "{{count}} failing",
+        "failing_other": "{{count}} failing",
+        "warning_one": "{{count}} needs attention",
+        "warning_other": "{{count}} need attention",
+        "allOk": "All healthy",
+        "some": "{{ok}} healthy, {{rest}} without a result"
+      },
+      "finding": {
+        "reallocated_one": "{{count}} reallocated sector",
+        "reallocated_other": "{{count}} reallocated sectors",
+        "pending_one": "{{count}} sector waiting to be reallocated",
+        "pending_other": "{{count}} sectors waiting to be reallocated",
+        "mediaErrors_one": "{{count}} media error",
+        "mediaErrors_other": "{{count}} media errors",
+        "wornOut": "{{percent}}% of rated endurance used"
+      },
+      "why": {
+        "usb_bridge": "The USB bridge does not pass SMART through",
+        "virtual_disk": "Virtual disk, no SMART",
+        "no_smart": "The device does not support SMART",
+        "smart_off": "SMART is switched off on the device",
+        "asleep": "The disk is asleep and was not woken",
+        "open_failed": "The device could not be opened",
+        "timeout": "The disk took too long to answer; reading was stopped",
+        "round_timeout": "The round ran out of time before this disk",
+        "no_verdict": "smartctl gave no health verdict",
+        "tool_failed": "smartctl failed to run",
+        "never_read": "Not read yet",
+        "read_failed": "The last reading failed",
+        "no_tool": "smartctl is not installed on the host (smartmontools)",
+        "not_in_reading": "The last reading did not include this disk",
+        "too_many_disks": "Too many disks; this one was not read"
+      }
     },
     "listFailed": "The host list could not be read",
     "listFailedImpact": "The hosts themselves are not affected; what runs on them keeps running.",

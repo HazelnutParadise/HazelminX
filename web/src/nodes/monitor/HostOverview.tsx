@@ -22,6 +22,7 @@ import {
   type Sample,
 } from "./api";
 import { bytes, celsius, meterTone, num, percent, rate, ratio } from "./format";
+import { storageApi, storageKeys } from "../storage/api";
 import { TimeChart, type ChartSeries } from "./TimeChart";
 import "./monitor.css";
 
@@ -56,7 +57,7 @@ export function HostOverview({ node }: { node: Node }) {
       <FactsPanel facts={facts.data} error={facts.error} loading={facts.isPending} />
       {l?.reported && l.sample && l.exhaustion && <ExhaustionNotice x={l.exhaustion} />}
       {l?.reported && l.sample ? (
-        <Hardware sample={l.sample} exhaustion={l.exhaustion} />
+        <Hardware nodeId={node.id} sample={l.sample} exhaustion={l.exhaustion} />
       ) : (
         !latest.isPending &&
         !latest.error && (
@@ -318,8 +319,24 @@ function NotProvided() {
 /** Sort key: highest use first, rows without a number last. */
 const byPct = (a: BarRow, b: BarRow) => (b.pct ?? -1) - (a.pct ?? -1);
 
-function Hardware({ sample: s, exhaustion: x }: { sample: Sample; exhaustion: Exhaustion | null }) {
+function Hardware({
+  nodeId,
+  sample: s,
+  exhaustion: x,
+}: {
+  nodeId: string;
+  sample: Sample;
+  exhaustion: Exhaustion | null;
+}) {
   const { t } = useTranslation();
+  // Disk temperatures come with the disks' health (smartctl through the executor, ticket 020.3), not with the
+  // samples. When that cannot be read the list simply has no disk rows: the disks page says why.
+  const storage = useQuery({
+    queryKey: storageKeys.view(nodeId),
+    queryFn: () => storageApi.view(nodeId),
+    refetchInterval: REFRESH_MS,
+    retry: false,
+  });
   const total = s.cpu?.total;
   const cores = (s.cpu?.cores ?? []).filter((c): c is NonNullable<typeof c> => c != null);
   const mem = s.memory;
@@ -398,6 +415,18 @@ function Hardware({ sample: s, exhaustion: x }: { sample: Sample; exhaustion: Ex
         value: limit == null ? celsius(v.celsius) : `${celsius(v.celsius)} / ${celsius(limit)}`,
       };
     })
+    .concat(
+      (storage.data?.devices ?? [])
+        .filter((d) => d.kind === "disk" && d.health?.temperatureCelsius != null)
+        .map((d) => ({
+          key: `disk/${d.name}`,
+          name: d.name ?? "",
+          sub: [d.model, "smartctl"].filter(Boolean).join(" · "),
+          // smartctl gives no critical point here, so there is nothing to draw the bar against.
+          pct: null,
+          value: celsius(d.health?.temperatureCelsius),
+        })),
+    )
     .sort(byPct);
   const coreRows: BarRow[] = cores
     .map((c) => ({

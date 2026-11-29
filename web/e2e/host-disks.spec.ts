@@ -112,7 +112,6 @@ const dev = (over: Record<string, unknown>) => ({
   health: null,
   ...over,
 });
-const notRead = { state: "notCollected", reason: "SMART and NVMe health are not read yet (ticket 020.3)" };
 const cap = (total: number, used: number, avail: number, inodesFree = 500_000) => ({
   totalBytes: total,
   usedBytes: used,
@@ -166,7 +165,14 @@ const full = (nodeId: string) => ({
       sizeBytes: 100 * GiB,
       model: "Samsung 980",
       transport: "nvme",
-      health: notRead,
+      health: {
+        state: "ok",
+        reason: "",
+        reasonCode: null,
+        collectedAt: "2026-11-29T03:05:00Z",
+        temperatureCelsius: 41,
+        percentageUsed: 3,
+      },
     }),
     dev({
       name: "nvme0n1p1",
@@ -186,7 +192,22 @@ const full = (nodeId: string) => ({
       fsType: "ext4",
       fsUuid: "0b7e…41c9",
     }),
-    dev({ name: "sdb", dev: "8:16", sizeBytes: 1024 * GiB, model: "WD Red Plus", transport: "sata", health: notRead }),
+    dev({
+      name: "sdb",
+      dev: "8:16",
+      sizeBytes: 1024 * GiB,
+      model: "WD Red Plus",
+      transport: "sata",
+      health: {
+        state: "warning",
+        reason: "8 reallocated sectors; 2 sectors waiting to be reallocated",
+        reasonCode: null,
+        collectedAt: "2026-11-29T03:05:00Z",
+        temperatureCelsius: 34,
+        reallocatedSectors: 8,
+        pendingSectors: 2,
+      },
+    }),
     dev({
       name: "sdb1",
       dev: "8:17",
@@ -203,7 +224,12 @@ const full = (nodeId: string) => ({
       model: "SanDisk",
       transport: "usb",
       removable: true,
-      health: notRead,
+      health: {
+        state: "unsupported",
+        reason: "USB bridge does not pass SMART through",
+        reasonCode: "usb_bridge",
+        collectedAt: "2026-11-29T03:05:00Z",
+      },
     }),
     dev({
       name: "sdd1",
@@ -345,6 +371,16 @@ test("a host with every storage state: warning, conflicts, complete and partial 
   const partial = usage.getByRole("article", { name: "/mnt/scratch" });
   await expect(partial.getByText("量測不完整")).toBeVisible();
   await expect(partial.getByRole("img", { name: /可用/ })).toHaveCount(0);
+  // Disk health from a reading (ticket 020.3): the verdict, the reason, the temperature.
+  const devices = page.getByRole("region", { name: /^磁碟與分割區/ });
+  const disk = (name: string) => devices.getByRole("row").filter({ hasText: name }).first();
+  await expect(disk("nvme0n1")).toContainText("健康");
+  await expect(disk("nvme0n1")).toContainText("41°C");
+  await expect(disk("sdb")).toContainText("要注意");
+  await expect(disk("sdb")).toContainText("重新配置 8 個磁區");
+  await expect(disk("sdd")).toContainText("不支援");
+  await expect(disk("sdd")).toContainText("USB 轉接器不轉送 SMART");
+  await expect(page.getByText("1 顆要注意")).toBeVisible();
   await scanScreen(page, errors, "disks · full", "disks-full");
 });
 

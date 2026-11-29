@@ -176,3 +176,15 @@
 .hx-table td.hx-disk-pre {
   white-space: pre;
 }
+
+/* One disk's health: the verdict, and the reason under it in a short line. */
+.hx-disk-health {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.hx-disk-health .hx-note {
+  overflow-wrap: anywhere;
+}
