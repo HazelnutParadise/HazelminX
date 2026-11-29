@@ -377,6 +377,50 @@
   gap: 10px;
 }
 
+.hx-cmd-item {
+  width: 100%;
+  min-width: 0;
+}
+.hx-cmd-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.hx-cmd-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.hx-cmd-detail,
+.hx-cmd-kind,
+.hx-cmd-seen {
+  font-size: 12.5px;
+  color: var(--text-color-kumo-subtle);
+  overflow-wrap: anywhere;
+}
+.hx-cmd-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+/* The box people click to type in is a pointer target like any other. */
+.hx-cmd-input {
+  min-height: 28px;
+}
+@media (max-width: 767px) {
+  .hx-cmd-input {
+    min-height: 44px;
+  }
+}
+.hx-cmd-error,
+.hx-cmd-more {
+  padding: 8px 12px;
+  margin: 0;
+  border-top: 1px solid var(--color-kumo-line);
+}
+
 /* ── Phone: chip navigation ──────────────────────────────── */
 .hx-chipnav {
   border-bottom: 1px solid var(--color-kumo-line);

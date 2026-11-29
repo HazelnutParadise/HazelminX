@@ -142,6 +142,9 @@ export async function layoutIssues(page: Page): Promise<string[]> {
       // the control people press is the element next to them.
       if (el.getAttribute("aria-hidden") === "true" && el.getAttribute("tabindex") === "-1") continue;
       const r = el.getBoundingClientRect();
+      // A control clipped to one pixel is there for screen readers only (Base UI's "Dismiss" in a popup);
+      // nobody can point at it, so it is not a pointer target.
+      if (r.width <= 1 && r.height <= 1) continue;
       if (r.width < min - 0.5 || r.height < min - 0.5)
         out.push(`TARGET ${Math.round(r.width)}×${Math.round(r.height)} <${min}: ${label(el)}`);
     }

@@ -241,6 +241,9 @@ func run(args []string) error {
 	// Projects, environments and Compose units (ticket 044.1). Secret
 	// files stay in the secret store; previews read the engine reports.
 	router.MountProjects(projectSvc, engineStore)
+	// Search over hosts, projects and environments, filtered by what the
+	// caller may read (ticket 017.2).
+	router.MountSearch(registry, projectSvc)
 	// Deploying units (ticket 044.2): a compose.deploy change plan runs as
 	// a job through the agent and the privileged executor.
 	router.MountComposeDeploy(projectSvc, deployer, engine)

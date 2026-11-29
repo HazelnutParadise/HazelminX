@@ -13,11 +13,19 @@ export interface HostStatus {
   tone: StatusTone;
 }
 
+/** What the main status is derived from: a host record, or the same fields from a search result. */
+export interface StatusSource {
+  state: string;
+  revocation?: { pending: boolean } | null;
+  maintenance: { enabled: boolean };
+  connection: { state: string };
+}
+
 /**
  * The host's main status. Trust states (removed, revoked, identity conflict) win over maintenance, maintenance
  * wins over the channel. Offline and stale only describe the channel; nothing here says the host is off.
  */
-export function hostStatus(n: Node): HostStatus {
+export function hostStatus(n: StatusSource): HostStatus {
   if (n.state === NODE_STATE.removed) return { key: "removed", tone: "info" };
   if (n.state === NODE_STATE.revoked)
     return { key: n.revocation?.pending ? "revokedPending" : "revoked", tone: "danger" };

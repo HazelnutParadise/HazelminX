@@ -1658,6 +1658,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** hosts, projects and environments whose name, host name, tag, address or ID contains q; only what the caller may read is looked at, so an out-of-reach name answers like a missing one */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/management/v1/setup": {
         parameters: {
             query?: never;
@@ -3536,6 +3553,32 @@ export interface components {
         Scope: {
             id: string;
             kind: string;
+        };
+        SearchHost: {
+            connection: string;
+            maintenance: boolean;
+            revocationPending: boolean;
+            state: string;
+        };
+        searchResponse: {
+            query: string;
+            results: components["schemas"]["SearchResult"][];
+            truncated: boolean;
+        };
+        SearchResult: {
+            detail?: string;
+            host?: components["schemas"]["SearchHost"];
+            id: string;
+            kind: string;
+            projectId?: string;
+            status?: components["schemas"]["SearchStatus"];
+            title: string;
+        };
+        SearchStatus: {
+            current: boolean;
+            /** Format: date-time */
+            observedAt: string;
+            state: string;
         };
         secondFactorRequest: {
             challengeToken: string;
@@ -13831,6 +13874,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["rolesResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                /** @description at most this many results (1..50, default 20) */
+                limit?: number;
+                /** @description text to look for, 1..100 characters after trimming; case-insensitive, no wildcards */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["searchResponse"];
                 };
             };
             /** @description Bad Request: VALIDATION_FAILED */

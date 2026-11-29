@@ -38,12 +38,23 @@
     "collapseNav": "收合側欄",
     "expandNav": "展開側欄",
     "collapse": "收合",
-    "searchEmpty": "沒有符合的頁面",
+    "searchEmpty": "沒有符合的結果",
     "stale": "超過 {{seconds}} 秒沒更新",
     "accountSecurity": "帳號安全",
     "signOut": "登出",
     "languageCurrent": "語言 · {{language}}",
-    "jobsCount": "{{count}} 個工作進行中"
+    "jobsCount": "{{count}} 個工作進行中",
+    "searching": "搜尋中…",
+    "searchTruncated": "符合的不只這些 · 多打幾個字縮小範圍",
+    "searchFailedImpact": "沒有搜尋到資源；頁面名稱照常可以選。",
+    "searchLastSeen": "上次狀態 · {{time}}",
+    "searchNeverSeen": "還沒收到過狀態",
+    "searchKind": {
+      "page": "頁面",
+      "node": "主機",
+      "project": "專案",
+      "environment": "環境"
+    }
   },
   "hostBar": {
     "label": "主機狀態",
