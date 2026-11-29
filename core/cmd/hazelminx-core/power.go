@@ -35,12 +35,12 @@ func (p powerHosts) Node(ctx context.Context, id string) (hostpower.Node, error)
 		Connection: n.Connection.State, ConnectedAt: n.Connection.ConnectedAt}, nil
 }
 
-func (p powerHosts) BootTime(ctx context.Context, id string) (string, error) {
+func (p powerHosts) BootID(ctx context.Context, id string) (string, error) {
 	f, err := p.facts(ctx, id)
-	if err != nil || f == nil || f.Facts.BootTime.Value == nil {
+	if err != nil || f == nil || f.Facts.BootID == nil || f.Facts.BootID.Value == nil {
 		return "", err
 	}
-	return *f.Facts.BootTime.Value, nil
+	return *f.Facts.BootID.Value, nil
 }
 
 func (p powerHosts) Impact(ctx context.Context, id string) (hostpower.Impact, error) {

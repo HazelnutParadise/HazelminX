@@ -41,6 +41,12 @@ pub struct HostFacts {
     pub arch: Fact<String>,
     /// RFC 3339 UTC, whole seconds.
     pub boot_time: Fact<String>,
+    /// The kernel's random id of this boot (`/proc/sys/kernel/random/boot_id`).
+    /// It is new after every restart and a clock correction does not move
+    /// it, so it is what tells a restart from no restart (decision 0042).
+    /// Absent from agents older than ticket 025.2.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub boot_id: Option<Fact<String>>,
     /// IANA name, e.g. "Asia/Taipei".
     pub timezone: Fact<String>,
     /// Whether the kernel clock is synchronized to a time source.

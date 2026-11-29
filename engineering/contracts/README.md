@@ -256,6 +256,7 @@ hazelminx-grant-v1
 
 - 讀不到的值一律是 `null`，意思是「未提供」，不是 0。
 - `host_facts` 的每個欄位是 `{"value", "source"}`，`source` 是讀取的檔案或介面（例如 `/etc/os-release`、`adjtimex`）。連線後送一次，之後只在值改變時再送。
+- `host_facts.facts.bootId` 是選填欄位（票 025.2 加入）：核心的開機識別碼，讀自 `/proc/sys/kernel/random/boot_id`。舊版 Agent 不送，Core 接受沒有這個欄位的訊息。Core 是嚴格解析，所以要先升級 Core 再升級 Agent，否則舊的 Core 會因為不認得這個欄位而拒絕整則訊息。
 - 樣本每 10 秒一筆（`intervalSeconds`），`seq` 在 Agent 執行期間每筆加 1，重啟後從 1 開始。Core 以節點與 `collectedAt` 判定重複，同一筆重送不會被算兩次。
 - 第一筆樣本沒有前一筆可比，CPU 比例與各種速率是 `null`、`cpu.cores` 是空陣列。
 - 記憶體的 `usedBytes` 是 `totalBytes - availableBytes`，頁快取與可回收 slab 算可用。沒有 `MemAvailable` 時兩者都是 `null`，不用 `MemFree` 代替。

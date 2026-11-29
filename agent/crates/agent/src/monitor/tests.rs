@@ -29,6 +29,11 @@ fn fake_host(root: &Path) {
     put(root, "proc/sys/kernel/pid_max", "4194304\n");
     put(root, "proc/sys/fs/file-nr", "1920 32 9223372036854775807\n");
     put(root, "proc/sys/kernel/hostname", "edge-01\n");
+    put(
+        root,
+        "proc/sys/kernel/random/boot_id",
+        "57b7b7e7-2aa5-4632-b0e7-4bd354389af7\n",
+    );
     put(root, "proc/sys/kernel/osrelease", "6.12.48\n");
     put(
         root,
@@ -215,6 +220,12 @@ fn facts_come_with_sources_and_unknowns_are_null() {
     assert_eq!(f.os_name.source, "/etc/os-release");
     assert_eq!(f.kernel.value.as_deref(), Some("6.12.48"));
     assert_eq!(f.boot_time.value.as_deref(), Some("2025-11-01T08:12:40Z"));
+    let boot_id = f.boot_id.unwrap();
+    assert_eq!(
+        boot_id.value.as_deref(),
+        Some("57b7b7e7-2aa5-4632-b0e7-4bd354389af7")
+    );
+    assert_eq!(boot_id.source, "/proc/sys/kernel/random/boot_id");
     assert_eq!(f.timezone.value.as_deref(), Some("Asia/Taipei"));
     assert_eq!(f.timezone.source, "/etc/timezone");
     assert_eq!(f.cpu_model.value.as_deref(), Some("Test CPU"));
@@ -224,6 +235,7 @@ fn facts_come_with_sources_and_unknowns_are_null() {
     let f = Collector::new(empty.path(), 10).facts();
     assert_eq!(f.hostname.value, None);
     assert_eq!(f.boot_time.value, None);
+    assert_eq!(f.boot_id.unwrap().value, None);
     assert_eq!(f.timezone.value, None);
     assert_eq!(f.logical_cpus.value, None);
 }

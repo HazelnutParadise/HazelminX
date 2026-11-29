@@ -24,8 +24,8 @@ func (powerTestHosts) Node(_ context.Context, id string) (hostpower.Node, error)
 	}
 	return hostpower.Node{}, hostpower.ErrNoNode
 }
-func (powerTestHosts) BootTime(context.Context, string) (string, error) {
-	return "2026-11-01T08:00:00Z", nil
+func (powerTestHosts) BootID(context.Context, string) (string, error) {
+	return "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", nil
 }
 func (powerTestHosts) Impact(context.Context, string) (hostpower.Impact, error) {
 	return hostpower.Impact{HostsPlatform: "no"}, nil
