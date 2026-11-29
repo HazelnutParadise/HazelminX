@@ -11,7 +11,9 @@
 
 use ed25519_dalek::SigningKey;
 use ed25519_dalek::pkcs8::EncodePublicKey;
-use hazelminx_privileged::action::{Action, PERM_HOST_LEDGER_READ, PERM_HOST_SERVICES_MANAGE};
+use hazelminx_privileged::action::{
+    Action, PERM_HOST_LEDGER_READ, PERM_HOST_POWER, PERM_HOST_SERVICES_MANAGE, PowerMode,
+};
 use hazelminx_privileged::client::Client;
 use hazelminx_privileged::command::HostRunner;
 use hazelminx_privileged::grant::Grant;
@@ -490,4 +492,71 @@ async fn real_probes_and_user_edit_detection() {
 
     std::fs::remove_dir_all(dir).unwrap();
     std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// Ticket 025.2: a grant with `host.power` restarts the host for real, and
+/// a grant without it does not. The host goes down at the end of this test,
+/// so it asks for a second switch and runs alone:
+///
+/// ```text
+/// HAZELMINX_DISPOSABLE_HOST=1 HAZELMINX_ALLOW_HOST_REBOOT=1 cargo test \
+///     -p hazelminx-privileged --test linux_host host_power -- --ignored
+/// ```
+#[tokio::test]
+#[ignore = "restarts the host; see the test docs"]
+async fn host_power_restarts_a_real_host_only_with_its_own_permission() {
+    require_disposable_root_host();
+    assert_eq!(
+        std::env::var("HAZELMINX_ALLOW_HOST_REBOOT").as_deref(),
+        Ok("1"),
+        "this test restarts the host; set HAZELMINX_ALLOW_HOST_REBOOT=1"
+    );
+    let base = fresh_root_dir("hazelminx-e2e-power");
+    let ledger_dir = base.join("state").join("ledger");
+    let out = Command::new(BIN)
+        .arg("--ledger-dir")
+        .arg(&ledger_dir)
+        .args(["snapshot", "capture"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let key = SigningKey::generate(&mut rand::rngs::OsRng);
+    let ex = Executor::start(&base, &ledger_dir, &key, "p");
+    let reboot = Action::HostPower {
+        mode: PowerMode::Reboot,
+    };
+
+    // Managing services is not the permission to restart the host.
+    let services = grant(&key, "g-power-0", &[PERM_HOST_SERVICES_MANAGE]);
+    let refused = ex
+        .client
+        .execute("req-power-0", &services, &reboot, |_, _| {})
+        .await
+        .unwrap_err();
+    println!("POWER without host.power: {refused:?}");
+    assert_eq!(
+        sh("systemctl is-system-running || true").status.code(),
+        Some(0)
+    );
+    let jobs = String::from_utf8(sh("systemctl list-jobs --no-legend").stdout).unwrap();
+    assert!(!jobs.contains("reboot.target"), "{jobs}");
+
+    let g = grant(&key, "g-power-1", &[PERM_HOST_POWER]);
+    let r = ex
+        .client
+        .execute_for_job("req-power-1", Some("job-power-1"), &g, &reboot, |_, _| {})
+        .await
+        .unwrap();
+    println!("POWER with host.power: {r}");
+    assert_eq!(r["mode"], "reboot");
+    assert_eq!(r["requested"], true);
+    // The intent is on disk before systemd was asked.
+    let ledger = std::fs::read_to_string(ledger_dir.join("ledger.jsonl")).unwrap();
+    println!("POWER ledger lines: {}", ledger.lines().count());
+    assert!(ledger.contains("reboot.target"), "{ledger}");
+    assert!(ledger.contains("job-power-1"), "{ledger}");
 }

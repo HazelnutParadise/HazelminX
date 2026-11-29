@@ -12,7 +12,7 @@ use crate::compose_manifest::{
 };
 use crate::ledger::entry::{ChangeKind, Target};
 use crate::ledger::recorder::{Declared, LedgerDecl};
-use crate::params::{HostPath, RestartableUnit};
+use crate::params::{HostPath, RestartableUnit, UnitName};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -24,6 +24,37 @@ pub const PERM_HOST_ENGINES_READ: &str = "host.engines.read";
 pub const PERM_HOST_STORAGE_READ: &str = "host.storage.read";
 pub const PERM_HOST_COMPOSE_CHECK: &str = "host.compose.check";
 pub const PERM_HOST_COMPOSE_DEPLOY: &str = "host.compose.deploy";
+/// Restarting or powering off the host. Its own permission: managing
+/// services does not carry it (ticket 025.2).
+pub const PERM_HOST_POWER: &str = "host.power";
+
+/// What `host_power` asks systemd for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PowerMode {
+    Reboot,
+    Poweroff,
+}
+
+impl PowerMode {
+    /// The `systemctl` verb, which is also the wire spelling.
+    pub fn verb(self) -> &'static str {
+        match self {
+            PowerMode::Reboot => "reboot",
+            PowerMode::Poweroff => "poweroff",
+        }
+    }
+
+    /// The target systemd starts for this mode; the ledger records the
+    /// change against it.
+    pub fn target(self) -> UnitName {
+        let name = match self {
+            PowerMode::Reboot => "reboot.target",
+            PowerMode::Poweroff => "poweroff.target",
+        };
+        UnitName::try_from(name.to_string()).expect("a fixed, valid unit name")
+    }
+}
 /// The platform's Compose directory: `<project>/revisions/<revision>/` per
 /// deployment and `<project>/data/` for persistent data (decision 0035).
 pub const COMPOSE_ROOT: &str = "/var/lib/hazelminx/compose";
@@ -63,6 +94,8 @@ pub enum Action {
     /// SMART and NVMe health of the host's disks, read with `smartctl`
     /// (ticket 020.3). No parameters: the disks are the kernel's list.
     DiskHealth {},
+    /// Restarts or powers off the host through systemd (ticket 025.2).
+    HostPower { mode: PowerMode },
     /// Host pre-checks of one Compose revision (ticket 044.2): the files are
     /// laid out in a private temporary directory, read with the native
     /// `docker compose config`, and checked; nothing on the host changes.
@@ -92,6 +125,7 @@ impl Action {
         "engine_inspect",
         "storage_usage",
         "disk_health",
+        "host_power",
         "compose_check",
         "compose_deploy",
         "compose_restore",
@@ -106,6 +140,7 @@ impl Action {
             Action::EngineInspect {} => "engine_inspect",
             Action::StorageUsage {} => "storage_usage",
             Action::DiskHealth {} => "disk_health",
+            Action::HostPower { .. } => "host_power",
             Action::ComposeCheck { .. } => "compose_check",
             Action::ComposeDeploy { .. } => "compose_deploy",
             Action::ComposeRestore { .. } => "compose_restore",
@@ -176,6 +211,12 @@ impl Action {
                 },
                 change: ChangeKind::Modify,
             }]),
+            Action::HostPower { mode } => LedgerDecl::Changes(vec![Declared {
+                target: Target::SystemdUnit {
+                    unit: mode.target(),
+                },
+                change: ChangeKind::Start,
+            }]),
             Action::RestartService { unit } => LedgerDecl::Changes(vec![Declared {
                 target: Target::SystemdUnit {
                     unit: unit.unit().clone(),
@@ -215,6 +256,7 @@ impl Action {
             "ledger_export" => Some(PERM_HOST_LEDGER_READ),
             "engine_inspect" => Some(PERM_HOST_ENGINES_READ),
             "storage_usage" | "disk_health" => Some(PERM_HOST_STORAGE_READ),
+            "host_power" => Some(PERM_HOST_POWER),
             "compose_check" => Some(PERM_HOST_COMPOSE_CHECK),
             "compose_deploy" | "compose_restore" => Some(PERM_HOST_COMPOSE_DEPLOY),
             _ => None,
@@ -248,6 +290,53 @@ mod tests {
                 "revision": "r1", "digest": "A".repeat(64)}),
         ] {
             assert!(serde_json::from_value::<Action>(bad).is_err());
+        }
+    }
+
+    #[test]
+    fn host_power_takes_two_modes_and_has_its_own_permission() {
+        for (mode, target) in [("reboot", "reboot.target"), ("poweroff", "poweroff.target")] {
+            let a: Action =
+                serde_json::from_value(json!({"kind": "host_power", "mode": mode})).unwrap();
+            assert_eq!(a.kind(), "host_power");
+            assert_eq!(a.required_permission(), PERM_HOST_POWER);
+            assert_eq!(a.binding(), None);
+            assert_eq!(
+                a.ledger_decl(),
+                LedgerDecl::Changes(vec![Declared {
+                    target: Target::SystemdUnit {
+                        unit: UnitName::try_from(target.to_string()).unwrap()
+                    },
+                    change: ChangeKind::Start
+                }])
+            );
+            assert_eq!(
+                serde_json::to_value(&a).unwrap(),
+                json!({"kind": "host_power", "mode": mode})
+            );
+        }
+        for bad in [
+            json!({"kind": "host_power"}),
+            json!({"kind": "host_power", "mode": "halt"}),
+            json!({"kind": "host_power", "mode": "kexec"}),
+            json!({"kind": "host_power", "mode": "Reboot"}),
+            json!({"kind": "host_power", "mode": "reboot --force"}),
+            json!({"kind": "host_power", "mode": ["reboot"]}),
+            json!({"kind": "host_power", "mode": "reboot", "force": true}),
+            json!({"kind": "host_power", "mode": "reboot", "when": "+0"}),
+        ] {
+            assert!(
+                serde_json::from_value::<Action>(bad.clone()).is_err(),
+                "{bad}"
+            );
+        }
+        // No other permission reaches it.
+        for perm in [
+            PERM_HOST_SERVICES_MANAGE,
+            PERM_HOST_COMPOSE_DEPLOY,
+            PERM_HOST_INFO_READ,
+        ] {
+            assert_ne!(Action::permission_for_kind("host_power"), Some(perm));
         }
     }
 
