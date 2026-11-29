@@ -103,6 +103,10 @@ func (s *Server) RegisterNodes(reg *nodereg.Registry) {
 	const base = "/management/v1"
 	p := s.protected
 	h := &nodeRoutes{s: s, reg: reg}
+	s.nodePurpose = func(ctx context.Context, id string) (string, bool) {
+		n, err := reg.GetNode(ctx, id)
+		return n.Purpose, err == nil
+	}
 	nodeScope := func(c *gin.Context) (iam.Scope, bool, error) {
 		if _, err := reg.GetNode(c.Request.Context(), c.Param("id")); err != nil {
 			if errors.Is(err, nodereg.ErrNotFound) {
@@ -124,7 +128,7 @@ func (s *Server) RegisterNodes(reg *nodereg.Registry) {
 		Summary: "one node with its component list; ETag carries its version", Permission: "nodes:read on the node",
 		Responses: []Response{{Status: 200, Body: nodeResponse{}, Headers: []string{"ETag"}}}}), read, h.get)
 	s.handle(p, base, op(Operation{Method: "PATCH", Path: base + "/nodes/{id}", ID: "updateNode",
-		Summary: "rename, re-tag or regroup a node (identity stays the node id and key); requires If-Match", Permission: "nodes:write on the node",
+		Summary: "rename, re-tag, regroup a node or set its purpose level (production, test, experimental, or empty to remove it); identity stays the node id and key; requires If-Match", Permission: "nodes:write on the node",
 		Request: nodereg.NodePatch{}, Versioned: true,
 		Responses: []Response{{Status: 200, Body: nodeResponse{}, Headers: []string{"ETag"}}}}), write, h.update)
 	s.handle(p, base, op(Operation{Method: "POST", Path: base + "/nodes/{id}/revoke", ID: "revokeNode",
@@ -331,7 +335,7 @@ func (h *nodeRoutes) get(c *gin.Context) {
 
 func (h *nodeRoutes) update(c *gin.Context) {
 	var in nodereg.NodePatch
-	if !bindJSON(c, &in, "body must be JSON with name, tags or group") {
+	if !bindJSON(c, &in, "body must be JSON with name, tags, group or purpose") {
 		return
 	}
 	ver, ok := requireIfMatch(c)
@@ -354,14 +358,17 @@ func (h *nodeRoutes) update(c *gin.Context) {
 			if in.Group != nil {
 				yours["group"] = strings.TrimSpace(*in.Group)
 			}
-			respond(c, versionConflict(c.Param("id"), cur.Version, map[string]any{"name": cur.Name, "tags": cur.Tags, "group": cur.Group}, yours))
+			if in.Purpose != nil {
+				yours["purpose"] = *in.Purpose
+			}
+			respond(c, versionConflict(c.Param("id"), cur.Version, map[string]any{"name": cur.Name, "tags": cur.Tags, "group": cur.Group, "purpose": cur.Purpose}, yours))
 			return
 		}
 	}
 	if !h.changed(c, err) {
 		return
 	}
-	h.auditChange(c, err, "nodes.update", "node", n.ID, nodeScopeOf(n.ID), map[string]any{"name": n.Name, "tags": n.Tags, "group": n.Group})
+	h.auditChange(c, err, "nodes.update", "node", n.ID, nodeScopeOf(n.ID), map[string]any{"name": n.Name, "tags": n.Tags, "group": n.Group, "purpose": n.Purpose})
 	if h.failedAfter(c, err) {
 		return
 	}

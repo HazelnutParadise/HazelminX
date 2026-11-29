@@ -280,6 +280,112 @@ describe("projects list states (UI-007, UI-011)", () => {
   });
 });
 
+describe("purpose levels (ROB-005)", () => {
+  const planWith = (purpose?: string) => {
+    const base = plan();
+    return { ...base, targets: [{ ...base.targets[0]!, ...(purpose ? { purpose } : {}) }] };
+  };
+
+  it("an unlabelled environment says so, shows no badge, and no level row in the deployment preview", async () => {
+    core();
+    renderAt("/projects/prj_1/env_p/deploys");
+    await screen.findByRole("region", { name: /^部署預檢/ });
+    expect(screen.queryByText("有效等級")).toBeNull();
+    expect(document.querySelector(".hx-purpose")).toBeNull();
+  });
+
+  it("the preview shows the effective level and where it comes from (T-161)", async () => {
+    core("owner", {
+      [`GET ${B}/projects/prj_1/environments`]: { status: 200, body: page([{ ...prod, purpose: "test" }, staging]) },
+      [`GET ${E}/compose/preview`]: {
+        status: 200,
+        body: {
+          preview: { ...preview, purpose: { effective: "production", environment: "test", node: "production" } },
+        },
+      },
+    });
+    renderAt("/projects/prj_1/env_p/deploys");
+    const region = await screen.findByRole("region", { name: /^部署預檢/ });
+    const row = (await within(region).findByText("有效等級")).closest("div")!;
+    expect(within(row).getByText("正式")).toBeInTheDocument();
+    expect(row).toHaveTextContent("環境 測試 · 主機 正式");
+  });
+
+  it("an account that may not see the host gets the effective level without the host's own label", async () => {
+    core("owner", {
+      [`GET ${E}/compose/preview`]: {
+        status: 200,
+        body: { preview: { ...preview, purpose: { effective: "production", environment: "" } } },
+      },
+    });
+    renderAt("/projects/prj_1/env_p/deploys");
+    const region = await screen.findByRole("region", { name: /^部署預檢/ });
+    const row = (await within(region).findByText("有效等級")).closest("div")!;
+    expect(row).toHaveTextContent("環境 未標示");
+    expect(row).not.toHaveTextContent("主機");
+  });
+
+  it("approving a production target names the level, the environment and the host", async () => {
+    core("owner", { [`GET ${B}/change-plans/pln_1`]: { status: 200, body: { plan: planWith("production") } } });
+    renderAt("/projects/prj_1/env_p?plan=pln_1");
+    const panel = await screen.findByRole("region", { name: /^部署計畫/ });
+    await userEvent.click(await within(panel).findByRole("button", { name: "批准" }));
+    const dialog = await screen.findByRole("dialog", { name: /批准部署/ });
+    expect(within(dialog).getByText("這是正式等級：環境 production，主機 hazel-tw-01。")).toBeInTheDocument();
+  });
+
+  it.each([undefined, "test", "experimental"])(
+    "approving a target of level %s adds no production wording",
+    async (level) => {
+      core("owner", { [`GET ${B}/change-plans/pln_1`]: { status: 200, body: { plan: planWith(level) } } });
+      renderAt("/projects/prj_1/env_p?plan=pln_1");
+      const panel = await screen.findByRole("region", { name: /^部署計畫/ });
+      await userEvent.click(await within(panel).findByRole("button", { name: "批准" }));
+      const dialog = await screen.findByRole("dialog", { name: /批准部署/ });
+      expect(within(dialog).queryByText(/這是正式等級/)).toBeNull();
+    },
+  );
+
+  it("the environment's level is set from its page, with the version it was read at", async () => {
+    const c = core("owner", {
+      [`PATCH ${E}`]: { status: 200, body: { environment: { ...prod, purpose: "production", version: 2 } } },
+    });
+    renderAt("/projects/prj_1/env_p");
+    const row = (await screen.findByText("用途等級")).closest("div")!;
+    expect(row).toHaveTextContent("未標示");
+    await userEvent.click(within(row).getByRole("button", { name: "標示用途" }));
+    const dialog = await screen.findByRole("dialog", { name: "production 的用途等級" });
+    expect(within(dialog).getByRole("button", { name: "儲存" })).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "用途等級" }));
+    await userEvent.click(await screen.findByRole("option", { name: "正式" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }));
+    await waitFor(() => expect(c.callsTo(`PATCH ${E}`)).toHaveLength(1));
+    expect(c.callsTo(`PATCH ${E}`)[0]!.body).toEqual({ purpose: "production" });
+  });
+
+  it("a new environment can be created with a level", async () => {
+    const c = core("owner", {
+      [`POST ${B}/projects/prj_1/environments`]: {
+        status: 201,
+        body: { environment: { ...prod, id: "env_n", name: "lab" } },
+      },
+    });
+    renderAt("/projects/prj_1/env_p");
+    await userEvent.click(await screen.findByRole("button", { name: "環境" }));
+    const dialog = await screen.findByRole("dialog", { name: "新增 shop 的環境" });
+    await userEvent.type(within(dialog).getByLabelText("環境名稱"), "lab");
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "用途等級" }));
+    await userEvent.click(await screen.findByRole("option", { name: "實驗" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "建立環境" }));
+    await waitFor(() => expect(c.callsTo(`POST ${B}/projects/prj_1/environments`)).toHaveLength(1));
+    expect(c.callsTo(`POST ${B}/projects/prj_1/environments`)[0]!.body).toEqual({
+      name: "lab",
+      description: "",
+      purpose: "experimental",
+    });
+  });
+});
+
 describe("project page", () => {
   it("opens the first environment, frames the environments as tabs, and shows the unit", async () => {
     core();

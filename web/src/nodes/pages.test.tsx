@@ -376,6 +376,29 @@ describe("host actions", () => {
     return { u, dialog: await screen.findByRole("dialog") };
   }
 
+  it("labels a host with a purpose level, sending only what changed (ROB-005)", async () => {
+    const core = coreWith();
+    core.on(`PATCH ${B}/nodes/tw-01`, { status: 200, body: { node: { ...tw, purpose: "production", version: 2 } } });
+    const { u, dialog } = await openAction("hazel-tw-01", "改名與標籤");
+    await u.click(within(dialog).getByRole("combobox", { name: "用途等級" }));
+    await u.click(await screen.findByRole("option", { name: "正式" }));
+    await u.click(within(dialog).getByRole("button", { name: "儲存" }));
+    await waitFor(() => expect(core.callsTo(`PATCH ${B}/nodes/tw-01`)).toHaveLength(1));
+    expect(core.callsTo(`PATCH ${B}/nodes/tw-01`)[0]!.body).toEqual({ purpose: "production" });
+  });
+
+  it("shows the level next to a labelled host in the list and on its page, and nothing for an unlabelled one", async () => {
+    const core = coreWith();
+    const labelled = { ...tw, purpose: "production" };
+    core.on(`GET ${B}/nodes`, { status: 200, body: list([labelled, { ...tw, id: "jp-02", name: "hazel-jp-02" }]) });
+    core.on(`GET ${B}/nodes/tw-01`, { status: 200, body: { node: labelled } });
+    renderAt("/nodes");
+    const row = (await screen.findByRole("link", { name: "hazel-tw-01" })).closest("tr")!;
+    expect(within(row).getByText("正式")).toBeInTheDocument();
+    const other = screen.getByRole("link", { name: "hazel-jp-02" }).closest("tr")!;
+    expect(other.querySelector(".hx-purpose")).toBeNull();
+  });
+
   it("renames and re-tags with the version read, and reloads after someone else changed the host", async () => {
     const core = coreWith();
     let first = true;

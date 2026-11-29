@@ -9,6 +9,7 @@ import (
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
 	"github.com/HazelnutParadise/hazelminx/core/internal/projects"
+	"github.com/HazelnutParadise/hazelminx/core/internal/purpose"
 )
 
 // Projects, project environments and Compose units (ticket 044.1; spec 15,
@@ -470,6 +471,21 @@ func (h *projectRoutes) previewUnit(c *gin.Context) {
 	if err != nil {
 		h.fail(c, err, nil)
 		return
+	}
+	env, err := h.svc.GetEnvironment(c.Request.Context(), c.Param("id"), c.Param("envId"))
+	if err != nil {
+		h.fail(c, err, nil)
+		return
+	}
+	pv.Purpose = projects.PurposeView{Environment: env.Purpose, Effective: env.Purpose}
+	if u.Target != nil && h.s.nodePurpose != nil {
+		// A node that is gone counts as unlabelled; the target check already reports it.
+		if level, ok := h.s.nodePurpose(c.Request.Context(), u.Target.NodeID); ok {
+			pv.Purpose.Effective = purpose.Effective(env.Purpose, level)
+			if see {
+				pv.Purpose.Node = &level
+			}
+		}
 	}
 	c.JSON(http.StatusOK, composePreviewResponse{Preview: pv})
 }

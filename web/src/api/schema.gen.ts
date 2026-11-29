@@ -1235,7 +1235,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** rename, re-tag or regroup a node (identity stays the node id and key); requires If-Match */
+        /** rename, re-tag, regroup a node or set its purpose level (production, test, experimental, or empty to remove it); identity stays the node id and key; requires If-Match */
         patch: operations["updateNode"];
         trace?: never;
     };
@@ -2460,10 +2460,12 @@ export interface components {
         EnvironmentInput: {
             description: string;
             name: string;
+            purpose?: string;
         };
         EnvironmentPatch: {
             description?: string;
             name?: string;
+            purpose?: string;
         };
         Event: {
             /** Format: date-time */
@@ -3153,6 +3155,7 @@ export interface components {
             name: string;
             os: string;
             pendingSync: string[];
+            purpose: string;
             removal: components["schemas"]["Removal"];
             revocation: components["schemas"]["Revocation"];
             state: string;
@@ -3173,6 +3176,7 @@ export interface components {
         NodePatch: {
             group: string;
             name: string;
+            purpose: string;
             tags: string[];
         };
         nodeResponse: {
@@ -3320,6 +3324,7 @@ export interface components {
             deployable: boolean;
             hostChecksPending: string[];
             needsApproval: boolean;
+            purpose: components["schemas"]["PurposeView"];
             target: components["schemas"]["TargetCheck"];
         };
         Project: {
@@ -3359,6 +3364,7 @@ export interface components {
             id: string;
             name: string;
             projectId: string;
+            purpose: string;
             /** Format: date-time */
             updatedAt: string;
             /** Format: int64 */
@@ -3388,6 +3394,11 @@ export interface components {
             /** Format: int64 */
             version: number;
             workingDir: string;
+        };
+        PurposeView: {
+            effective: string;
+            environment: string;
+            node?: string;
         };
         Range: {
             max: number;
@@ -3801,6 +3812,7 @@ export interface components {
             name: string;
             node?: string;
             nodeName?: string;
+            purpose?: string;
             scope: components["schemas"]["Scope"];
             /** Format: int64 */
             version: number;

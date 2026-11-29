@@ -9,6 +9,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { PageHead } from "../shell/PageShell";
+import { PurposeBadge } from "../components/Purpose";
 import { ListFoot } from "../lists/ListFoot";
 import { useShownRows } from "../lists/useShownRows";
 import { LoadFailure, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
@@ -278,6 +279,7 @@ function HostTable({
                   <Link to={nodeHref(n.id)} className="hx-name hx-row-link">
                     <UntrustedName value={name} />
                   </Link>
+                  <PurposeBadge level={n.purpose} />
                   <div className="hx-sub">{osLine(n) || t("nodes.noHostInfo")}</div>
                   {(n.tags ?? []).length > 0 && (
                     <ul className="hx-tags" aria-label={t("nodes.fields.tags")}>

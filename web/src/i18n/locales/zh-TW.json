@@ -195,6 +195,25 @@
       "notYours": "結果只有送出這個查詢的帳號看得到。"
     }
   },
+  "purpose": {
+    "label": "用途等級",
+    "hint": "只影響畫面上的標示與確認時的文字，不改變權限。",
+    "none": "不標示",
+    "badgeTitle": "用途等級：{{level}}",
+    "level": {
+      "production": "正式",
+      "test": "測試",
+      "experimental": "實驗"
+    },
+    "effective": "有效等級",
+    "sources": "環境 {{env}} · 主機 {{node}}",
+    "sourcesEnvOnly": "環境 {{env}}",
+    "unlabelled": "未標示",
+    "set": "標示用途",
+    "setTitle": "{{name}} 的用途等級",
+    "save": "儲存",
+    "approveProduction": "這是正式等級：環境 {{env}}，主機 {{host}}。"
+  },
   "roles": {
     "owner": "擁有者",
     "platform_admin": "平台管理員",

@@ -10,6 +10,7 @@ import { DeployPanel, DeploymentsPanel } from "./Deploy";
 import { PROJECTS_WRITE, useProjectPermission, useHostName } from "./hooks";
 import { Coded, Panel, ProjectError, SeverityPill, When } from "./parts";
 import { bytes, findingKeys } from "./format";
+import { EnvironmentPurpose } from "./EnvironmentPurpose";
 import { UnitEditor } from "./UnitEditor";
 import { deploysHref, editHref, envHref } from "./paths";
 
@@ -66,6 +67,12 @@ function UnitView({
               {u.target?.nodeId
                 ? `${hostName(u.target.nodeId)} · ${u.target.engineEnvironmentId}`
                 : t("projects.unit.noTarget")}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("purpose.label")}</dt>
+            <dd>
+              <EnvironmentPurpose project={p} env={env} canWrite={canWrite} />
             </dd>
           </div>
           <div>

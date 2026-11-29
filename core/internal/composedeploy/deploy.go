@@ -19,6 +19,7 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/plans"
 	"github.com/HazelnutParadise/hazelminx/core/internal/projects"
 	"github.com/HazelnutParadise/hazelminx/core/internal/protocol"
+	"github.com/HazelnutParadise/hazelminx/core/internal/purpose"
 )
 
 // Kinds: the plan kind and its job kind share the name; compose.check is a
@@ -66,6 +67,13 @@ type Steps interface {
 type Nodes interface {
 	// Node returns the fingerprint and name of a node id.
 	Node(ctx context.Context, id string) (fingerprint, name string, err error)
+}
+
+// NodePurposes is implemented by a Nodes that knows purpose levels; without
+// it nodes count as unlabelled.
+type NodePurposes interface {
+	// NodePurpose returns the purpose level of a node id ("" when unlabelled).
+	NodePurpose(ctx context.Context, id string) (string, error)
 }
 
 // Sources rechecks a Git unit's source before it is planned or deployed
@@ -158,6 +166,7 @@ func (k PlanKind) Draft(ctx context.Context, raw json.RawMessage) (*plans.Draft,
 	t := plans.Target{Key: "compose-unit:" + u.ID, Kind: "compose-unit", ID: u.ID, Name: u.ComposeProject,
 		Environment: env.Name, Scope: projects.Scope(p.ProjectID), Version: u.Version}
 	var checks []plans.Check
+	nodeLevel := purpose.Unset
 	if u.Target != nil {
 		fp, name, err := k.D.Nodes.Node(ctx, u.Target.NodeID)
 		if err != nil {
@@ -165,11 +174,16 @@ func (k PlanKind) Draft(ctx context.Context, raw json.RawMessage) (*plans.Draft,
 		} else {
 			t.Node, t.NodeName = fp, name
 		}
+		if np, ok := k.D.Nodes.(NodePurposes); ok {
+			// A node that cannot be read counts as unlabelled; the failed check above already says so.
+			nodeLevel, _ = np.NodePurpose(ctx, u.Target.NodeID)
+		}
 		if !slices.Contains(RootfulEnvironments, u.Target.EngineEnvironmentID) {
 			checks = append(checks, plans.Check{ID: "target-rootful", Status: plans.CheckFailed, Title: "engine environment",
 				Detail: "only the root-owned Docker or Podman engine of a host can be deployed to; this environment belongs to a user"})
 		}
 	}
+	t.Purpose = purpose.Effective(env.Purpose, nodeLevel)
 	src, err := k.D.gitSource(ctx, u)
 	switch {
 	case err != nil:
@@ -696,6 +710,15 @@ type RegistryNodes struct {
 }
 
 // Node returns the fingerprint and name of node id.
+// NodePurpose returns the node's purpose level.
+func (r RegistryNodes) NodePurpose(ctx context.Context, id string) (string, error) {
+	n, err := r.Get(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	return n.Purpose, nil
+}
+
 func (r RegistryNodes) Node(ctx context.Context, id string) (string, string, error) {
 	n, err := r.Get(ctx, id)
 	if err != nil {

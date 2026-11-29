@@ -8,6 +8,8 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
+import { PurposeBadge } from "../components/Purpose";
+import { PURPOSE, purposeOf } from "../lib/purpose";
 import {
   JOB_ENDED,
   jobsApi,
@@ -91,6 +93,8 @@ export function DeployPanel({ project: p, env, unit: u }: { project: Project; en
     },
   });
   const pv = preview.data?.preview;
+  const levelName = (level: string | null | undefined) =>
+    purposeOf(level) ? t(`purpose.level.${level}`) : t("purpose.unlabelled");
   const target = pv?.target;
   const blockers = pv?.blockers ?? [];
   const pending = pv?.hostChecksPending ?? [];
@@ -145,6 +149,23 @@ export function DeployPanel({ project: p, env, unit: u }: { project: Project; en
                     )}
                   </dd>
                 </div>
+                {/* Unlabelled on both sides: no row, as no badge is shown anywhere (ROB-005). */}
+                {purposeOf(pv.purpose?.effective) && (
+                  <div>
+                    <dt>{t("purpose.effective")}</dt>
+                    <dd>
+                      <PurposeBadge level={pv.purpose?.effective} />
+                      <div className="hx-sub">
+                        {pv.purpose?.node === undefined || pv.purpose.node === null
+                          ? t("purpose.sourcesEnvOnly", { env: levelName(pv.purpose?.environment) })
+                          : t("purpose.sources", {
+                              env: levelName(pv.purpose?.environment),
+                              node: levelName(pv.purpose.node),
+                            })}
+                      </div>
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt>{t("projects.preview.engine")}</dt>
                   <dd className="hx-mono">
@@ -487,6 +508,16 @@ function ApproveDialog({
         <form onSubmit={submit}>
           <div className="hx-dialog-body hx-form">
             <p>{t("projects.approve.what", { env: env.name, host: target?.nodeName || target?.node || "—" })}</p>
+            {/* A production target is named as such, with the environment and the host (ROB-005, T-161). */}
+            {target?.purpose === PURPOSE.production && (
+              <p className="hx-approve-purpose">
+                <PurposeBadge level={target.purpose} />{" "}
+                {t("purpose.approveProduction", {
+                  env: target.environment || env.name,
+                  host: target.nodeName || target.node || "—",
+                })}
+              </p>
+            )}
             {high.length > 0 && (
               <ul className="hx-check-list">
                 {high.map((c) => (

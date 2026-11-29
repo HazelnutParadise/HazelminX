@@ -72,6 +72,13 @@ export const projectsApi = {
   create: (body: S["ProjectInput"]) => apiFetch<S["projectResponse"]>(`${BASE}/projects`, { method: "POST", body }),
   environments: (id: string, signal?: AbortSignal) =>
     readWholeList<Environment>(`${BASE}/projects/${enc(id)}/environments`, signal),
+  /** Changes an environment's own fields (here: its purpose level); `version` is the one it was read at. */
+  updateEnvironment: (id: string, envId: string, version: number, body: S["EnvironmentPatch"]) =>
+    apiFetch<{ environment: Environment }>(`${BASE}/projects/${enc(id)}/environments/${enc(envId)}`, {
+      method: "PATCH",
+      body,
+      headers: ifMatch(version),
+    }),
   createEnvironment: (id: string, body: S["EnvironmentInput"]) =>
     apiFetch<S["projectEnvironmentResponse"]>(`${BASE}/projects/${enc(id)}/environments`, { method: "POST", body }),
 

@@ -203,6 +203,25 @@
       "notYours": "Only the account that ran this query can see its result."
     }
   },
+  "purpose": {
+    "label": "Purpose level",
+    "hint": "Only changes the label on screen and the wording of confirmations; it changes no permission.",
+    "none": "No label",
+    "badgeTitle": "Purpose level: {{level}}",
+    "level": {
+      "production": "Production",
+      "test": "Test",
+      "experimental": "Experimental"
+    },
+    "effective": "Effective level",
+    "sources": "environment {{env}} · host {{node}}",
+    "sourcesEnvOnly": "environment {{env}}",
+    "unlabelled": "not labelled",
+    "set": "Set purpose",
+    "setTitle": "Purpose level of {{name}}",
+    "save": "Save",
+    "approveProduction": "This is production level: environment {{env}}, host {{host}}."
+  },
   "roles": {
     "owner": "Owner",
     "platform_admin": "Platform admin",
