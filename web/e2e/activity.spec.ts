@@ -303,3 +303,33 @@ test("hidden characters are drawn as marks, long names wrap whole, and terminal 
   }
   expect(errors).toEqual([]);
 });
+
+test("project and commit-or-branch filters go to the real Core and stay in the address (ticket 017.1)", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  const answers: number[] = [];
+  page.on("response", (r) => {
+    if (r.url().includes("/management/v1/jobs?") && r.url().includes("limit=50")) answers.push(r.status());
+  });
+  await page.goto("/activity");
+  await expect(h1(page)).toHaveText("活動");
+  const search = page.getByLabel("commit 或分支");
+  await search.fill("3f9a2c1");
+  await expect(page).toHaveURL(/[?&]q=3f9a2c1/);
+  // Core takes the filter (a refusal would be 400) and nothing on this fresh platform matches it.
+  await expect(page.getByText("沒有符合的工作")).toBeVisible();
+  await expect(page.getByText("還沒有任何工作")).toHaveCount(0);
+  expect(answers.length).toBeGreaterThan(0);
+  expect(answers.every((s) => s === 200)).toBe(true);
+  // Wildcards are text to Core, not patterns.
+  await search.fill("%");
+  await expect(page).toHaveURL(/[?&]q=%25/);
+  await expect(page.getByText("沒有符合的工作")).toBeVisible();
+  await expect(page.getByText("還沒有任何工作")).toHaveCount(0);
+  await scanAt(page, "activity with the search filled");
+  // A reload keeps what was searched.
+  await page.reload();
+  await expect(page.getByLabel("commit 或分支")).toHaveValue("%");
+  expect(errors).toEqual([]);
+});

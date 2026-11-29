@@ -233,6 +233,7 @@ func (e *Engine) Submit(ctx context.Context, req SubmitRequest) (job *Job, dedup
 		Kind:                req.Kind,
 		Params:              req.Params,
 		Requester:           req.Requester,
+		Labels:              req.Labels,
 		Approver:            req.Approver,
 		Node:                req.Node,
 		ChangePlanID:        req.ChangePlanID,

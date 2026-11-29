@@ -87,11 +87,23 @@ type SubmitRequest struct {
 	// Approver, ChangePlanID, ChangePlanDigest and RequiredPermissions are set
 	// by the change-plan service when an approved plan runs (ticket 016.1);
 	// a request through POST /jobs cannot set them.
-	Approver            string   `json:"-"`
-	ChangePlanID        string   `json:"-"`
-	ChangePlanDigest    string   `json:"-"`
-	RequiredPermissions []string `json:"-"`
+	Approver string `json:"-"`
+	// Labels say what the job is about beyond its node (LabelProject, …).
+	// Only the feature that submits the job sets them: a request body
+	// cannot, or a job could be filed under someone else's project.
+	Labels              map[string]string `json:"-"`
+	ChangePlanID        string            `json:"-"`
+	ChangePlanDigest    string            `json:"-"`
+	RequiredPermissions []string          `json:"-"`
 }
+
+// Label keys of Job.Labels.
+const (
+	LabelProject     = "project"
+	LabelEnvironment = "environment"
+	LabelCommit      = "commit"
+	LabelRef         = "ref"
+)
 
 // StepStatus is the state of a single step.
 type StepStatus string
@@ -229,6 +241,9 @@ type Job struct {
 	Approver    string          `json:"approver,omitempty"`
 	Node        string          `json:"node,omitempty"`
 	Resources   []ResourceRef   `json:"resources,omitempty"`
+	// Labels say what the job is about beyond its node: project,
+	// environment, and the commit and ref deployed, when it has them.
+	Labels map[string]string `json:"labels,omitempty"`
 	// ChangePlanID and ChangePlanDigest name the approved change plan the
 	// job carries out, when it came from one (ticket 016.1).
 	ChangePlanID     string `json:"changePlanId,omitempty"`
@@ -327,6 +342,11 @@ type ListOptions struct {
 	Kind      string
 	Node      string
 	Requester string
+	// Project: only jobs labelled with this project id.
+	Project string
+	// Search: only jobs whose commit label starts with this text or whose
+	// ref label contains it, without regard to case. No wildcards.
+	Search    string
 	Limit     int
 	Ascending bool
 	Page      paging.Query

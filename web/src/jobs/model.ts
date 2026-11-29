@@ -40,6 +40,13 @@ export function targetOf(job: Job): string {
   return [...new Set(names)].join(", ");
 }
 
+/** The branch or tag and the short commit a job deployed, when it came from Git: "main · 3f9a2c1". */
+export function sourceOf(job: Job): string {
+  const ref = (job.labels?.ref ?? "").replace(/^refs\/(heads|tags)\//, "");
+  const commit = (job.labels?.commit ?? "").slice(0, 7);
+  return [ref, commit].filter(Boolean).join(" · ");
+}
+
 /** Who started the job: a person, a schedule, or the platform itself. */
 export function requesterLabel(requester: string | undefined, names: Map<string, string>, t: TFunction): string {
   if (!requester) return t("jobs.requester.unknown");

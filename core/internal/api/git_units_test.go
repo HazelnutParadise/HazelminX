@@ -456,3 +456,50 @@ func TestGitUnitRefusesATreeWithPathsGitDoesNotAllow(t *testing.T) {
 		t.Fatal("a refused tree saved a unit")
 	}
 }
+
+// Ticket 017.1: the work centre filters jobs by project and finds them by
+// commit or branch. A deployment from Git is labelled with all three.
+func TestJobsOfAGitDeploymentAreFoundByProjectCommitAndBranch(t *testing.T) {
+	h := newGitHarness(t)
+	repo := gittest.NewRepo(t, "shop")
+	commit := repo.Commit("main", "one", map[string]string{"compose.yaml": gitCompose})
+	srv := repo.ServeHTTP(gitToken)
+	src := map[string]any{"url": srv.URL(repo), "credential": map[string]any{"kind": "token", "token": gitToken}}
+	if r := h.owner.do(http.MethodPost, h.gbase, h.body(src), nil); r.Code != 201 {
+		t.Fatalf("import: %d %s", r.Code, r.Raw)
+	}
+	jobID, j := h.execute(t)
+	labels := obj(j["labels"])
+	if labels["project"] != h.pid || labels["commit"] != commit || labels["ref"] != "main" || labels["environment"] == nil {
+		t.Fatalf("labels of the deployment job: %v", labels)
+	}
+	found := func(query string) bool {
+		t.Helper()
+		r := h.owner.do(http.MethodGet, "/management/v1/jobs?"+query, nil, nil)
+		if r.Code != 200 {
+			t.Fatalf("%s: %d %s", query, r.Code, r.Raw)
+		}
+		for _, it := range r.Body["items"].([]any) {
+			if obj(it)["id"] == jobID {
+				return true
+			}
+		}
+		return false
+	}
+	for _, q := range []string{"project=" + h.pid, "q=" + commit[:7], "q=" + strings.ToUpper(commit[:10]), "q=main", "project=" + h.pid + "&q=mai"} {
+		if !found(q) {
+			t.Errorf("%s must find the deployment", q)
+		}
+	}
+	for _, q := range []string{"project=prj_other", "q=" + commit[3:12], "q=release", "q=%25", "project=prj_other&q=main"} {
+		if found(q) {
+			t.Errorf("%s must not find the deployment", q)
+		}
+	}
+	// A request cannot label a job itself: POST /jobs refuses the field.
+	r := h.owner.do(http.MethodPost, "/management/v1/jobs",
+		map[string]any{"requestId": "spoof-1", "kind": "demo.none", "labels": map[string]string{"project": h.pid}}, nil)
+	if r.Code != http.StatusBadRequest || r.Body["code"] != CodeValidationFailed {
+		t.Fatalf("a request carrying labels: %d %s", r.Code, r.Raw)
+	}
+}

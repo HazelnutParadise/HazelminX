@@ -253,7 +253,25 @@ func (k PlanKind) Job(pl *plans.Plan) (jobs.SubmitRequest, error) {
 	}
 	t := pl.Targets[0]
 	p.UnitID, p.UnitVersion = t.ID, t.Version
-	return jobRequest(KindDeploy, p, t.Name, t.Node)
+	req, err := jobRequest(KindDeploy, p, t.Name, t.Node)
+	if err != nil {
+		return req, err
+	}
+	// The commit and ref are the ones the plan was approved with.
+	for _, c := range pl.Changes {
+		if c.Path != "source" {
+			continue
+		}
+		if after, ok := c.After.(map[string]any); ok {
+			if v, _ := after["commit"].(string); v != "" {
+				req.Labels[jobs.LabelCommit] = v
+			}
+			if v, _ := after["ref"].(string); v != "" {
+				req.Labels[jobs.LabelRef] = v
+			}
+		}
+	}
+	return req, nil
 }
 
 func jobRequest(kind string, p Params, composeProject, fingerprint string) (jobs.SubmitRequest, error) {
@@ -261,7 +279,9 @@ func jobRequest(kind string, p Params, composeProject, fingerprint string) (jobs
 	if err != nil {
 		return jobs.SubmitRequest{}, err
 	}
+	// The labels put the job under its project in the work centre.
 	return jobs.SubmitRequest{Kind: kind, Params: b, Node: fingerprint,
+		Labels:    map[string]string{jobs.LabelProject: p.ProjectID, jobs.LabelEnvironment: p.EnvironmentID},
 		Resources: []jobs.ResourceRef{{Kind: ResourceKind, ID: composeProject, Node: fingerprint}}}, nil
 }
 
@@ -281,7 +301,16 @@ func (d *Deployer) CheckRequest(ctx context.Context, projectID, envID string) (j
 	if err != nil {
 		return jobs.SubmitRequest{}, fmt.Errorf("%w: the target node is not registered", plans.ErrPrecheck)
 	}
-	return jobRequest(KindCheck, Params{ProjectID: projectID, EnvironmentID: envID, UnitID: u.ID, UnitVersion: u.Version}, u.ComposeProject, fp)
+	req, err := jobRequest(KindCheck, Params{ProjectID: projectID, EnvironmentID: envID, UnitID: u.ID, UnitVersion: u.Version}, u.ComposeProject, fp)
+	if err != nil {
+		return req, err
+	}
+	// A unit from Git is checked as the commit it was taken from. A source that cannot be read
+	// leaves the labels out; the check itself reports that problem.
+	if src, serr := d.gitSource(ctx, u); serr == nil && src != nil {
+		req.Labels[jobs.LabelCommit], req.Labels[jobs.LabelRef] = src.Commit, src.Ref
+	}
+	return req, nil
 }
 
 // ---- job handlers -----------------------------------------------------------

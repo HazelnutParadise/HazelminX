@@ -60,6 +60,8 @@ var jobsList = ListSpec{Name: "jobs", Sorts: []string{"createdAt", "updatedAt", 
 		{Name: "state", Summary: "only jobs in these states", Multi: true, Enum: jobStates()},
 		{Name: "kind", Summary: "only jobs of this kind"},
 		{Name: "node", Summary: "only jobs on this node"},
+		{Name: "project", Summary: "only jobs of this project (its id)"},
+		{Name: "q", Summary: "only jobs whose commit starts with this text or whose branch or tag contains it; case-insensitive, no wildcards"},
 	}}
 
 func jobStates() []string {
@@ -139,6 +141,12 @@ func jobListOptions(q ListQuery) jobs.ListOptions {
 	}
 	if v := q.Filters["node"]; len(v) > 0 {
 		o.Node = v[0]
+	}
+	if v := q.Filters["project"]; len(v) > 0 {
+		o.Project = v[0]
+	}
+	if v := q.Filters["q"]; len(v) > 0 {
+		o.Search = v[0]
 	}
 	return o
 }
