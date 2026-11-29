@@ -139,6 +139,17 @@ func (s *Server) RegisterNodes(reg *nodereg.Registry) {
 		n, err := reg.GetNode(ctx, id)
 		return n.Purpose, err == nil
 	}
+	s.nodeCounts = func(ctx context.Context) (map[string]int, error) {
+		all, err := reg.ListNodes(ctx, nodereg.NodeFilter{})
+		if err != nil {
+			return nil, err
+		}
+		counts := map[string]int{}
+		for _, n := range all {
+			counts[n.Connection.State]++
+		}
+		return counts, nil
+	}
 	nodeScope := func(c *gin.Context) (iam.Scope, bool, error) {
 		if _, err := reg.GetNode(c.Request.Context(), c.Param("id")); err != nil {
 			if errors.Is(err, nodereg.ErrNotFound) {
