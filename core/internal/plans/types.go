@@ -164,6 +164,10 @@ type Target struct {
 	NodeName string `json:"nodeName,omitempty"`
 	// Environment is the project environment name ("production"), when any.
 	Environment string `json:"environment,omitempty"`
+	// Purpose is the effective purpose level of the target (addendum 03
+	// mechanism three): the strictest of its node's and its environment's.
+	// Absent when neither is labelled. The approval screen names it.
+	Purpose string `json:"purpose,omitempty"`
 	// Device names the disk by its identity and as people see it.
 	Device string `json:"device,omitempty"`
 	// Scope owns the target for permissions and visibility.

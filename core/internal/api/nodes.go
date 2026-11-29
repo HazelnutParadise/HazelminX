@@ -103,6 +103,10 @@ func (s *Server) RegisterNodes(reg *nodereg.Registry) {
 	const base = "/management/v1"
 	p := s.protected
 	h := &nodeRoutes{s: s, reg: reg}
+	s.nodePurpose = func(ctx context.Context, id string) (string, bool) {
+		n, err := reg.GetNode(ctx, id)
+		return n.Purpose, err == nil
+	}
 	nodeScope := func(c *gin.Context) (iam.Scope, bool, error) {
 		if _, err := reg.GetNode(c.Request.Context(), c.Param("id")); err != nil {
 			if errors.Is(err, nodereg.ErrNotFound) {

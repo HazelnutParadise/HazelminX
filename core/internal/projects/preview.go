@@ -58,6 +58,22 @@ type Preview struct {
 	// HostChecksPending lists what is checked on the host before anything
 	// changes, in ticket 044.2.
 	HostChecksPending []string `json:"hostChecksPending"`
+	// Purpose is filled by the API, which knows the node.
+	Purpose PurposeView `json:"purpose"`
+}
+
+// PurposeView is the purpose level a deployment of the unit touches
+// (addendum 03 mechanism three).
+type PurposeView struct {
+	// Effective is the strictest of the environment's and the target
+	// node's level; "" when neither is labelled.
+	Effective string `json:"effective"`
+	// Environment is the environment's own level.
+	Environment string `json:"environment"`
+	// Node is the target node's own level. Absent when the unit has no
+	// target, or the caller may not see the node: Effective still counts
+	// the node, so the caller knows what a deployment touches.
+	Node *string `json:"node,omitempty"`
 }
 
 var hostChecks = []string{"images-reachable", "disk-space", "ports-free", "bind-mount-sources"}

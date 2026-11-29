@@ -56,6 +56,9 @@ type Server struct {
 	// nodeServices lists the Compose projects deployed to a node (set by
 	// MountComposeDeploy).
 	nodeServices func(ctx context.Context, nodeID string) ([]composedeploy.OnNode, error)
+	// nodePurpose returns a node's purpose level; ok is false when there is
+	// no such node (set by RegisterNodes).
+	nodePurpose func(ctx context.Context, nodeID string) (level string, ok bool)
 	// platform reports platform-level degradation (addendum 03 機制四);
 	// ticket 017 wires the detectors. Nil means not degraded.
 	platform func() *PlatformDegradation

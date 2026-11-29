@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
@@ -70,5 +71,72 @@ func TestPurposeLevelOfNodesAndEnvironments(t *testing.T) {
 	prjAdmin := w.createUser(w.owner, "pa2", iam.RoleProjectAdmin, iam.Scope{Kind: iam.ScopeProject, ID: w.prjShop}, "10.0.0.52")
 	if rr := prjAdmin.do(http.MethodPatch, node, map[string]any{"purpose": purpose.Test}, etag(rn)); rr.Code == http.StatusOK {
 		t.Fatalf("a project admin labelled a node: %s", rr.Raw)
+	}
+}
+
+// T-161: the node is production and the environment is test. The effective
+// level is production, and both the deployment preview and the plan a person
+// approves say so, with the environment and node names next to it.
+func TestDeploymentNamesTheEffectivePurposeLevel(t *testing.T) {
+	h := newComposeDeployHarness(t, webCompose)
+	envPath := strings.TrimSuffix(h.ubase, "/compose")
+	nodePath := "/management/v1/nodes/" + h.node
+	preview := func() map[string]any {
+		r := h.owner.do(http.MethodGet, h.ubase+"/preview", nil, nil)
+		if r.Code != http.StatusOK {
+			t.Fatalf("preview: %d %s", r.Code, r.Raw)
+		}
+		return obj(obj(r.Body["preview"])["purpose"])
+	}
+	target := func() map[string]any {
+		return obj(h.plan(t)["targets"].([]any)[0])
+	}
+
+	// Nobody labelled anything: no level anywhere, so no badge and no extra wording.
+	if p := preview(); p["effective"] != "" || p["environment"] != "" || p["node"] != "" {
+		t.Fatalf("unlabelled preview: %+v", p)
+	}
+	if _, has := target()["purpose"]; has {
+		t.Fatalf("an unlabelled target must carry no purpose: %+v", target())
+	}
+
+	r := h.owner.do(http.MethodGet, nodePath, nil, nil)
+	if r = h.owner.do(http.MethodPatch, nodePath, map[string]any{"purpose": purpose.Production}, etag(r)); r.Code != http.StatusOK {
+		t.Fatalf("label node: %d %s", r.Code, r.Raw)
+	}
+	r = h.owner.do(http.MethodGet, envPath, nil, nil)
+	if r = h.owner.do(http.MethodPatch, envPath, map[string]any{"purpose": purpose.Test}, etag(r)); r.Code != http.StatusOK {
+		t.Fatalf("label environment: %d %s", r.Code, r.Raw)
+	}
+	if p := preview(); p["effective"] != purpose.Production || p["environment"] != purpose.Test || p["node"] != purpose.Production {
+		t.Fatalf("preview: %+v", p)
+	}
+	tg := target()
+	if tg["purpose"] != purpose.Production || tg["environment"] != "production" || tg["nodeName"] != "tw-01" {
+		t.Fatalf("plan target must name the level, the environment and the node: %+v", tg)
+	}
+
+	// The other way round: the stricter of the two still wins.
+	r = h.owner.do(http.MethodGet, nodePath, nil, nil)
+	h.owner.do(http.MethodPatch, nodePath, map[string]any{"purpose": purpose.Experimental}, etag(r))
+	if p := preview(); p["effective"] != purpose.Test {
+		t.Fatalf("environment test on an experimental node: %+v", p)
+	}
+	if tg := target(); tg["purpose"] != purpose.Test {
+		t.Fatalf("plan target: %+v", tg)
+	}
+
+	// An account that may not see the node still learns what it is about to deploy to (the effective level),
+	// but not the node's own label.
+	pa := h.createUser(h.owner, "pa3", iam.RoleProjectAdmin, iam.Scope{Kind: iam.ScopeProject, ID: h.pid}, "10.0.0.61")
+	r = h.owner.do(http.MethodGet, nodePath, nil, nil)
+	h.owner.do(http.MethodPatch, nodePath, map[string]any{"purpose": purpose.Production}, etag(r))
+	rr := pa.do(http.MethodGet, h.ubase+"/preview", nil, nil)
+	p := obj(obj(rr.Body["preview"])["purpose"])
+	if p["effective"] != purpose.Production || p["environment"] != purpose.Test {
+		t.Fatalf("project admin preview: %+v", p)
+	}
+	if _, has := p["node"]; has {
+		t.Fatalf("the node's own label must not be shown to an account that may not see the node: %+v", p)
 	}
 }
