@@ -168,6 +168,7 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `compose.check` | 1 | 步驟動作：檢查一個 Compose 修訂版在主機上能不能部署，不改主機。參數與結果見下方「Compose 部署」 |
 | `compose.deploy` | 1 | 步驟動作：寫入修訂版並執行 `docker compose up --wait`。參數同 `compose.check` |
 | `compose.restore` | 1 | 步驟動作：把 Compose 專案帶回主機之前部署過的修訂版（失敗部署的回滾）。參數見下方「Compose 部署」 |
+| `host.power` | 1 | 步驟動作：把重新開機或關機交給執行器的 `host_power`。參數只有 `grant` 與 `mode`（`reboot` 或 `poweroff`）；步驟資源是 `{kind: "host", id: "self"}`；授權要列 `host.power` 並綁定模式（決策 0042）。結果 `{mode, requested: true}` 只表示 systemd 接受了要求 |
 
 Core 派送前先比對能力；Agent 沒宣告或版本較低的動作，Core 不送出，直接讓步驟失敗為 `CAPABILITY_UNSUPPORTED`。Agent 收到未宣告的動作、多餘參數欄位、別的節點、已過期、控制世代倒退或碰到工作沒保留的資源的步驟，一律回 `step_rejected`，不執行。
 
