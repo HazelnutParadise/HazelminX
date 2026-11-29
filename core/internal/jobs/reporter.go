@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"sync"
 	"time"
 )
@@ -11,18 +12,20 @@ import (
 // Log lines go to a fixed-size tail (and to events up to a cap); heartbeat
 // and progress are cheap store touches that a log flood cannot delay.
 type reporter struct {
-	e     *Engine
-	job   *Job
-	step  int
-	mu    sync.Mutex
-	tail  []string
-	drop  int
-	sent  int
-	evid  []string
-	prog  int
-	beat  bool
-	trunc bool
-	last  time.Time // last store touch; touches are throttled to one per second
+	e    *Engine
+	job  *Job
+	step int
+	mu   sync.Mutex
+	tail []string
+	drop int
+	sent int
+	evid []string
+	// evidDrop counts evidence entries past MaxStepEvidence.
+	evidDrop int
+	prog     int
+	beat     bool
+	trunc    bool
+	last     time.Time // last store touch; touches are throttled to one per second
 }
 
 func newReporter(e *Engine, j *Job, step int) *reporter {
@@ -30,6 +33,7 @@ func newReporter(e *Engine, j *Job, step int) *reporter {
 }
 
 func (r *reporter) Log(line string) {
+	line = ClipLine(line)
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if len(r.tail) >= r.e.opts.LogTail {
@@ -91,7 +95,11 @@ func (r *reporter) touch() {
 func (r *reporter) Evidence(ref string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.evid = append(r.evid, ref)
+	if len(r.evid) >= MaxStepEvidence {
+		r.evidDrop++
+		return
+	}
+	r.evid = append(r.evid, ClipLine(ref))
 }
 
 // flushInto copies what the step reported onto the record once Execute has
@@ -101,8 +109,12 @@ func (r *reporter) flushInto(step *Step, j *Job) {
 	defer r.mu.Unlock()
 	step.LogTail = append([]string(nil), r.tail...)
 	step.LogsDropped = r.drop
-	step.Evidence = append(step.Evidence, r.evid...)
-	j.Evidence = append(j.Evidence, r.evid...)
+	evid := r.evid
+	if r.evidDrop > 0 {
+		evid = append(append([]string(nil), evid...), fmt.Sprintf("[%d more evidence entries not kept]", r.evidDrop))
+	}
+	step.Evidence = append(step.Evidence, evid...)
+	j.Evidence = append(j.Evidence, evid...)
 	j.Progress = r.prog
 	if r.beat {
 		now := r.e.now()

@@ -522,6 +522,8 @@ func (e *Engine) Reconcile(ctx context.Context, id string, reports []StepReport)
 	if r == nil {
 		return nil, fmt.Errorf("%w: report for step %d is missing", ErrInvalidRequest, cur.Index)
 	}
+	// The report is the executor's own account; the record keeps a bounded part of it.
+	r.Evidence = clipEvidence(r.Evidence)
 	now := e.now()
 	switch {
 	case r.Completed:
@@ -1215,9 +1217,15 @@ func asStepError(err error, code string) *StepError {
 		if cp.Code == "" {
 			cp.Code = code
 		}
+		// The texts may come from an executor on another host; the record keeps a bounded part.
+		cp.Code = ClipLine(cp.Code)
+		cp.Summary = ClipLine(cp.Summary)
+		cp.Cause = ClipLine(cp.Cause)
+		cp.Evidence = clipEvidence(cp.Evidence)
+		cp.SuggestedActions = clipEvidence(cp.SuggestedActions)
 		return &cp
 	}
-	return &StepError{Code: code, Summary: err.Error()}
+	return &StepError{Code: code, Summary: ClipLine(err.Error())}
 }
 
 // diagFrom builds the user-facing diagnostic (ENG-009). A claimed cause is
