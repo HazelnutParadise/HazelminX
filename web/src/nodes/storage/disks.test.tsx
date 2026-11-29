@@ -248,6 +248,120 @@ describe("disks tab", () => {
     expect(within(p).getAllByText("健康", { exact: false })).toHaveLength(1); // the column head only
   });
 
+  describe("disk health from a reading (ticket 020.3, MON-003)", () => {
+    const withHealth = (sdb: Record<string, unknown>, sdd: Record<string, unknown>) => ({
+      ...view,
+      healthCollectedAt: "2026-11-29T03:05:00Z",
+      devices: (view.devices as Array<Record<string, unknown>>).map((d) =>
+        d.name === "sdb" ? { ...d, health: sdb } : d.name === "sdd" ? { ...d, health: sdd } : d,
+      ),
+    });
+    const row = async (name: string) =>
+      within(await panel("磁碟與分割區"))
+        .getByText(name)
+        .closest("tr")!;
+
+    it("a healthy disk says 健康 with its temperature; a USB bridge without SMART says so", async () => {
+      coreWith(
+        withHealth(
+          { state: "ok", reason: "", reasonCode: null, temperatureCelsius: 34 },
+          { state: "unsupported", reason: "USB bridge does not pass SMART through", reasonCode: "usb_bridge" },
+        ),
+      );
+      renderAt("/nodes/tw-01/disks");
+      const sdb = await row("sdb");
+      expect(within(sdb).getByText("健康")).toBeInTheDocument();
+      expect(within(sdb).getByText("34 °C")).toBeInTheDocument();
+      const sdd = await row("sdd");
+      expect(within(sdd).getByText("不支援")).toBeInTheDocument();
+      expect(within(sdd).getByText("USB 轉接器不轉送 SMART")).toBeInTheDocument();
+      // No temperature for it, and that is not shown as a number.
+      expect(within(sdd).getByText("尚未讀取")).toBeInTheDocument();
+      // The partition rows carry no health of their own.
+      expect(within(await row("sdb1")).queryByText("健康")).toBeNull();
+      expect(screen.getByText("1 顆健康，1 顆沒有結果")).toBeInTheDocument();
+    });
+
+    it("a worn disk lists what is wrong from the numbers, and the summary leads with it", async () => {
+      coreWith(
+        withHealth(
+          {
+            state: "warning",
+            reason: "8 reallocated sectors; 2 sectors waiting to be reallocated",
+            reasonCode: null,
+            reallocatedSectors: 8,
+            pendingSectors: 2,
+            temperatureCelsius: 41,
+          },
+          { state: "ok", reason: "", reasonCode: null },
+        ),
+      );
+      renderAt("/nodes/tw-01/disks");
+      const sdb = await row("sdb");
+      expect(within(sdb).getByText("要注意")).toBeInTheDocument();
+      expect(within(sdb).getByText(/重新配置 8 個磁區.+2 個磁區等待重新配置/)).toBeInTheDocument();
+      expect(screen.getByText("1 顆要注意")).toBeInTheDocument();
+    });
+
+    it("a failing disk is the first thing the summary says, and a reason with no numbers is shown as the host wrote it", async () => {
+      coreWith(
+        withHealth(
+          { state: "failing", reason: "the drive reports degraded reliability", reasonCode: null },
+          { state: "warning", reason: "x", reasonCode: null, mediaErrors: 3 },
+        ),
+      );
+      renderAt("/nodes/tw-01/disks");
+      const sdb = await row("sdb");
+      expect(within(sdb).getByText("故障中")).toBeInTheDocument();
+      expect(within(sdb).getByText("the drive reports degraded reliability")).toBeInTheDocument();
+      expect(within(await row("sdd")).getByText("3 次媒體錯誤")).toBeInTheDocument();
+      expect(screen.getByText("1 顆故障中")).toBeInTheDocument();
+      expect(screen.queryByText("1 顆要注意")).toBeNull();
+    });
+
+    it("a disk that could not be read this time says why, never 健康; an unknown code falls back to the host's words", async () => {
+      coreWith(
+        withHealth(
+          {
+            state: "unreadable",
+            reason: "the disk is asleep and was not woken for a health read",
+            reasonCode: "asleep",
+          },
+          { state: "unreadable", reason: "a reason from a newer agent", reasonCode: "from_the_future" },
+        ),
+      );
+      renderAt("/nodes/tw-01/disks");
+      const sdb = await row("sdb");
+      expect(within(sdb).getByText("讀不到")).toBeInTheDocument();
+      expect(within(sdb).getByText("磁碟休眠中，沒有叫醒它")).toBeInTheDocument();
+      expect(within(await row("sdd")).getByText("a reason from a newer agent")).toBeInTheDocument();
+      // 健康 appears only as the column head.
+      expect(within(await panel("磁碟與分割區")).getAllByText("健康")).toHaveLength(1);
+    });
+
+    it("when every disk is healthy the summary says so; with no reading it still says 健康尚未讀取", async () => {
+      coreWith(
+        withHealth({ state: "ok", reason: "", reasonCode: null }, { state: "ok", reason: "", reasonCode: null }),
+      );
+      renderAt("/nodes/tw-01/disks");
+      expect(await screen.findByText("都健康")).toBeInTheDocument();
+    });
+
+    it("a host without smartctl says what to install, in the tooltip of 尚未讀取", async () => {
+      const none = {
+        state: "notCollected",
+        reason: "smartctl is not installed at /usr/sbin/smartctl",
+        reasonCode: "no_tool",
+      };
+      coreWith(withHealth(none, none));
+      renderAt("/nodes/tw-01/disks");
+      const sdb = await row("sdb");
+      const cells = within(sdb).getAllByText("尚未讀取");
+      expect(cells[0]).toHaveAttribute("title", "主機沒有安裝 smartctl（smartmontools）");
+      expect(screen.getByText("健康尚未讀取")).toBeInTheDocument();
+    });
+  });
+
   it("lists every mount point on a device, as mountinfo names it by kernel name", async () => {
     const bind = { ...view.mounts[0], mountPoint: "/srv/data", device: "sdb1", configs: [] };
     coreWith({ ...view, mounts: [{ ...view.mounts[0], device: "sdb1" }, bind] });

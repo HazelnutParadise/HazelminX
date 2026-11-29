@@ -146,7 +146,12 @@ function Summary({ view: v }: { view: StorageView }) {
   return (
     <section className="hx-panel" aria-label={t("nodes.disks.summary")}>
       <div className="hx-disk-stats">
-        <Stat label={t("nodes.disks.disks")} value={disks.length} sub={t("nodes.disks.healthNotRead")} />
+        <Stat
+          label={t("nodes.disks.disks")}
+          value={disks.length}
+          sub={healthSummary(t, disks).text}
+          tone={healthSummary(t, disks).danger ? "danger" : undefined}
+        />
         <Stat
           label={t("nodes.disks.mounts")}
           value={mounts.length}
@@ -208,6 +213,74 @@ function NotRead({ reason }: { reason?: string | null }) {
       {t("nodes.disks.notRead")}
     </span>
   );
+}
+
+type DiskHealth = NonNullable<Device["health"]>;
+
+const HEALTH_TONE: Record<string, StatusTone> = {
+  ok: "ok",
+  warning: "warn",
+  failing: "danger",
+  unsupported: "info",
+  unreadable: "warn",
+};
+
+/** Why a disk has no verdict, in the reader's language when the code is known, else the host's own words. */
+function healthWhy(t: TFunction, h: DiskHealth): string {
+  return h.reasonCode ? t(`nodes.disks.why.${h.reasonCode}`, { defaultValue: h.reason ?? "" }) : (h.reason ?? "");
+}
+
+/** What is wrong with a disk that is readable, from the numbers smartctl gave. */
+function healthFindings(t: TFunction, h: DiskHealth): string[] {
+  const out: string[] = [];
+  if (h.reallocatedSectors) out.push(t("nodes.disks.finding.reallocated", { count: h.reallocatedSectors }));
+  if (h.pendingSectors) out.push(t("nodes.disks.finding.pending", { count: h.pendingSectors }));
+  if (h.mediaErrors) out.push(t("nodes.disks.finding.mediaErrors", { count: h.mediaErrors }));
+  if (h.percentageUsed != null && h.percentageUsed >= 100)
+    out.push(t("nodes.disks.finding.wornOut", { percent: h.percentageUsed }));
+  return out;
+}
+
+/**
+ * One disk's health (ticket 020.3): the verdict as a pill and, when it is not plainly healthy, the reason in
+ * a short line under it. A disk nothing has been read for says 尚未讀取, never 健康.
+ */
+function HealthCell({ health: h }: { health: DiskHealth }) {
+  const { t } = useTranslation();
+  if (h.state === "notCollected") return <NotRead reason={healthWhy(t, h)} />;
+  const tone = HEALTH_TONE[h.state ?? ""];
+  if (!tone) return <UntrustedName value={h.state ?? ""} />;
+  const readable = h.state === "warning" || h.state === "failing";
+  const findings = readable ? healthFindings(t, h) : [];
+  return (
+    <div className="hx-disk-health">
+      <StatusPill tone={tone}>{t(`nodes.disks.health.${h.state}`)}</StatusPill>
+      {h.state !== "ok" && (
+        <span className="hx-note" title={h.reason || undefined}>
+          {findings.length > 0 ? (
+            findings.join(t("nodes.listSeparator"))
+          ) : readable ? (
+            <UntrustedName value={h.reason ?? ""} />
+          ) : (
+            healthWhy(t, h)
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The line under the disk count: the worst thing first, and never "healthy" for disks nothing was read for. */
+function healthSummary(t: TFunction, disks: Device[]): { text: string; danger: boolean } {
+  const n = (state: string) => disks.filter((d) => d.health?.state === state).length;
+  const failing = n("failing");
+  const warning = n("warning");
+  const ok = n("ok");
+  if (failing > 0) return { text: t("nodes.disks.healthSum.failing", { count: failing }), danger: true };
+  if (warning > 0) return { text: t("nodes.disks.healthSum.warning", { count: warning }), danger: false };
+  if (disks.length > 0 && ok === disks.length) return { text: t("nodes.disks.healthSum.allOk"), danger: false };
+  if (ok === 0 && n("notCollected") === disks.length) return { text: t("nodes.disks.healthNotRead"), danger: false };
+  return { text: t("nodes.disks.healthSum.some", { ok, rest: disks.length - ok }), danger: false };
 }
 
 /** The mount points on a block device; mountinfo names the device by its kernel name (`sdb1`). */
@@ -276,18 +349,16 @@ function DevicesPanel({ view: v }: { view: StorageView }) {
                     <Table.Cell className="hx-mono hx-disk-pre">
                       {on.length ? on.join("\n") : swap ? "swap" : "—"}
                     </Table.Cell>
-                    <Table.Cell className="hx-disk-c3">
-                      {d.health ? (
-                        d.health.state === "notCollected" ? (
-                          <NotRead reason={d.health.reason} />
-                        ) : (
-                          t(`nodes.disks.health.${d.health.state}`, { defaultValue: d.health.state })
-                        )
-                      ) : (
+                    <Table.Cell className="hx-disk-c3">{d.health ? <HealthCell health={d.health} /> : "—"}</Table.Cell>
+                    <Table.Cell className="hx-disk-c3 hx-mono">
+                      {part || !d.health ? (
                         "—"
+                      ) : d.health.temperatureCelsius != null ? (
+                        t("nodes.disks.celsius", { value: d.health.temperatureCelsius })
+                      ) : (
+                        <NotRead reason={healthWhy(t, d.health)} />
                       )}
                     </Table.Cell>
-                    <Table.Cell className="hx-disk-c3">{part ? "—" : <NotRead />}</Table.Cell>
                   </Table.Row>
                 );
               })}

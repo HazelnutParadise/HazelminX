@@ -1018,7 +1018,8 @@
         "ok": "健康",
         "warning": "要注意",
         "failing": "故障中",
-        "unsupported": "不支援"
+        "unsupported": "不支援",
+        "unreadable": "讀不到"
       },
       "notRead": "尚未讀取",
       "mountsTitle": "掛載 · {{count}}",
@@ -1098,7 +1099,42 @@
         "mountPoint": "告警規則：所有主機的這個掛載點",
         "nodeMountPoint": "告警規則：這台主機的這個掛載點"
       },
-      "scrollTable": "表格，可左右捲動"
+      "scrollTable": "表格，可左右捲動",
+      "celsius": "{{value}} °C",
+      "healthSum": {
+        "failing_one": "{{count}} 顆故障中",
+        "failing_other": "{{count}} 顆故障中",
+        "warning_one": "{{count}} 顆要注意",
+        "warning_other": "{{count}} 顆要注意",
+        "allOk": "都健康",
+        "some": "{{ok}} 顆健康，{{rest}} 顆沒有結果"
+      },
+      "finding": {
+        "reallocated_one": "重新配置 {{count}} 個磁區",
+        "reallocated_other": "重新配置 {{count}} 個磁區",
+        "pending_one": "{{count}} 個磁區等待重新配置",
+        "pending_other": "{{count}} 個磁區等待重新配置",
+        "mediaErrors_one": "{{count}} 次媒體錯誤",
+        "mediaErrors_other": "{{count}} 次媒體錯誤",
+        "wornOut": "耐用度已用 {{percent}}%"
+      },
+      "why": {
+        "usb_bridge": "USB 轉接器不轉送 SMART",
+        "virtual_disk": "虛擬磁碟，沒有 SMART",
+        "no_smart": "裝置不支援 SMART",
+        "smart_off": "裝置的 SMART 沒有開啟",
+        "asleep": "磁碟休眠中，沒有叫醒它",
+        "open_failed": "開不了這個裝置",
+        "timeout": "磁碟太久沒回應，已停止讀取",
+        "round_timeout": "這一輪時間不夠，沒讀到這顆",
+        "no_verdict": "smartctl 沒有給出健康結論",
+        "tool_failed": "smartctl 執行失敗",
+        "never_read": "還沒讀過",
+        "read_failed": "上次讀取失敗",
+        "no_tool": "主機沒有安裝 smartctl（smartmontools）",
+        "not_in_reading": "上次讀取沒有這顆磁碟",
+        "too_many_disks": "磁碟太多，這顆沒有讀"
+      }
     },
     "listFailed": "讀不到主機清單",
     "listFailedImpact": "主機本身不受影響，上面的服務照常運作。",

@@ -2706,8 +2706,26 @@ export interface components {
             unit: components["schemas"]["projects.Unit"];
         };
         Health: {
+            /** Format: int64 */
+            availableSparePercent: number;
+            /** Format: date-time */
+            collectedAt: string;
+            /** Format: int64 */
+            mediaErrors: number;
+            /** Format: int64 */
+            pendingSectors: number;
+            /** Format: int64 */
+            percentageUsed: number;
+            /** Format: int64 */
+            powerOnHours: number;
+            protocol: string;
+            /** Format: int64 */
+            reallocatedSectors: number;
             reason: string;
+            reasonCode: string;
             state: string;
+            /** Format: int64 */
+            temperatureCelsius: number;
         };
         healthResponse: {
             checks: {
@@ -4014,6 +4032,9 @@ export interface components {
             collectedAt: string;
             configs: components["schemas"]["MountConfig"][];
             devices: components["schemas"]["Device"][];
+            /** Format: date-time */
+            healthCollectedAt: string;
+            healthError: components["schemas"]["UsageError"];
             mounts: components["schemas"]["MountView"][];
             problems: components["schemas"]["MountProblem"][];
             /** Format: date-time */
