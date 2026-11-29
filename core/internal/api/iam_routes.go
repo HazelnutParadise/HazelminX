@@ -73,6 +73,7 @@ func (s *Server) MountIAM(svc *iam.Service, opts IAMOptions) {
 	}
 	s.protected = s.engine.Group(base, s.requireSession(opts.Tokens), s.csrf(), s.enrollmentGate(), s.tokenGate(), s.readOnlyGate())
 	s.mountPlatformState()
+	s.mountSelfHealth()
 	p := s.protected
 	auth := func(op Operation) Operation { op.Auth = true; return op }
 	s.handle(p, base, auth(Operation{Method: "GET", Path: base + "/auth/session", ID: "getSession", Tag: "auth",

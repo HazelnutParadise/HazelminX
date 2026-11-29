@@ -64,6 +64,9 @@ type Server struct {
 	// ownMachineID is the machine-id of the host this server runs on, or ""
 	// when it could not be read (set by SetOwnMachineID).
 	ownMachineID string
+	// nodeCounts counts the enrolled nodes by connection state (set by
+	// RegisterNodes).
+	nodeCounts func(ctx context.Context) (map[string]int, error)
 	// platform reports platform-level degradation (addendum 03 機制四);
 	// ticket 017 wires the detectors. Nil means not degraded.
 	platform func() *PlatformDegradation

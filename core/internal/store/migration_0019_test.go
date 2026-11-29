@@ -213,6 +213,14 @@ func readBase0019(t *testing.T, db *sql.DB) {
 	}
 }
 
+// changedAfter0019 are the snapshot entries a later migration changed on
+// purpose, with the migration and why. Rows are never listed here: a later
+// migration that rebuilds a table still has to keep every row.
+var changedAfter0019 = map[string]string{
+	"idx:compose_deployments":             "0028: revision is no longer UNIQUE, a restore records the revision it brought back",
+	"schema:compose_deployments_revision": "0028: the plain index that replaces the unique one",
+}
+
 func after0019Table(table string) bool { return base0019 != nil && base0019[table] == nil }
 func after0019Column(table, col string) bool {
 	return base0019 != nil && base0019[table] != nil && !base0019[table][col]
@@ -320,13 +328,18 @@ func TestMigration0019RebuildsEveryTableAsStrict(t *testing.T) {
 	}
 	after := snapshot(t, s.DB)
 	for k, want := range before {
-		if got := after[k]; got != want {
+		if got := after[k]; got != want && changedAfter0019[k] == "" {
 			t.Errorf("%s changed:\nbefore %s\nafter  %s", k, want, got)
 		}
 	}
 	for k := range after {
-		if _, ok := before[k]; !ok {
+		if _, ok := before[k]; !ok && changedAfter0019[k] == "" {
 			t.Errorf("%s appeared: %s", k, after[k])
+		}
+	}
+	for k, why := range changedAfter0019 {
+		if strings.HasPrefix(k, "rows:") {
+			t.Errorf("%s is listed as changed (%s): rows must survive every migration", k, why)
 		}
 	}
 	var got []string

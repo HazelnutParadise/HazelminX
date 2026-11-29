@@ -16,6 +16,7 @@ import (
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/composedeploy"
 	"github.com/HazelnutParadise/hazelminx/core/internal/grants"
+	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
 	"github.com/HazelnutParadise/hazelminx/core/internal/jobs"
 	"github.com/HazelnutParadise/hazelminx/core/internal/nodes"
 	"github.com/HazelnutParadise/hazelminx/core/internal/plans"
@@ -91,13 +92,16 @@ func newComposeDeployHarness(t *testing.T, compose string) *composeDeployHarness
 	svc := projects.New(projects.Options{DB: ph.st.DB, Vault: vault, Reveal: vault, Audit: ph.svc})
 	d := &composedeploy.Deployer{Units: svc, Views: ph.es, Store: composedeploy.NewStore(ph.st.DB, nil),
 		Grants: grants.New(key, nil), Steps: agent, Nodes: composedeploy.RegistryNodes{Get: ph.reg.GetNode}}
-	for _, h := range []jobs.Handler{composedeploy.DeployHandler{D: d}, composedeploy.CheckHandler{D: d}} {
+	for _, h := range []jobs.Handler{composedeploy.DeployHandler{D: d}, composedeploy.CheckHandler{D: d}, composedeploy.RestoreHandler{D: d}} {
 		if err := e.Register(h); err != nil {
 			t.Fatal(err)
 		}
 	}
 	pl := plans.New(plans.Options{DB: ph.st.DB, Audit: ph.svc, Jobs: e})
 	if err := pl.Register(composedeploy.PlanKind{D: d}); err != nil {
+		t.Fatal(err)
+	}
+	if err := pl.Register(composedeploy.RestoreKind{D: d}); err != nil {
 		t.Fatal(err)
 	}
 	ph.srv.RegisterJobs(e)
@@ -387,5 +391,103 @@ func TestComposeDeployWithoutATargetIsRefusedBeforeAnything(t *testing.T) {
 	}
 	if len(h.agent.calls()) != 0 {
 		t.Fatal("something was sent")
+	}
+}
+
+// deployOnce runs a deployment of the unit as it is now and returns its
+// deployment record.
+func (h *composeDeployHarness) deployOnce(t *testing.T, rid string) map[string]any {
+	t.Helper()
+	pl := h.approve(t, h.plan(t))
+	r := h.owner.do(http.MethodPost, "/management/v1/change-plans/"+pl["id"].(string)+"/execute", map[string]any{"digest": pl["digest"], "requestId": rid}, nil)
+	if r.Code != 202 {
+		t.Fatalf("execute %s: %d %s", rid, r.Code, r.Raw)
+	}
+	if j := h.waitJob(t, r.Body["jobId"].(string)); j["state"] != "succeeded" {
+		t.Fatalf("deployment %s: %v", rid, j)
+	}
+	d := h.owner.do(http.MethodGet, h.ubase+"/deployments", nil, nil)
+	return obj(d.Body["deployments"].([]any)[0])
+}
+
+// Ticket 046.2 (CMP-011) over the API: an earlier healthy deployment is
+// brought back through a plan that needs approval, runs as a job of its own
+// kind, and shows up in the history as a restore.
+func TestComposeRestoreBringsBackAnEarlierDeploymentThroughAPlan(t *testing.T) {
+	h := newComposeDeployHarness(t, webCompose)
+	first := h.deployOnce(t, "deploy-1")
+	// Edit the unit and deploy again: the first deployment is now an earlier one.
+	cur := h.owner.do(http.MethodGet, h.ubase, nil, nil)
+	body := unitBody(map[string]any{"nodeId": h.node, "engineEnvironmentId": "env:/run/docker.sock"})
+	body["files"].([]map[string]any)[0]["content"] = strings.Replace(webCompose, "x-team: storefront", "x-team: checkout", 1)
+	if r := h.owner.do(http.MethodPut, h.ubase, body, etag(cur)); r.Code != 200 {
+		t.Fatalf("edit unit: %d %s", r.Code, r.Raw)
+	}
+	second := h.deployOnce(t, "deploy-2")
+	if first["revision"] == second["revision"] {
+		t.Fatalf("two deployments share a revision: %v", first["revision"])
+	}
+	eid := strings.Split(h.ubase, "/")[6]
+	restoreBody := func(deployment any) map[string]any {
+		return map[string]any{"kind": composedeploy.KindRestore, "params": map[string]any{"projectId": h.pid, "environmentId": eid, "deploymentId": deployment}}
+	}
+
+	// The running revision cannot be "restored".
+	r := h.owner.do(http.MethodPost, "/management/v1/change-plans", restoreBody(second["id"]), nil)
+	if r.Code != 201 || obj(r.Body["plan"])["executable"] == true || !strings.Contains(r.Raw, "not-current") {
+		t.Fatalf("restoring the running revision: %d %s", r.Code, r.Raw)
+	}
+	// A restore job cannot be submitted without a plan.
+	if r := h.owner.do(http.MethodPost, "/management/v1/jobs", map[string]any{"requestId": "sneak", "kind": composedeploy.KindRestore, "node": h.fp,
+		"params": map[string]any{"projectId": h.pid, "environmentId": eid, "deploymentId": first["id"]}}, nil); r.Code != http.StatusConflict || r.Body["code"] != CodeChangePlanRequired {
+		t.Fatalf("a restore job without a plan: %d %s", r.Code, r.Raw)
+	}
+	// An admin of another project gets the same answer as for a unit that does not exist.
+	other := h.createUser(h.owner, "elsewhere", iam.RoleProjectAdmin, iam.Scope{Kind: iam.ScopeProject, ID: "prj_other"}, "10.0.0.31")
+	if r := other.do(http.MethodPost, "/management/v1/change-plans", restoreBody(first["id"]), nil); r.Code != http.StatusNotFound || strings.Contains(r.Raw, first["revision"].(string)) {
+		t.Fatalf("another project's admin: %d %s", r.Code, r.Raw)
+	}
+
+	before := len(h.agent.calls())
+	r = h.owner.do(http.MethodPost, "/management/v1/change-plans", restoreBody(first["id"]), nil)
+	pl := obj(r.Body["plan"])
+	if r.Code != 201 || pl["state"] != "awaiting_approval" || obj(pl["approval"])["required"] != true || !strings.Contains(pl["summary"].(string), first["revision"].(string)) {
+		t.Fatalf("restore plan: %d %s", r.Code, r.Raw)
+	}
+	// Not before it is approved.
+	if r := h.owner.do(http.MethodPost, "/management/v1/change-plans/"+pl["id"].(string)+"/execute", map[string]any{"digest": pl["digest"], "requestId": "restore-early"}, nil); r.Code == 202 {
+		t.Fatal("an unapproved restore ran")
+	}
+	if len(h.agent.calls()) != before {
+		t.Fatal("something was sent to the agent before approval")
+	}
+	pl = h.approve(t, pl)
+	r = h.owner.do(http.MethodPost, "/management/v1/change-plans/"+pl["id"].(string)+"/execute", map[string]any{"digest": pl["digest"], "requestId": "restore-1"}, nil)
+	if r.Code != 202 {
+		t.Fatalf("execute restore: %d %s", r.Code, r.Raw)
+	}
+	if j := h.waitJob(t, r.Body["jobId"].(string)); j["state"] != "succeeded" || j["kind"] != composedeploy.KindRestore {
+		t.Fatalf("restore job: %v", j)
+	}
+	calls := h.agent.calls()
+	if len(calls) != before+1 || calls[before].Name != composedeploy.ActionRestore {
+		t.Fatalf("agent calls for the restore: %+v", calls[before:])
+	}
+	sent, _ := json.Marshal(calls[before].Params)
+	if !strings.Contains(string(sent), first["revision"].(string)) || !strings.Contains(string(sent), first["manifestDigest"].(string)) {
+		t.Fatalf("the restore names another revision: %s", sent)
+	}
+	latest := obj(h.owner.do(http.MethodGet, h.ubase+"/deployments", nil, nil).Body["deployments"].([]any)[0])
+	if latest["restoredFrom"] != first["id"] || latest["revision"] != first["revision"] || latest["state"] != "succeeded" {
+		t.Fatalf("history after the restore: %v", latest)
+	}
+	// The unit's stored files are still the edited ones.
+	if u := h.owner.do(http.MethodGet, h.ubase, nil, nil); !strings.Contains(u.Raw, "x-team: checkout") {
+		t.Fatalf("the restore changed the stored unit: %s", u.Raw)
+	}
+	// It is now the running revision: the same restore cannot be planned again.
+	r = h.owner.do(http.MethodPost, "/management/v1/change-plans", restoreBody(first["id"]), nil)
+	if r.Code != 201 || !strings.Contains(r.Raw, "not-current") {
+		t.Fatalf("restoring the restored revision again: %d %s", r.Code, r.Raw)
 	}
 }

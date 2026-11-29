@@ -1056,3 +1056,135 @@ describe("leaving the editor with unsaved changes (ticket 044.4)", () => {
     expect(fire()).toBe(true);
   });
 });
+
+describe("bringing an earlier deployment back (ticket 046.2, CMP-011)", () => {
+  const dep = (over: Record<string, unknown>) => ({
+    unitId: "unit_1",
+    unitVersion: 3,
+    composeProject: "shop-production-app",
+    manifestDigest: "x",
+    nodeId: "n1",
+    engineEnvironmentId: "env:/var/run/docker.sock",
+    state: "succeeded",
+    result: null,
+    createdBy: "u1",
+    startedAt: NOW,
+    finishedAt: NOW,
+    ...over,
+  });
+  const history = (rows: unknown[], role = "owner", over: Record<string, unknown> = {}) =>
+    core(role, { [`GET ${E}/compose/deployments`]: { status: 200, body: { deployments: rows } }, ...over });
+  const rowOf = async (revision: string) => (await screen.findByText(revision)).closest("tr")!;
+  const three = [
+    dep({ id: "dep_3", jobId: "job_3", revision: "rev3" }),
+    dep({ id: "dep_2", jobId: "job_2", revision: "rev2", state: "failed", errorCode: "X", errorMessage: "y" }),
+    dep({ id: "dep_1", jobId: "job_1", revision: "rev1" }),
+  ];
+
+  it("marks the revision that runs now and offers 回到這版 only on other healthy deployments", async () => {
+    history(three);
+    renderAt("/projects/prj_1/env_p/deploys");
+    const current = await rowOf("rev3");
+    expect(within(current).getByText("目前")).toBeInTheDocument();
+    expect(within(current).queryByRole("button", { name: /回到修訂版/ })).toBeNull();
+    expect(within(await rowOf("rev2")).queryByRole("button", { name: /回到修訂版/ })).toBeNull();
+    expect(within(await rowOf("rev1")).getByRole("button", { name: "回到修訂版 rev1" })).toBeEnabled();
+  });
+
+  it("after a rollback the rolled-back-to deployment is the current one and cannot be restored again", async () => {
+    history([
+      dep({
+        id: "dep_2",
+        jobId: "job_2",
+        revision: "rev2",
+        state: "failed",
+        errorCode: "X",
+        errorMessage: "y",
+        rolledBackTo: "dep_1",
+      }),
+      dep({ id: "dep_1", jobId: "job_1", revision: "rev1" }),
+      dep({ id: "dep_0", jobId: "job_0", revision: "rev0" }),
+    ]);
+    renderAt("/projects/prj_1/env_p/deploys");
+    expect(within(await rowOf("rev1")).getByText("目前")).toBeInTheDocument();
+    expect(within(await rowOf("rev1")).queryByRole("button", { name: /回到修訂版/ })).toBeNull();
+    expect(within(await rowOf("rev0")).getByRole("button", { name: "回到修訂版 rev0" })).toBeInTheDocument();
+  });
+
+  it("a deployment kept without its revision on the host, and one left in between, offer nothing misleading", async () => {
+    history([
+      dep({ id: "dep_2", jobId: "job_2", revision: "rev2", state: "failed", errorCode: "X", errorMessage: "y" }),
+      dep({ id: "dep_1", jobId: "job_1", revision: "rev1" }),
+      dep({ id: "dep_0", jobId: "job_0", revision: "rev0", manifestDigest: "" }),
+    ]);
+    renderAt("/projects/prj_1/env_p/deploys");
+    // The latest failed without a rollback: nothing is marked as running now.
+    await rowOf("rev1");
+    expect(screen.queryByText("目前")).toBeNull();
+    // rev1 may or may not be what runs: it can be restored. rev0 has no kept revision.
+    expect(within(await rowOf("rev1")).getByRole("button", { name: "回到修訂版 rev1" })).toBeInTheDocument();
+    expect(within(await rowOf("rev0")).queryByRole("button", { name: /回到修訂版/ })).toBeNull();
+  });
+
+  it("回到這版 makes a restore plan for that deployment and opens it; nothing runs yet", async () => {
+    const restorePlan = plan({
+      id: "pln_r",
+      kind: "compose.restore",
+      summary: "restore shop-production-app on hazel-tw-01 · production to revision rev1",
+      risk: "medium",
+      approval: { action: "projects:deploy", required: true, ownerRequired: false, autoApproved: false },
+      checks: [{ id: "unit-files-unchanged", status: "warning", title: "unit-files-unchanged", detail: "raw" }],
+      changes: [{ target: "compose-unit:unit_1", path: "revision", op: "change", before: "rev3", after: "rev1" }],
+      affected: [{ kind: "compose-project", id: "shop-production-app", name: "shop-production-app", effect: "raw" }],
+    });
+    const c = history(three, "owner", {
+      [`POST ${B}/change-plans`]: { status: 201, body: { plan: restorePlan } },
+      [`GET ${B}/change-plans/pln_r`]: { status: 200, body: { plan: restorePlan } },
+    });
+    renderAt("/projects/prj_1/env_p/deploys");
+    await userEvent.click(within(await rowOf("rev1")).getByRole("button", { name: "回到修訂版 rev1" }));
+    await waitFor(() => expect(c.callsTo(`POST ${B}/change-plans`)).toHaveLength(1));
+    expect(c.callsTo(`POST ${B}/change-plans`)[0]!.body).toEqual({
+      kind: "compose.restore",
+      params: { projectId: "prj_1", environmentId: "env_p", deploymentId: "dep_1" },
+    });
+    const panel = await screen.findByRole("region", { name: /^還原計畫/ });
+    expect(within(panel).getByText(/主機上的修訂版：rev3 → rev1/)).toBeInTheDocument();
+    expect(within(panel).getByText(/HazelminX 裡存的檔案維持現在的版本/)).toBeInTheDocument();
+    expect(within(panel).getByText(/服務會用還原的修訂版重新建立/)).toBeInTheDocument();
+    // Only the plan was made.
+    expect(c.calls.filter((x) => x.method !== "GET")).toHaveLength(1);
+  });
+
+  it("approving a restore says the stored files are not changed back and that a failure is not undone", async () => {
+    const restorePlan = plan({
+      id: "pln_r",
+      kind: "compose.restore",
+      approval: { action: "projects:deploy", required: true, ownerRequired: false, autoApproved: false },
+      checks: [],
+    });
+    history(three, "owner", { [`GET ${B}/change-plans/pln_r`]: { status: 200, body: { plan: restorePlan } } });
+    renderAt("/projects/prj_1/env_p/deploys?plan=pln_r");
+    const panel = await screen.findByRole("region", { name: /^還原計畫/ });
+    await userEvent.click(within(panel).getByRole("button", { name: "批准" }));
+    const dialog = await screen.findByRole("dialog", { name: /回到較早的版本/ });
+    expect(within(dialog).getByText(/Compose 檔案不會跟著改回去/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/還原失敗時不會自動再回到別的版本/)).toBeInTheDocument();
+  });
+
+  it("a restore that was run is shown as one, and an account without projects:deploy sees the button locked", async () => {
+    const c = history(
+      [dep({ id: "dep_r", jobId: "job_r", revision: "rev1", restoredFrom: "dep_1" }), ...three],
+      "viewer",
+    );
+    renderAt("/projects/prj_1/env_p/deploys");
+    const rows = await screen.findAllByText("rev1");
+    expect(within(rows[0]!.closest("tr")!).getByText("還原：回到 rev1")).toBeInTheDocument();
+    expect(within(rows[0]!.closest("tr")!).getByText("目前")).toBeInTheDocument();
+    // rev3 is no longer running and could be restored, by someone who may deploy.
+    const rev3 = await rowOf("rev3");
+    const locked = within(rev3).getByRole("button", { name: /回到這版|回到修訂版 rev3/ });
+    expect(locked).toBeDisabled();
+    expect(c.calls.filter((x) => x.method !== "GET")).toHaveLength(0);
+  });
+});

@@ -48,6 +48,8 @@ export const JOB_ENDED = ["succeeded", "failed", "rolled_back", "cancelled", "ne
 
 /** The change-plan kind of a Compose deployment (composedeploy.KindDeploy). */
 export const DEPLOY_KIND = "compose.deploy";
+/** The plan kind that brings an earlier deployment's revision back (ticket 046.2). */
+export const RESTORE_KIND = "compose.restore";
 
 /** Engine environments a unit can deploy to: the host's root-owned engines (composedeploy.RootfulEnvironments). */
 export const ROOTFUL_ENVIRONMENTS = ["env:/var/run/docker.sock", "env:/run/docker.sock", "env:/run/podman/podman.sock"];
@@ -122,6 +124,12 @@ export const plansApi = {
     apiFetch<{ plan: Plan }>(`${BASE}/change-plans`, {
       method: "POST",
       body: { kind: DEPLOY_KIND, params: { projectId, environmentId } },
+    }),
+  /** A plan to bring the unit back to the revision of an earlier healthy deployment. */
+  createRestore: (projectId: string, environmentId: string, deploymentId: string) =>
+    apiFetch<{ plan: Plan }>(`${BASE}/change-plans`, {
+      method: "POST",
+      body: { kind: RESTORE_KIND, params: { projectId, environmentId, deploymentId } },
     }),
   get: (id: string) => apiFetch<{ plan: Plan }>(`${BASE}/change-plans/${enc(id)}`),
   approve: (id: string, digest: string) =>
