@@ -27,15 +27,17 @@ pub const PER_DISK: Duration = Duration::from_secs(30);
 /// unreadable, so one slow host does not hold an executor slot for long.
 pub const ROUND: Duration = Duration::from_secs(300);
 
+use hazelminx_protocol::storage::disk_health_reason as code;
 pub use hazelminx_protocol::storage::{
     DiskHealth as Report, DiskHealthEntry as Disk, DiskHealthState as State,
 };
 
-fn bare(name: &str, state: State, reason: impl Into<String>) -> Disk {
+fn bare(name: &str, state: State, code: &str, reason: impl Into<String>) -> Disk {
     Disk {
         name: name.to_string(),
         state,
         reason: Some(reason.into()),
+        reason_code: Some(code.to_string()),
         model: None,
         protocol: None,
         temperature_celsius: None,
@@ -148,6 +150,7 @@ pub async fn read_within(
             disks.push(bare(
                 &name,
                 State::Unsupported,
+                code::VIRTUAL_DISK,
                 "virtual disk: the hypervisor does not pass SMART through",
             ));
             continue;
@@ -156,6 +159,7 @@ pub async fn read_within(
             disks.push(bare(
                 &name,
                 State::Unreadable,
+                code::ROUND_TIMEOUT,
                 "not read: the round ran out of time on the disks before it",
             ));
             continue;
@@ -167,6 +171,7 @@ pub async fn read_within(
             Err(_) => bare(
                 &name,
                 State::Unreadable,
+                code::TIMEOUT,
                 format!(
                     "smartctl did not answer within {} seconds and was stopped",
                     per_disk.as_secs()
@@ -175,11 +180,13 @@ pub async fn read_within(
             Ok(Err(e)) => bare(
                 &name,
                 State::Unreadable,
+                code::TOOL_FAILED,
                 format!("could not run smartctl: {e}"),
             ),
             Ok(Ok(out)) if out.truncated => bare(
                 &name,
                 State::Unreadable,
+                code::TOOL_FAILED,
                 "smartctl's answer was too long to read",
             ),
             Ok(Ok(out)) => parse(&name, out.exit_code, &out.stdout),
@@ -213,6 +220,7 @@ pub fn parse(name: &str, exit_code: Option<i32>, stdout: &[u8]) -> Disk {
         return bare(
             name,
             State::Unreadable,
+            code::TOOL_FAILED,
             match exit_code {
                 Some(c) => format!("smartctl exited with {c} and no readable answer"),
                 None => "smartctl was stopped by a signal".to_string(),
@@ -235,8 +243,9 @@ pub fn parse(name: &str, exit_code: Option<i32>, stdout: &[u8]) -> Disk {
             .any(|m| m.to_ascii_lowercase().contains(needle))
     };
 
-    let mut d = bare(name, State::Ok, "");
+    let mut d = bare(name, State::Ok, "", "");
     d.reason = None;
+    d.reason_code = None;
     d.model = v["model_name"]
         .as_str()
         .or(v["scsi_model_name"].as_str())
@@ -245,15 +254,17 @@ pub fn parse(name: &str, exit_code: Option<i32>, stdout: &[u8]) -> Disk {
     d.power_on_hours = v["power_on_time"]["hours"].as_u64();
     d.temperature_celsius = v["temperature"]["current"].as_i64();
 
-    let unreadable = |d: Disk, state: State, reason: &str| Disk {
+    let unreadable = |d: Disk, state: State, code: &str, reason: &str| Disk {
         state,
         reason: Some(reason.to_string()),
+        reason_code: Some(code.to_string()),
         ..d
     };
     if said("unknown usb bridge") {
         return unreadable(
             d,
             State::Unsupported,
+            code::USB_BRIDGE,
             "USB bridge does not pass SMART through",
         );
     }
@@ -261,6 +272,7 @@ pub fn parse(name: &str, exit_code: Option<i32>, stdout: &[u8]) -> Disk {
         return unreadable(
             d,
             State::Unreadable,
+            code::ASLEEP,
             "the disk is asleep and was not woken for a health read",
         );
     }
@@ -269,16 +281,23 @@ pub fn parse(name: &str, exit_code: Option<i32>, stdout: &[u8]) -> Disk {
         return unreadable(
             d,
             State::Unreadable,
+            code::OPEN_FAILED,
             &format!("smartctl could not open the device: {}", clip(why)),
         );
     }
     if v["smart_support"]["available"].as_bool() == Some(false) {
-        return unreadable(d, State::Unsupported, "the device does not support SMART");
+        return unreadable(
+            d,
+            State::Unsupported,
+            code::NO_SMART,
+            "the device does not support SMART",
+        );
     }
     if v["smart_support"]["enabled"].as_bool() == Some(false) {
         return unreadable(
             d,
             State::Unsupported,
+            code::SMART_OFF,
             "SMART is switched off on this device",
         );
     }
@@ -356,6 +375,7 @@ pub fn parse(name: &str, exit_code: Option<i32>, stdout: &[u8]) -> Disk {
         // smartctl answered but gave no verdict: nothing says "healthy".
         d.state = State::Unreadable;
         d.reason = Some("smartctl gave no health verdict for this device".to_string());
+        d.reason_code = Some(code::NO_VERDICT.to_string());
     }
     d
 }
@@ -536,6 +556,62 @@ mod tests {
         assert_eq!(d.model.as_deref(), Some("PERC H730"));
     }
 
+    /// Every unsupported or unreadable answer names its reason with a
+    /// fixed code; a readable disk has none.
+    #[test]
+    fn unsupported_and_unreadable_disks_carry_a_reason_code() {
+        let code = |name: &str, exit: i32, text: &str| {
+            parse(name, Some(exit), text.as_bytes()).reason_code
+        };
+        let msg = |m: &str| {
+            format!(r#"{{"smartctl":{{"exit_status":2,"messages":[{{"string":"{m}"}}]}}}}"#)
+        };
+        assert_eq!(
+            code(
+                "sdb",
+                1,
+                &msg("/dev/sdb: Unknown USB bridge [0x152d:0x0578]")
+            )
+            .as_deref(),
+            Some("usb_bridge")
+        );
+        assert_eq!(
+            code("sdc", 2, &msg("Device is in STANDBY mode, exit(2)")).as_deref(),
+            Some("asleep")
+        );
+        assert_eq!(
+            code(
+                "sdd",
+                2,
+                &msg("Smartctl open device: /dev/sdd failed: No such device")
+            )
+            .as_deref(),
+            Some("open_failed")
+        );
+        assert_eq!(
+            code("sda", 4, r#"{"smart_support":{"available":false}}"#).as_deref(),
+            Some("no_smart")
+        );
+        assert_eq!(
+            code(
+                "sda",
+                0,
+                r#"{"smart_support":{"available":true,"enabled":false}}"#
+            )
+            .as_deref(),
+            Some("smart_off")
+        );
+        assert_eq!(
+            code("sda", 0, r#"{"device":{"protocol":"SCSI"}}"#).as_deref(),
+            Some("no_verdict")
+        );
+        assert_eq!(code("sda", 1, "not json").as_deref(), Some("tool_failed"));
+        assert_eq!(code("sda", 0, ATA_OK), None);
+        // A warning's details are its numbers and reason, not a code.
+        let worn = NVME_OK.replace(r#""percentage_used":3"#, r#""percentage_used":104"#);
+        assert_eq!(code("nvme0n1", 0, &worn), None);
+    }
+
     #[test]
     fn garbage_or_a_signal_is_unreadable() {
         assert_eq!(parse("sda", Some(1), b"not json").state, State::Unreadable);
@@ -626,6 +702,8 @@ mod tests {
         assert_eq!(v["disks"][1]["name"], "sda");
         assert_eq!(v["disks"][2]["name"], "vda");
         assert_eq!(v["disks"][2]["state"], "unsupported");
+        assert_eq!(v["disks"][2]["reasonCode"], "virtual_disk");
+        assert_eq!(v["disks"][0]["reasonCode"], serde_json::Value::Null);
         assert_eq!(v["disks"][0]["temperatureCelsius"], 41);
         assert!(v["collectedAt"].as_str().unwrap().ends_with('Z'));
         assert_eq!(v["disks"].as_array().unwrap().len(), 3);
