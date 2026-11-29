@@ -17,7 +17,13 @@ export async function seedPrefs(page: Page, prefs: { mode?: Mode; lang?: Lang; s
 
 /** WCAG 2.1 A/AA through axe-core: contrast (with real composited backgrounds), names, lang, landmarks. */
 export async function axeViolations(page: Page): Promise<string[]> {
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  // Base UI's focus guards are left out: in Safari the library gives these two empty, invisible elements at
+  // the edges of a dialog role="button" so that VoiceOver can land on them and be sent back inside. They have
+  // no name by design, and the panel cannot change them (ticket 096, design gaps).
+  const r = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .exclude("[data-base-ui-focus-guard]")
+    .analyze();
   return r.violations.flatMap((v) =>
     v.nodes.map((n) => `${v.id}: ${n.target.join(" ")} — ${n.failureSummary?.split("\n")[1] ?? ""}`),
   );
@@ -148,8 +154,24 @@ export async function layoutIssues(page: Page): Promise<string[]> {
       if (r.width < min - 0.5 || r.height < min - 0.5)
         out.push(`TARGET ${Math.round(r.width)}×${Math.round(r.height)} <${min}: ${label(el)}`);
     }
-    if (document.documentElement.scrollWidth > w)
-      out.push(`PAGE-OVERFLOW +${document.documentElement.scrollWidth - w}`);
+    if (document.documentElement.scrollWidth > w) {
+      // Name what sticks out: the innermost elements whose right edge is past the viewport.
+      // Content inside a box that scrolls or clips sideways does not widen the page.
+      const contained = (el: Element) => {
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement)
+          if (getComputedStyle(p).overflowX !== "visible") return true;
+        return false;
+      };
+      const past = [...document.querySelectorAll("body *")].filter(
+        (el) => visible(el) && el.getBoundingClientRect().right > w + 0.5 && !contained(el),
+      );
+      const innermost = past.filter((el) => !past.some((o) => o !== el && el.contains(o))).slice(0, 3);
+      const who = innermost.map(
+        (el) =>
+          `${el.tagName.toLowerCase()}.${el.className} "${label(el)}" →${Math.round(el.getBoundingClientRect().right)}`,
+      );
+      out.push(`PAGE-OVERFLOW +${document.documentElement.scrollWidth - w}: ${who.join("; ")}`);
+    }
     for (const el of document.querySelectorAll("header *, main *, nav *, [role=status] *")) {
       if (!visible(el) || !el.textContent?.trim()) continue;
       const cs = getComputedStyle(el);

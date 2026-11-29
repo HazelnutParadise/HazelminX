@@ -51,10 +51,18 @@ jobs:
           path: web/dist/
           if-no-files-found: error
 
+  # Once per browser engine (ticket 096): each run starts its own Core, so the
+  # three cannot share one.
   web-e2e:
-    name: web e2e
+    name: web e2e (${{ matrix.browser }})
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      HAZELMINX_E2E_BROWSER: ${{ matrix.browser }}
     defaults:
       run:
         working-directory: web
@@ -80,14 +88,14 @@ jobs:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.sum
       - name: Install the browser Playwright is pinned to
-        run: ./node_modules/.bin/vp exec playwright install --with-deps chromium
+        run: ./node_modules/.bin/vp exec playwright install --with-deps "$HAZELMINX_E2E_BROWSER"
       # Starts a Core built from this commit on an empty data directory and
       # the dev server in front of it (e2e/start-core.sh).
       - run: ./node_modules/.bin/vp exec playwright test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: web-e2e-results
+          name: web-e2e-results-${{ matrix.browser }}
           path: |
             web/test-results/
             web/.e2e/core.log
