@@ -201,7 +201,7 @@ func TestJobCarriesTheBootTimeItStartedFrom(t *testing.T) {
 	if json.Unmarshal(req.Params, &p) != nil || p.BootTimeBefore != "2026-11-01T08:00:00Z" || p.Fingerprint != "fp-1" || p.Mode != ModeReboot {
 		t.Fatalf("params: %s", req.Params)
 	}
-	if req.Kind != Kind || req.Node != "fp-1" || len(req.Resources) != 1 || req.Resources[0].Kind != ResourceKind || req.Resources[0].Node != "fp-1" {
+	if req.Kind != Kind || req.Node != "fp-1" || len(req.Resources) != 1 || req.Resources[0].Kind != "host" || req.Resources[0].ID != "self" || req.Resources[0].Node != "fp-1" {
 		t.Fatalf("request: %+v", req)
 	}
 	// The node was replaced between the plan and its execution.

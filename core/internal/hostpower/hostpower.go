@@ -33,8 +33,10 @@ const (
 	ModeReboot   = "reboot"
 	ModePoweroff = "poweroff"
 
-	// ResourceKind locks the whole host for the job.
+	// ResourceKind and ResourceID name the host itself; the agent's action
+	// declares the same pair as what it touches.
 	ResourceKind = "host"
+	ResourceID   = "self"
 
 	// GrantLifetime is short: the executor does not remember which grants
 	// were spent, so the grant must expire before the host is back.
@@ -244,7 +246,7 @@ func (k PlanKind) Job(pl *plans.Plan) (jobs.SubmitRequest, error) {
 		return jobs.SubmitRequest{}, err
 	}
 	return jobs.SubmitRequest{Kind: Kind, Params: b, Node: n.Fingerprint,
-		Resources: []jobs.ResourceRef{{Kind: ResourceKind, ID: n.ID, Node: n.Fingerprint}}}, nil
+		Resources: []jobs.ResourceRef{{Kind: ResourceKind, ID: ResourceID, Node: n.Fingerprint}}}, nil
 }
 
 // Handler runs host.power jobs.

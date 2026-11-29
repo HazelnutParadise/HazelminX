@@ -991,6 +991,15 @@ fn spawn_action(shared: Arc<Shared>, ticket: RunTicket) {
                 },
             )
             .await
+        } else if ticket.action == crate::power::NAME {
+            crate::power::run(
+                &shared.privileged,
+                &ticket.request_id,
+                &ticket.job_id,
+                &ticket.params,
+                |_| {},
+            )
+            .await
         } else {
             actions::run(&shared.facts, &ticket.action, &ticket.params).await
         }
