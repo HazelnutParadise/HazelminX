@@ -184,6 +184,42 @@
     "offline": "This computer is offline",
     "offlineDetail": "The page shows data read before it went offline and updates when the connection is back. The hosts are not affected."
   },
+  "conflict": {
+    "title": "Someone changed this after you read it",
+    "detail": "Your edit was not sent and did not overwrite theirs.",
+    "detailVersion": "Your edit was not sent and did not overwrite theirs. Version {{version}} is saved now.",
+    "field": "Field",
+    "yours": "Your version",
+    "current": "Current version",
+    "differs": "differs",
+    "discard": "Discard my edit",
+    "reload": "Load the current version to edit"
+  },
+  "approvals": {
+    "tab": "Awaiting approval",
+    "jobsTab": "Jobs",
+    "title": "Changes awaiting approval · {{count}}",
+    "empty": {
+      "title": "Nothing awaits approval",
+      "detail": "Deployments and setting changes that need an approval are listed here. Expired or handled ones are not."
+    },
+    "col": {
+      "what": "What",
+      "risk": "Risk",
+      "by": "Requested by",
+      "expires": "Until"
+    },
+    "risk": {
+      "high": "High risk",
+      "normal": "Normal"
+    },
+    "ownerOnly": "needs an owner",
+    "open": "Open",
+    "openOf": "Open {{what}}",
+    "noScreen": "There is no screen to approve this kind of plan yet",
+    "listFailed": "The changes awaiting approval could not be read",
+    "listFailedImpact": "The plans themselves are not affected; their time limits run as usual."
+  },
   "platform": {
     "blocked": "The platform is read-only; nothing can be changed until its database recovers",
     "readOnly": {
@@ -580,8 +616,7 @@
     },
     "edit": {
       "title": "Rename and tag: {{name}}",
-      "save": "Save",
-      "reload": "Load the current values"
+      "save": "Save"
     },
     "maintenance": {
       "startTitle": "Put {{name}} into maintenance",

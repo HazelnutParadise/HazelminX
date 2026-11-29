@@ -504,6 +504,48 @@ describe("project page", () => {
   });
 });
 
+describe("editing while someone else saves (T-030)", () => {
+  it("a stale save is not sent over theirs: the conflict offers to drop the edit or load the current version", async () => {
+    let saved = { ...unit };
+    const c = core("owner", {
+      [`GET ${E}/compose`]: () => ({ status: 200, body: { unit: saved, analysis } }),
+      [`PUT ${E}/compose`]: () => {
+        // Someone else saved version 4 while this editor was open on version 3.
+        saved = { ...unit, version: 4, workingDir: "theirs" };
+        return apiError(412, "VERSION_MISMATCH", { details: { currentVersion: 4, currentETag: '"v4"' } });
+      },
+    });
+    const router = renderAt("/projects/prj_1/env_p/compose");
+    await screen.findByRole("heading", { name: "編輯 Compose" });
+    await userEvent.click(await screen.findByRole("button", { name: "儲存" }));
+    // The editor has other notices of its own; this is the conflict's.
+    const conflict = (await screen.findByText("別人在你讀取之後改過這份資料")).closest<HTMLElement>('[role="alert"]')!;
+    expect(conflict).toHaveTextContent("目前存的是第 4 版");
+    // Loading the current version reads the unit again and edits that one: the next save carries version 4.
+    c.on(`PUT ${E}/compose`, { status: 200, body: { unit: { ...unit, version: 5 }, analysis } });
+    await userEvent.click(within(conflict).getByRole("button", { name: "載入目前版本再改" }));
+    await waitFor(() => expect(screen.queryByText("別人在你讀取之後改過這份資料")).toBeNull());
+    await userEvent.click(await screen.findByRole("button", { name: "儲存" }));
+    await waitFor(() => expect(c.callsTo(`PUT ${E}/compose`)).toHaveLength(2));
+    const puts = vi.mocked(fetch).mock.calls.filter((x) => (x[1] as RequestInit)?.method === "PUT");
+    expect(new Headers((puts[0]![1] as RequestInit).headers).get("If-Match")).toBe('"v3"');
+    expect(new Headers((puts[1]![1] as RequestInit).headers).get("If-Match")).toBe('"v4"');
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/prj_1/env_p"));
+  });
+
+  it("dropping the edit leaves the editor without saving", async () => {
+    const c = core("owner", {
+      [`PUT ${E}/compose`]: apiError(412, "VERSION_MISMATCH", { details: { currentVersion: 4 } }),
+    });
+    const router = renderAt("/projects/prj_1/env_p/compose");
+    await screen.findByRole("heading", { name: "編輯 Compose" });
+    await userEvent.click(await screen.findByRole("button", { name: "儲存" }));
+    await userEvent.click(await screen.findByRole("button", { name: "放棄修改" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects/prj_1/env_p"));
+    expect(c.callsTo(`PUT ${E}/compose`)).toHaveLength(1);
+  });
+});
+
 describe("deploying", () => {
   it("a plan that needs the owner shows a locked 批准 to anyone else", async () => {
     core("project_admin", { [`GET ${B}/change-plans/pln_1`]: { status: 200, body: { plan: plan() } } });

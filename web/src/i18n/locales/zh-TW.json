@@ -176,6 +176,42 @@
     "offline": "這台電腦離線了",
     "offlineDetail": "畫面上是離線前讀到的資料，連上線後會自動更新。主機不受影響。"
   },
+  "conflict": {
+    "title": "別人在你讀取之後改過這份資料",
+    "detail": "你的修改沒有送出，也沒有蓋掉別人的。",
+    "detailVersion": "你的修改沒有送出，也沒有蓋掉別人的。目前存的是第 {{version}} 版。",
+    "field": "欄位",
+    "yours": "你的版本",
+    "current": "目前的版本",
+    "differs": "不一樣",
+    "discard": "放棄修改",
+    "reload": "載入目前版本再改"
+  },
+  "approvals": {
+    "tab": "待批准",
+    "jobsTab": "工作",
+    "title": "等待批准的變更 · {{count}}",
+    "empty": {
+      "title": "沒有等待批准的變更",
+      "detail": "需要批准的部署或設定變更會列在這裡。過期或已經處理的不會出現。"
+    },
+    "col": {
+      "what": "要做什麼",
+      "risk": "風險",
+      "by": "誰提出的",
+      "expires": "期限"
+    },
+    "risk": {
+      "high": "高風險",
+      "normal": "一般"
+    },
+    "ownerOnly": "要擁有者批准",
+    "open": "查看",
+    "openOf": "查看 {{what}}",
+    "noScreen": "這種計畫還沒有畫面可以批准",
+    "listFailed": "讀不到待批准的變更",
+    "listFailedImpact": "計畫本身不受影響，期限照常計算。"
+  },
   "platform": {
     "blocked": "平台目前只能讀取，資料庫恢復前不能變更",
     "readOnly": {
@@ -567,8 +603,7 @@
     },
     "edit": {
       "title": "改名與標籤：{{name}}",
-      "save": "儲存",
-      "reload": "載入目前的值"
+      "save": "儲存"
     },
     "maintenance": {
       "startTitle": "讓 {{name}} 進入維護",

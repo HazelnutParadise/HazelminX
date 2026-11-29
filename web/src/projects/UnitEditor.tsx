@@ -27,6 +27,8 @@ import { GuardedButton, Panel, ProjectError } from "./parts";
 import { bytes } from "./format";
 import { envHref } from "./paths";
 import { NAME_PATTERN } from "./names";
+import { VersionConflict } from "../components/VersionConflict";
+import { isApiError } from "../auth/api";
 
 /** One file in the editor. A stored secret file has no content here: it is kept unless replaced. */
 interface DraftFile {
@@ -327,7 +329,15 @@ export function UnitEditor({ project: p, env, current }: { project: Project; env
             ))}
           </ul>
         )}
-        <ProjectError error={check.error ?? save.error} />
+        {isApiError(save.error, "VERSION_MISMATCH") ? (
+          <VersionConflict
+            error={save.error}
+            onDiscard={() => void navigate(envHref(p.id, env.id))}
+            onReload={() => void qc.invalidateQueries({ queryKey: projectKeys.unit(p.id, env.id) })}
+          />
+        ) : (
+          <ProjectError error={check.error ?? save.error} />
+        )}
         <div className="hx-action-bar-buttons">
           {current && (
             <LinkButton href={envHref(p.id, env.id)} variant="secondary">

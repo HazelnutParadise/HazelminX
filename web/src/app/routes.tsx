@@ -66,6 +66,7 @@ export const routes: RouteObject[] = [
             ),
           { path: PAGES.accountSecurity.path.slice(1) + "/*", element: <AccountSecurityPage /> },
           { path: PAGES.activity.path.slice(1), element: <ActivityPage /> },
+          { path: `${PAGES.activity.path.slice(1)}/approvals`, element: <ActivityPage tab="approvals" /> },
           { path: PAGES.nodes.path.slice(1), element: <NodesPage /> },
           { path: `${PAGES.nodes.path.slice(1)}/new`, element: <AddNodePage /> },
           { path: `${PAGES.nodes.path.slice(1)}/:id/*`, element: <NodePage /> },
