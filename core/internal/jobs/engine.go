@@ -29,6 +29,11 @@ type Options struct {
 	// 200); the rest is counted as dropped.
 	MaxLogEvents int
 	PollInterval time.Duration
+	// Precheck, when set, looks at the planned job against the current
+	// environment before it is queued (a file system that is read-only or
+	// out of inodes, say). A non-nil answer fails the job in precheck,
+	// before anything was changed.
+	Precheck func(ctx context.Context, j *Job) *StepError
 	// MaxReconcileReruns caps how many times reconciliation re-runs one
 	// step, whether because it is retryable and has no completion record or
 	// because the executor says it never began (default 3). One more leaves
@@ -764,6 +769,15 @@ func (e *Engine) precheck(ctx context.Context, j *Job, h Handler, f *flight) boo
 				Summary:          fmt.Sprintf("job needs %d bytes but only %d are free above the %d-byte reserve kept for hazelminx-core", j.RequiredBytes, free-j.Budget.ReserveBytes, j.Budget.ReserveBytes),
 				Evidence:         []string{"probe://free-space"},
 				SuggestedActions: []string{"free-space", "choose-another-destination"}})
+			return false
+		}
+	}
+	if e.opts.Precheck != nil {
+		if se := e.opts.Precheck(ctx, j); se != nil {
+			if se.Code == "" {
+				se.Code = "PRECHECK_FAILED"
+			}
+			e.failPlanning(ctx, j, se)
 			return false
 		}
 	}
