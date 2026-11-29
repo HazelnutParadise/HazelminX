@@ -198,3 +198,4 @@ CI 必跑：`go test ./... && go vet`、`cargo test --workspace && cargo clippy 
 - [0034 — Core 解析 Compose 時只用上傳的內容，不讀自己主機的檔案](decisions/0034-compose-parsed-from-content-only.md)
 - [0035 — Compose 部署經高權限執行器：內容定址的暫存、綁定內容的授權憑證、執行器自己讀 Compose](decisions/0035-compose-deploy-through-executor.md)
 - [0039 — 部署失敗時由執行器以主機上保存的修訂版回到上一個健康版本](decisions/0039-compose-rollback-restores-saved-revision.md)
+- [0040 — 控制世代由伺服器在接管時發放，值取接管當下的時間](decisions/0040-control-generation-is-takeover-time.md)
