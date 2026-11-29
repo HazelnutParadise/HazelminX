@@ -260,7 +260,7 @@ pub async fn run(
 }
 
 /// Runs `act` on the executor and forwards its output as log lines.
-async fn execute(
+pub(crate) async fn execute(
     client: &Client,
     request_id: &str,
     job_id: &str,

@@ -13,6 +13,7 @@ mod identity;
 mod journal;
 mod ledger;
 mod monitor;
+mod power;
 mod steps;
 mod storage;
 
