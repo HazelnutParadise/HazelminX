@@ -346,6 +346,14 @@ func (s *Session) handle(msg any) {
 		if p := s.lookup(m.RequestID); p != nil {
 			s.deliver(m.RequestID, p, m)
 		}
+	case *protocol.DiskHealth:
+		if p := s.lookup(m.RequestID); p != nil {
+			s.deliver(m.RequestID, p, m)
+		}
+	case *protocol.DiskHealthUnavailable:
+		if p := s.lookup(m.RequestID); p != nil {
+			s.deliver(m.RequestID, p, m)
+		}
 	case *protocol.ProtocolError:
 		s.hub.opts.Logger.Warn("agent could not read a core message", "node", s.id.Fingerprint, "code", m.Code, "detail", m.Message)
 	default:

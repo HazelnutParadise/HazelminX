@@ -56,7 +56,9 @@ const (
 	CapHostMetrics = "host.metrics"
 	// CapHostStorage: host_storage, storage_usage_request / storage_usage /
 	// storage_usage_unavailable: disks, mounts and per-category usage
-	// measured by the privileged executor (ticket 030.1).
+	// measured by the privileged executor (ticket 030.1). Version 2 adds
+	// disk_health_request / disk_health / disk_health_unavailable: SMART
+	// and NVMe health read by the executor (ticket 020.3).
 	CapHostStorage = "host.storage"
 	// CapHostEngines: engines_probe / engines_report / engines_unavailable,
 	// the container engines on the host (ticket 039.1).
@@ -144,6 +146,9 @@ const (
 	TypeStorageUsageRequest  = "storage_usage_request"
 	TypeStorageUsage         = "storage_usage"
 	TypeStorageUsageUnavail  = "storage_usage_unavailable"
+	TypeDiskHealthRequest    = "disk_health_request"
+	TypeDiskHealth           = "disk_health"
+	TypeDiskHealthUnavail    = "disk_health_unavailable"
 	TypeEnginesProbe         = "engines_probe"
 	TypeEnginesReport        = "engines_report"
 	TypeEnginesUnavailable   = "engines_unavailable"
@@ -472,6 +477,9 @@ var sessionTypes = map[string]func() any{
 	TypeStorageUsageRequest:  func() any { return &StorageUsageRequest{} },
 	TypeStorageUsage:         func() any { return &StorageUsage{} },
 	TypeStorageUsageUnavail:  func() any { return &StorageUsageUnavailable{} },
+	TypeDiskHealthRequest:    func() any { return &DiskHealthRequest{} },
+	TypeDiskHealth:           func() any { return &DiskHealth{} },
+	TypeDiskHealthUnavail:    func() any { return &DiskHealthUnavailable{} },
 	TypeEnginesProbe:         func() any { return &EnginesProbe{} },
 	TypeEnginesReport:        func() any { return &EnginesReport{} },
 	TypeEnginesUnavailable:   func() any { return &EnginesUnavailable{} },

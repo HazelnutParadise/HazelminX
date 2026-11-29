@@ -120,7 +120,8 @@ pub fn capabilities() -> Vec<Capability> {
         },
         Capability {
             name: CAP_HOST_STORAGE.to_string(),
-            version: 1,
+            // 2: also answers disk_health_request (ticket 020.3).
+            version: 2,
         },
         Capability {
             name: CAP_HOST_ENGINES.to_string(),

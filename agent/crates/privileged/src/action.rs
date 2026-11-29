@@ -58,6 +58,9 @@ pub enum Action {
     /// How much of each local filesystem a fixed set of directories holds,
     /// by category (ticket 030.1). No parameters: roots and limits are fixed.
     StorageUsage {},
+    /// SMART and NVMe health of the host's disks, read with `smartctl`
+    /// (ticket 020.3). No parameters: the disks are the kernel's list.
+    DiskHealth {},
     /// Host pre-checks of one Compose revision (ticket 044.2): the files are
     /// laid out in a private temporary directory, read with the native
     /// `docker compose config`, and checked; nothing on the host changes.
@@ -86,6 +89,7 @@ impl Action {
         "ledger_export",
         "engine_inspect",
         "storage_usage",
+        "disk_health",
         "compose_check",
         "compose_deploy",
         "compose_restore",
@@ -99,6 +103,7 @@ impl Action {
             Action::LedgerExport { .. } => "ledger_export",
             Action::EngineInspect {} => "engine_inspect",
             Action::StorageUsage {} => "storage_usage",
+            Action::DiskHealth {} => "disk_health",
             Action::ComposeCheck { .. } => "compose_check",
             Action::ComposeDeploy { .. } => "compose_deploy",
             Action::ComposeRestore { .. } => "compose_restore",
@@ -115,6 +120,7 @@ impl Action {
             | Action::LedgerExport { .. }
             | Action::EngineInspect {}
             | Action::StorageUsage {}
+            | Action::DiskHealth {}
             | Action::ComposeCheck { .. } => LedgerDecl::ReadOnly,
             Action::ComposeDeploy { manifest } => {
                 let project = manifest.project.as_str();
@@ -204,7 +210,7 @@ impl Action {
             "restart_service" => Some(PERM_HOST_SERVICES_MANAGE),
             "ledger_export" => Some(PERM_HOST_LEDGER_READ),
             "engine_inspect" => Some(PERM_HOST_ENGINES_READ),
-            "storage_usage" => Some(PERM_HOST_STORAGE_READ),
+            "storage_usage" | "disk_health" => Some(PERM_HOST_STORAGE_READ),
             "compose_check" => Some(PERM_HOST_COMPOSE_CHECK),
             "compose_deploy" | "compose_restore" => Some(PERM_HOST_COMPOSE_DEPLOY),
             _ => None,

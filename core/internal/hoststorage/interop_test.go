@@ -291,6 +291,21 @@ func TestInteropAgentReportsStorage(t *testing.T) {
 			t.Fatalf("disk %s must not claim a health result: %+v", d.Name, d.Health)
 		}
 	}
+
+	// Disk health without the executor: "could not read", never a verdict
+	// (ticket 020.3). The agent declares host.storage v2 for this request.
+	if s, ok := c.hub.Session(fp); !ok || !s.Supports(protocol.CapHostStorage, 2) {
+		t.Fatal("the agent does not declare host.storage v2")
+	}
+	grant, err := c.issuer.Issue("system:disk-health", []string{GrantPermission}, GrantLifetime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := c.hub.RequestDiskHealth(ctx, fp, grant)
+	var unavailable *nodes.DiskHealthUnavailableError
+	if h != nil || !errors.As(err, &unavailable) || unavailable.Code != protocol.StorageUsageExecutorUnreachable {
+		t.Fatalf("disk health without the executor: %+v %v\n%s", h, err, logs.String())
+	}
 }
 
 func TestInteropRootHelperMeasuresWhatAgentCannotRead(t *testing.T) {
@@ -417,6 +432,43 @@ func TestInteropRootHelperMeasuresWhatAgentCannotRead(t *testing.T) {
 	}
 	t.Logf("measured %s as root for an agent running as uid %d: %+v, other %d, used %d, %d entries in %d ms",
 		found.MountPoint, nobody, found.Categories, *found.OtherBytes, *found.UsedBytes, u.Usage.Entries, u.Usage.DurationMs)
+
+	// Disk health through the real executor (ticket 020.3). This host may
+	// have no smartctl and no disk that answers SMART: the reading then
+	// says so, per disk or as a whole, and calls nothing healthy without
+	// smartctl's word.
+	grant, err := c.issuer.Issue("system:disk-health", []string{GrantPermission}, GrantLifetime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	h, err := c.hub.RequestDiskHealth(hctx, fp, grant)
+	if err != nil {
+		t.Fatalf("disk health through the executor: %v\n%s", err, logs.String())
+	}
+	if h.Health.CollectedAt.IsZero() {
+		t.Fatalf("no collection time: %+v", h.Health)
+	}
+	if h.Health.Unavailable != nil {
+		if len(h.Health.Disks) != 0 || !strings.Contains(*h.Health.Unavailable, "smartctl") {
+			t.Fatalf("unavailable reading: %+v", h.Health)
+		}
+		t.Logf("disk health as root: %s", *h.Health.Unavailable)
+		return
+	}
+	for _, d := range h.Health.Disks {
+		switch d.State {
+		case protocol.DiskHealthOK, protocol.DiskHealthWarning, protocol.DiskHealthFailing:
+		case protocol.DiskHealthUnsupported, protocol.DiskHealthUnreadable:
+			if d.Reason == nil || *d.Reason == "" {
+				t.Fatalf("disk %s is %s without a reason", d.Name, d.State)
+			}
+		default:
+			t.Fatalf("disk %s has state %q", d.Name, d.State)
+		}
+		t.Logf("disk %s: %s %v", d.Name, d.State, d.Reason)
+	}
 }
 
 func (m *memSecrets) CreateAll(ctx context.Context, ins []secrets.CreateInput) ([]secrets.Secret, error) {

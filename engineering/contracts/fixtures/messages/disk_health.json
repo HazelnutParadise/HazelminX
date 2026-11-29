@@ -1,0 +1,71 @@
+{
+  "type": "disk_health",
+  "requestId": "dhr_7a2e1c9b0d3e5f68",
+  "health": {
+    "collectedAt": "2026-11-29T03:05:00Z",
+    "unavailable": null,
+    "skipped": 0,
+    "disks": [
+      {
+        "name": "nvme0n1",
+        "state": "ok",
+        "reason": null,
+        "reasonCode": null,
+        "model": "Samsung SSD 980 PRO 1TB",
+        "protocol": "NVMe",
+        "temperatureCelsius": 41,
+        "powerOnHours": 812,
+        "reallocatedSectors": null,
+        "pendingSectors": null,
+        "percentageUsed": 3,
+        "availableSparePercent": 100,
+        "mediaErrors": 0
+      },
+      {
+        "name": "sda",
+        "state": "warning",
+        "reason": "8 reallocated sectors",
+        "reasonCode": null,
+        "model": "WDC WD40EFRX-68N32N0",
+        "protocol": "ATA",
+        "temperatureCelsius": 34,
+        "powerOnHours": 41213,
+        "reallocatedSectors": 8,
+        "pendingSectors": 0,
+        "percentageUsed": null,
+        "availableSparePercent": null,
+        "mediaErrors": null
+      },
+      {
+        "name": "sdb",
+        "state": "unsupported",
+        "reason": "USB bridge does not pass SMART through",
+        "reasonCode": "usb_bridge",
+        "model": null,
+        "protocol": null,
+        "temperatureCelsius": null,
+        "powerOnHours": null,
+        "reallocatedSectors": null,
+        "pendingSectors": null,
+        "percentageUsed": null,
+        "availableSparePercent": null,
+        "mediaErrors": null
+      },
+      {
+        "name": "vda",
+        "state": "unsupported",
+        "reason": "virtual disk: the hypervisor does not pass SMART through",
+        "reasonCode": "virtual_disk",
+        "model": null,
+        "protocol": null,
+        "temperatureCelsius": null,
+        "powerOnHours": null,
+        "reallocatedSectors": null,
+        "pendingSectors": null,
+        "percentageUsed": null,
+        "availableSparePercent": null,
+        "mediaErrors": null
+      }
+    ]
+  }
+}

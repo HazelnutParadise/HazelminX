@@ -888,6 +888,20 @@ fn handle(shared: &Arc<Shared>, msg: Message) -> Vec<Message> {
             });
             vec![]
         }
+        Message::DiskHealthRequest { request_id, grant } => {
+            // smartctl is asked disk by disk: off the session loop.
+            let (shared, request_id, grant) = (shared.clone(), request_id.clone(), grant.clone());
+            tokio::spawn(async move {
+                let answer =
+                    crate::storage::answer_health(&shared.privileged, request_id, grant).await;
+                if let Message::DiskHealthUnavailable { code, message, .. } = &answer {
+                    warn!(%code, %message, "cannot read disk health for the core");
+                }
+                shared.outbox.lock().unwrap().push(answer);
+                shared.changed.notify_one();
+            });
+            vec![]
+        }
         Message::CertificateRenew {
             request_id,
             certificate,
