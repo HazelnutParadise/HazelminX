@@ -3309,6 +3309,7 @@ export interface components {
             name: string;
             preconditions?: string[];
             recheck?: string;
+            reconcileReruns?: number;
             retryable: boolean;
             rollbackMethod?: string;
             sideEffects?: string[];

@@ -117,6 +117,8 @@ type Step struct {
 	// Retryable: running the step twice has no additional side effect, so it
 	// may be re-run after an unknown outcome without reconciliation.
 	Retryable bool `json:"retryable"`
+	// ReconcileReruns counts the times reconciliation re-ran this step.
+	ReconcileReruns int `json:"reconcileReruns,omitempty"`
 	// WaitReason explains why a requested cancel is still waiting on this step.
 	WaitReason string `json:"waitReason,omitempty"`
 	// Attempts counts how many times the step started executing, including

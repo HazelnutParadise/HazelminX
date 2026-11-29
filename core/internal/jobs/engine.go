@@ -29,8 +29,13 @@ type Options struct {
 	// 200); the rest is counted as dropped.
 	MaxLogEvents int
 	PollInterval time.Duration
-	Clock        func() time.Time
-	Logger       *slog.Logger
+	// MaxReconcileReruns caps how many times reconciliation re-runs one
+	// step, whether because it is retryable and has no completion record or
+	// because the executor says it never began (default 3). One more leaves
+	// the job in needs_attention.
+	MaxReconcileReruns int
+	Clock              func() time.Time
+	Logger             *slog.Logger
 }
 
 // Engine owns the job state machine. One engine runs per Core process; it
@@ -70,6 +75,9 @@ func New(st Store, opts Options) *Engine {
 	}
 	if opts.MaxLogEvents <= 0 {
 		opts.MaxLogEvents = 200
+	}
+	if opts.MaxReconcileReruns <= 0 {
+		opts.MaxReconcileReruns = 3
 	}
 	if opts.PollInterval <= 0 {
 		opts.PollInterval = time.Second
@@ -475,7 +483,8 @@ func (e *Engine) Recover(ctx context.Context) (RecoverReport, error) {
 // step that never began may run; a step that began but did not finish is
 // re-run only when it is retryable, rolled back when it has a method, and
 // otherwise leaves the job in needs_attention. Nothing destructive is
-// repeated on a guess.
+// repeated on a guess, and one step is re-run at most
+// Options.MaxReconcileReruns times before the job needs attention.
 func (e *Engine) Reconcile(ctx context.Context, id string, reports []StepReport) (*Job, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -521,11 +530,27 @@ func (e *Engine) Reconcile(ctx context.Context, id string, reports []StepReport)
 			return j, e.resumeFrom(ctx, j, StateVerifying, "all steps confirmed; verifying")
 		}
 		return j, e.resumeFrom(ctx, j, StateRunning, "step confirmed by executor record; continuing")
+	case (!r.Started || cur.Retryable) && cur.ReconcileReruns >= e.opts.MaxReconcileReruns:
+		// The executor's record keeps lacking the step's end (a node with
+		// almost no disk space records the start and nothing after) or even
+		// its start; running it yet again would loop.
+		cur.Status = StepUnknown
+		residue := fmt.Sprintf("step %q was run again %d times after reconciliation and the executor never recorded its end; it was not run again", cur.Name, cur.ReconcileReruns)
+		j.ErrorCode = "RECONCILE_RERUN_LIMIT"
+		j.Diagnostics = mergeDiag(j.Diagnostics, &Diagnostics{ErrorSummary: residue, Residue: []string{residue}, Evidence: r.Evidence,
+			SuggestedActions: []string{"inspect-node", "free-space", "decide-manually"}})
+		if err := e.finish(ctx, j, StateNeedsAttention, residue); err != nil {
+			return nil, err
+		}
+		e.releaseLocked(j)
+		return j, nil
 	case !r.Started:
+		cur.ReconcileReruns++
 		cur.Status = StepPending
 		cur.StartedAt = nil
 		return j, e.resumeFrom(ctx, j, StateRunning, "executor record shows the step never began; running it")
 	case cur.Retryable:
+		cur.ReconcileReruns++
 		cur.Status = StepPending
 		cur.StartedAt = nil
 		return j, e.resumeFrom(ctx, j, StateRunning, "step is safe to repeat; running it again")
