@@ -578,6 +578,9 @@
 @media (max-width: 767px) {
   .hx-conflict-actions button {
     min-height: 44px;
+  }
+}
+
 /* A table as cards on a phone (ticket 017.9): each row is a card, each cell a line with its column's name in
    front, and the row's actions sit inside the card. Columns hidden at narrower widths come back, since a card
    has room for them. Cells carry their column name in data-label; the first cell is the card's title. */
