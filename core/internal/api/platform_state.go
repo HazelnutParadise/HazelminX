@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -43,3 +44,7 @@ func (s *Server) mountPlatformState() {
 		c.JSON(http.StatusOK, out)
 	})
 }
+
+// SetOwnMachineID tells the server the machine-id of the host it runs on, so
+// a node can be recognised as that same host. Empty means it is not known.
+func (s *Server) SetOwnMachineID(id string) { s.ownMachineID = strings.TrimSpace(id) }

@@ -168,6 +168,7 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `compose.check` | 1 | 步驟動作：檢查一個 Compose 修訂版在主機上能不能部署，不改主機。參數與結果見下方「Compose 部署」 |
 | `compose.deploy` | 1 | 步驟動作：寫入修訂版並執行 `docker compose up --wait`。參數同 `compose.check` |
 | `compose.restore` | 1 | 步驟動作：把 Compose 專案帶回主機之前部署過的修訂版（失敗部署的回滾）。參數見下方「Compose 部署」 |
+| `host.power` | 1 | 步驟動作：把重新開機或關機交給執行器的 `host_power`。參數只有 `grant` 與 `mode`（`reboot` 或 `poweroff`）；步驟資源是 `{kind: "host", id: "self"}`；授權要列 `host.power` 並綁定模式（決策 0042）。結果 `{mode, requested: true}` 只表示 systemd 接受了要求 |
 
 Core 派送前先比對能力；Agent 沒宣告或版本較低的動作，Core 不送出，直接讓步驟失敗為 `CAPABILITY_UNSUPPORTED`。Agent 收到未宣告的動作、多餘參數欄位、別的節點、已過期、控制世代倒退或碰到工作沒保留的資源的步驟，一律回 `step_rejected`，不執行。
 
@@ -255,6 +256,7 @@ hazelminx-grant-v1
 
 - 讀不到的值一律是 `null`，意思是「未提供」，不是 0。
 - `host_facts` 的每個欄位是 `{"value", "source"}`，`source` 是讀取的檔案或介面（例如 `/etc/os-release`、`adjtimex`）。連線後送一次，之後只在值改變時再送。
+- `host_facts.facts.bootId` 是選填欄位（票 025.2 加入）：核心的開機識別碼，讀自 `/proc/sys/kernel/random/boot_id`。舊版 Agent 不送，Core 接受沒有這個欄位的訊息。Core 是嚴格解析，所以要先升級 Core 再升級 Agent，否則舊的 Core 會因為不認得這個欄位而拒絕整則訊息。
 - 樣本每 10 秒一筆（`intervalSeconds`），`seq` 在 Agent 執行期間每筆加 1，重啟後從 1 開始。Core 以節點與 `collectedAt` 判定重複，同一筆重送不會被算兩次。
 - 第一筆樣本沒有前一筆可比，CPU 比例與各種速率是 `null`、`cpu.cores` 是空陣列。
 - 記憶體的 `usedBytes` 是 `totalBytes - availableBytes`，頁快取與可回收 slab 算可用。沒有 `MemAvailable` 時兩者都是 `null`，不用 `MemFree` 代替。

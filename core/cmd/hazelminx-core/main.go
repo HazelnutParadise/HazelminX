@@ -29,6 +29,7 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/grants"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostledger"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostmetrics"
+	"github.com/HazelnutParadise/hazelminx/core/internal/hostpower"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hoststorage"
 	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
 	"github.com/HazelnutParadise/hazelminx/core/internal/jobs"
@@ -241,6 +242,18 @@ func run(args []string) error {
 	if err := engine.Register(composedeploy.CheckHandler{D: deployer}); err != nil {
 		return err
 	}
+	// Restarting or powering off a host (ticket 025.2). The server's own
+	// machine-id tells a node on the same machine from the others; it is
+	// unreadable off Linux, and the answer is then unknown.
+	var ownMachineID string
+	if id, err := os.ReadFile("/etc/machine-id"); err == nil {
+		ownMachineID = string(id)
+	}
+	power := &hostpower.Service{Grants: issuer, Steps: runner, Hosts: powerHosts{node: registry.GetNode, facts: hostMetrics.Facts,
+		jobs: registry.UnfinishedJobs, apps: deployer.Store.DeployedOn, machineID: ownMachineID}}
+	if err := engine.Register(hostpower.Handler{S: power}); err != nil {
+		return err
+	}
 	if err := engine.Register(composedeploy.RestoreHandler{D: deployer}); err != nil {
 		return err
 	}
@@ -261,6 +274,9 @@ func run(args []string) error {
 	// Platform degradation (addendum 03 機制四): while the database takes no
 	// writes, state-changing calls answer PLATFORM_DEGRADED.
 	router.SetPlatformState(platformState(api.DatabaseWriteProbe(st.CheckWritable, 5*time.Second, nil), guard))
+	// The host this server runs on, to tell a node on the same machine from
+	// the others (SYS-010). Unreadable off Linux: the answer is then unknown.
+	router.SetOwnMachineID(ownMachineID)
 	// Jobs mount on the authenticated group, so MountIAM must run first.
 	router.RegisterJobs(engine)
 	router.RegisterAgentConnections(hub)
@@ -279,6 +295,9 @@ func run(args []string) error {
 		return err
 	}
 	// Bringing back an earlier revision on purpose (ticket 046.2).
+	if err := changePlans.Register(hostpower.PlanKind{S: power}); err != nil {
+		return err
+	}
 	if err := changePlans.Register(composedeploy.RestoreKind{D: deployer}); err != nil {
 		return err
 	}

@@ -101,6 +101,7 @@ func (applyHandler) Verify(context.Context, *jobs.Job) (jobs.CompletionReport, e
 type plansHarness struct {
 	*harness
 	kind   *settingsKind
+	plans  *plans.Service
 	engine *jobs.Engine
 	owner  *client
 	clock  struct {
@@ -144,6 +145,7 @@ func newPlansHarness(t *testing.T) *plansHarness {
 		t.Fatal(err)
 	}
 	s.MountChangePlans(ps)
+	ph.plans = ps
 	hs.h, hs.svc, hs.srv = s.Handler(), svc, s
 	ph.owner = hs.bootstrap()
 	return ph

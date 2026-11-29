@@ -1358,6 +1358,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management/v1/nodes/{id}/power-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** what a restart or a shutdown of this host would cut off: its unfinished jobs, the applications deployed to it, and whether the HazelminX server itself runs there (yes, no, or unknown when either machine-id is missing) */
+        get: operations["getNodePowerImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/management/v1/nodes/{id}/recheck": {
         parameters: {
             query?: never;
@@ -2791,6 +2808,7 @@ export interface components {
         };
         HostFactsData: {
             arch: components["schemas"]["Fact_string"];
+            bootId?: components["schemas"]["Fact_string"];
             bootTime: components["schemas"]["Fact_string"];
             cpuModel: components["schemas"]["Fact_string"];
             hostname: components["schemas"]["Fact_string"];
@@ -3401,6 +3419,13 @@ export interface components {
             protocol: string;
             published?: string;
             target: number;
+        };
+        powerImpactResponse: {
+            applications: components["schemas"]["OnNode"][];
+            connection: string;
+            hostsPlatform: string;
+            nodeId: string;
+            unfinishedJobs: components["schemas"]["affectedJob"][];
         };
         preferencesRequest: {
             timeZone: string;
@@ -11560,6 +11585,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["latestMetricsResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    getNodePowerImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["powerImpactResponse"];
                 };
             };
             /** @description Bad Request: VALIDATION_FAILED */
