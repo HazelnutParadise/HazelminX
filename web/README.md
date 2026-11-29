@@ -36,7 +36,7 @@ vp build              # 產出 dist/
 | `src/app/navigation.ts`          | 所有頁面的路徑、圖示、側欄分組（唯一來源）                                                                                                                                                                             |
 | `src/app/routes.tsx`             | 路由；各頁目前是空殼，由各自的票填入                                                                                                                                                                                   |
 | `src/app/shellStatus.ts`         | 外殼顯示的狀態（觀測時間、告警數、工作數、沒有回應的主機、使用者）；沒有值就不顯示，不補 0。使用者由 `src/auth/RequireAuth.tsx` 從 `GET /auth/session` 填入                                                            |
-| `src/shell/`                     | 頂列、側欄、手機 chip 導覽、頁首、空頁、404、載入失敗頁、首次載入骨架（畫板 `ShellStates`）                                                                                                                            |
+| `src/shell/`                     | 頂列、側欄、手機 chip 導覽、頁首、空頁、404、載入失敗頁、首次載入骨架（畫板 `ShellStates`）；頁面狀態 `LoadFailure`、`StaleNote`、`PartialNote`、`OfflineBanner`                                                                                                                            |
 | `src/components/`                | 全系統共用元件：儲存列 `SaveBar`、主機狀態列 `HostBar`、元件停止橫條 `ComponentDownBanner`、原文＋白話摘要 `RawMessage`／`ApiErrorMessage`、狀態 pill `StatusPill`、外來文字 `UntrustedName`／`AnsiLog`／`RawNameText` |
 | `src/styles/theme-hazelminx.css` | 用 DESIGN.md 色票覆蓋 Kumo 語意 token（對映表在 `design/component-mapping.md`）                                                                                                                                        |
 | `src/i18n/`                      | i18next；`locales/zh-TW.json` 是預設與鍵的基準                                                                                                                                                                         |
@@ -47,6 +47,7 @@ vp build              # 產出 dist/
 | `src/auth/`                      | 登入、首次設定、二次驗證綁定（`/login`、`/setup`、`/enroll`）、路由守衛、重新驗證對話框、WebAuthn 轉換（畫板 Login、Setup、MfaDialogs）                                                                                |
 | `src/account/`                   | `/account/security`：第二驗證、復原碼、登入中的裝置、閒置登出（畫板 AccountSecurity）、密碼、時區                                                                                                                      |
 | `src/jobs/`                      | 「活動 › 工作」頁與工作面板：清單、依結果／類型／主機篩選、步驟與耗時、失敗原因與下一步、取消；頂列的進行中工作數（畫板 E-Jobs、E-Job）                                                                                |
+| `src/lists/`                     | 清單共用：表格底部的邊界 `ListFoot`（筆數、每頁、上限、逾時、改成背景工作）、整份讀取 `readWholeList`、分批顯示 `useShownRows`、背景查詢結果 `ListQueryResult` |
 | `src/members/`                   | 設定 › 成員：帳號與角色、邀請（連結只顯示一次）、重寄與撤回、停用與啟用；接受邀請的頁面 `/invite`；設定 › 開發者的 API Token（畫板 E-Members、E-Developer）                                                            |
 | `e2e/`                           | Playwright 測試                                                                                                                                                                                                        |
 
