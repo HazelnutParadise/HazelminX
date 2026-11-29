@@ -414,6 +414,34 @@
   justify-content: flex-end;
   gap: 8px;
 }
+/* The question a dialog asks before it drops what was typed (components/AppDialog). */
+.hx-dialog-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-kumo-hairline);
+  font-size: 13px;
+}
+/* A click on the backdrop of a dialog that holds input: the frame answers instead of closing. */
+.hx-dialog--flash {
+  animation: hx-dialog-flash 320ms ease-out;
+}
+@keyframes hx-dialog-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  30% {
+    box-shadow: 0 0 0 3px var(--color-kumo-brand);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-dialog--flash {
+    animation: none;
+    outline: 2px solid var(--color-kumo-brand);
+  }
+}
 
 .hx-visually-hidden {
   /* clip-path instead of overflow: hidden, so the layout scan does not read it as clipped text. */

@@ -193,6 +193,12 @@
     "discard": "離開，不儲存",
     "stay": "繼續編輯"
   },
+  "dialog": {
+    "unsaved": "輸入的內容還沒儲存。",
+    "keepEditing": "繼續編輯",
+    "discard": "不儲存，關閉",
+    "saveAndClose": "儲存並關閉"
+  },
   "approvals": {
     "tab": "待批准",
     "jobsTab": "工作",
@@ -600,12 +606,6 @@
       "fingerprint": "金鑰指紋",
       "id": "主機 ID",
       "createdAt": "加入時間"
-    },
-    "dialog": {
-      "unsaved": "輸入的內容還沒儲存。",
-      "keepEditing": "繼續編輯",
-      "discard": "不儲存，關閉",
-      "saveAndClose": "儲存並關閉"
     },
     "edit": {
       "title": "改名與標籤：{{name}}",

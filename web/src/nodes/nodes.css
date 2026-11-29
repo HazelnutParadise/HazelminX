@@ -301,14 +301,6 @@
   font-size: 13px;
   font-weight: 600;
 }
-.hx-dialog-ask {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-kumo-hairline);
-  font-size: 13px;
-}
 .hx-dialog-conflict,
 .hx-node-error {
   display: flex;
