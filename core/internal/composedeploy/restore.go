@@ -146,10 +146,10 @@ func (k RestoreKind) Draft(ctx context.Context, raw json.RawMessage) (*plans.Dra
 	}
 	checks = append(checks, r.Problems...)
 	checks = append(checks,
-		plans.Check{ID: "unit-files-unchanged", Status: plans.CheckWarning, Title: "stored files", Target: t.Key,
+		plans.Check{ID: "unit-files-unchanged", Status: plans.CheckWarning, Title: "unit-files-unchanged", Target: t.Key,
 			Detail: fmt.Sprintf("the host goes back to revision %s; the unit's files in HazelminX stay as they are now (version %d), and the next deployment deploys them as they are then",
 				dep.Revision, u.Version)},
-		plans.Check{ID: "settings-as-deployed", Status: plans.CheckWarning, Title: "settings of the revision", Target: t.Key,
+		plans.Check{ID: "settings-as-deployed", Status: plans.CheckWarning, Title: "settings-as-deployed", Target: t.Key,
 			Detail: "the revision runs with the settings it was deployed with, including any high-risk ones approved then; they are not checked again"})
 	var before any
 	if r.RunningKnown {

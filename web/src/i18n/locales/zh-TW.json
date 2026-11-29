@@ -1352,7 +1352,8 @@
       "title": "主機預檢"
     },
     "deployJob": {
-      "title": "部署進度"
+      "title": "部署進度",
+      "titleRestore": "還原進度"
     },
     "job": {
       "progress": "進度 {{n}}%",
@@ -1381,7 +1382,9 @@
       "checks": "預檢 · {{count}}",
       "affected": "受影響服務 · {{count}}",
       "changes": "變更 · {{count}}",
-      "withdrawReason": "從專案頁撤回"
+      "withdrawReason": "從專案頁撤回",
+      "titleRestore": "還原計畫",
+      "executeRestore": "在 {{host}} 回到這版"
     },
     "risk": {
       "low": "低",
@@ -1393,7 +1396,10 @@
       "what": "批准後，{{env}} 環境的 Compose 會部署到 {{host}}。",
       "noRollback": "部署失敗會自動回到上一個健康的版本；第一次部署沒有上一版可回，容器可能停在部分更新的狀態。",
       "typeEnv": "輸入環境名稱 {{env}} 確認",
-      "submit": "批准 {{env}}"
+      "submit": "批准 {{env}}",
+      "titleRestore": "批准把 {{name}} 在 {{host}} 回到較早的版本",
+      "whatRestore": "批准後，{{host}} 上 {{env}} 環境的服務會用那個修訂版重新建立。HazelminX 裡存的 Compose 檔案不會跟著改回去。",
+      "noRollbackRestore": "還原失敗時不會自動再回到別的版本，容器可能停在部分更新的狀態。"
     },
     "deployments": {
       "title": "部署紀錄 · {{count}}",
@@ -1405,7 +1411,11 @@
       "openPlan": "看計畫",
       "running": "主機上正在執行",
       "leftBehind": "沒回到上一版，可能只更新一部分",
-      "rolledBackTo": "已回到 {{revision}}"
+      "rolledBackTo": "已回到 {{revision}}",
+      "current": "目前",
+      "restore": "回到這版",
+      "restoreLabel": "回到修訂版 {{revision}}",
+      "restored": "還原：回到 {{revision}}"
     },
     "deployState": {
       "running": "部署中",
@@ -1511,7 +1521,13 @@
         "target-ready": "目標引擎在執行且有 Docker Compose；映像、磁碟空間、Port 與掛載路徑會在變更前於主機上檢查",
         "target engine": "目標引擎在執行且有 Docker Compose；映像、磁碟空間、Port 與掛載路徑會在變更前於主機上檢查",
         "target node": "目標主機沒有註冊",
-        "engine environment": "只能部署到主機上 root 擁有的引擎"
+        "engine environment": "只能部署到主機上 root 擁有的引擎",
+        "deployment-healthy": "只有成功的部署可以回去",
+        "manifest-kept": "這次部署早於主機保留修訂版的做法，沒有東西可以回去",
+        "same-target": "單元現在的目標主機或引擎和這次部署不同，修訂版在原本的主機上",
+        "not-current": "這個修訂版就是目前執行的版本",
+        "unit-files-unchanged": "主機回到這個修訂版；HazelminX 裡存的檔案維持現在的版本，下次部署會部署當時存的內容",
+        "settings-as-deployed": "這個修訂版沿用當時部署的設定，包括當時批准過的高風險設定，不會重新檢查"
       },
       "hostCheck": {
         "BIND_SOURCE_MISSING": "掛載來源路徑在主機上不存在",
@@ -1569,7 +1585,8 @@
         "containers-running": "所有容器都在執行"
       },
       "affected": {
-        "compose-service": "由 docker compose up 建立或重建"
+        "compose-service": "由 docker compose up 建立或重建",
+        "compose-project": "服務會用還原的修訂版重新建立"
       },
       "op": {
         "add": "新增",
@@ -1578,7 +1595,9 @@
       },
       "changePath": {
         "compose": "Compose 設定（主檔、合併檔、profiles、工作目錄）",
-        "file": "檔案 {{path}}"
+        "file": "檔案 {{path}}",
+        "revision": "主機上的修訂版：{{from}} → {{to}}",
+        "unknownRevision": "不確定"
       },
       "summary": "部署 {{name}} 到 {{host}} · {{env}}",
       "original": "原文"

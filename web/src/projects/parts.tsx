@@ -111,7 +111,10 @@ export function GuardedButton({
   loading = false,
   onClick,
   type = "button",
+  "aria-label": label,
 }: {
+  /** The button's full name when its text alone does not say what it acts on ("回到修訂版 rev1"). */
+  "aria-label"?: string;
   allowed: boolean | undefined;
   /** What is missing, shown in the tooltip ("需要 projects:deploy 權限"). */
   need: string;
@@ -128,9 +131,15 @@ export function GuardedButton({
   if (blocked || allowed === false) {
     return (
       <Tooltip content={why} render={<span tabIndex={0} className="hx-lock-wrap" />}>
-        <Button variant={variant} type={type} disabled icon={<LockIcon aria-hidden="true" />}>
+        <Button
+          variant={variant}
+          type={type}
+          disabled
+          icon={<LockIcon aria-hidden="true" />}
+          aria-label={label ? `${label}：${why}` : undefined}
+        >
           {children}
-          <span className="hx-visually-hidden">{why}</span>
+          {!label && <span className="hx-visually-hidden">{why}</span>}
         </Button>
       </Tooltip>
     );
@@ -142,6 +151,7 @@ export function GuardedButton({
       onClick={onClick}
       loading={loading}
       disabled={disabled || allowed === undefined}
+      aria-label={label}
     >
       {children}
     </Button>

@@ -258,3 +258,17 @@ func TestRestoreJobChecksAgainAndRecordsAFailure(t *testing.T) {
 		t.Fatalf("latest healthy after a failed restore: %+v", latest)
 	}
 }
+
+// The history is in the order deployments were recorded, also when several
+// started within the same second: the first row is what decides which
+// revision is shown as running.
+func TestDeploymentsAreListedInTheOrderTheyWereRecorded(t *testing.T) {
+	f := newRollbackFixture(t)
+	for _, id := range []string{"job_z", "job_a", "job_m"} {
+		f.record(t, id, "rev-"+id, "digest", StateSucceeded)
+	}
+	rows, err := f.d.Store.List(context.Background(), f.unit.ID)
+	if err != nil || len(rows) != 3 || rows[0].JobID != "job_m" || rows[1].JobID != "job_a" || rows[2].JobID != "job_z" {
+		t.Fatalf("order: %+v %v", rows, err)
+	}
+}

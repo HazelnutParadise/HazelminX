@@ -1375,7 +1375,8 @@
       "title": "Host check"
     },
     "deployJob": {
-      "title": "Deployment progress"
+      "title": "Deployment progress",
+      "titleRestore": "Restore progress"
     },
     "job": {
       "progress": "Progress {{n}}%",
@@ -1404,7 +1405,9 @@
       "checks": "Prechecks · {{count}}",
       "affected": "Affected services · {{count}}",
       "changes": "Changes · {{count}}",
-      "withdrawReason": "Withdrawn from the project page"
+      "withdrawReason": "Withdrawn from the project page",
+      "titleRestore": "Restore plan",
+      "executeRestore": "Restore on {{host}}"
     },
     "risk": {
       "low": "Low",
@@ -1416,7 +1419,10 @@
       "what": "After approval, the Compose of {{env}} is deployed to {{host}}.",
       "noRollback": "A failed deployment rolls back to the last healthy version; a first deployment has none to go back to and may be left partly updated.",
       "typeEnv": "Type the environment name {{env}} to confirm",
-      "submit": "Approve {{env}}"
+      "submit": "Approve {{env}}",
+      "titleRestore": "Approve restoring {{name}} on {{host}} to an earlier revision",
+      "whatRestore": "After approval, the services of {{env}} on {{host}} are recreated from that revision. The Compose files stored in HazelminX are not changed back.",
+      "noRollbackRestore": "A failed restore does not go on to another revision by itself; containers may be left partly updated."
     },
     "deployments": {
       "title": "Deployments · {{count}}",
@@ -1428,7 +1434,11 @@
       "openPlan": "Open plan",
       "running": "Running on the host",
       "leftBehind": "Not rolled back; may be partly updated",
-      "rolledBackTo": "Rolled back to {{revision}}"
+      "rolledBackTo": "Rolled back to {{revision}}",
+      "current": "Current",
+      "restore": "Restore",
+      "restoreLabel": "Restore revision {{revision}}",
+      "restored": "Restore: back to {{revision}}"
     },
     "deployState": {
       "running": "Deploying",
@@ -1534,7 +1544,13 @@
         "target-ready": "The target engine runs and has Docker Compose; images, disk space, ports and mount paths are checked on the host before anything changes",
         "target engine": "The target engine runs and has Docker Compose; images, disk space, ports and mount paths are checked on the host before anything changes",
         "target node": "The target host is not registered",
-        "engine environment": "Only a host's root-owned engine can be deployed to"
+        "engine environment": "Only a host's root-owned engine can be deployed to",
+        "deployment-healthy": "Only a deployment that succeeded can be restored",
+        "manifest-kept": "This deployment predates revisions being kept on the host; there is nothing to restore",
+        "same-target": "The unit now targets another host or engine than this deployment; the revision is on the earlier host",
+        "not-current": "This revision is the one running now",
+        "unit-files-unchanged": "The host goes back to this revision; the files stored in HazelminX stay as they are now, and the next deployment deploys them as they are then",
+        "settings-as-deployed": "The revision runs with the settings it was deployed with, including high-risk ones approved then; they are not checked again"
       },
       "hostCheck": {
         "BIND_SOURCE_MISSING": "A bind mount source does not exist on the host",
@@ -1592,7 +1608,8 @@
         "containers-running": "Every container is running"
       },
       "affected": {
-        "compose-service": "Created or recreated by docker compose up"
+        "compose-service": "Created or recreated by docker compose up",
+        "compose-project": "Services are recreated from the restored revision"
       },
       "op": {
         "add": "Add",
@@ -1601,7 +1618,9 @@
       },
       "changePath": {
         "compose": "Compose settings (main file, merged files, profiles, working directory)",
-        "file": "File {{path}}"
+        "file": "File {{path}}",
+        "revision": "Revision on the host: {{from}} → {{to}}",
+        "unknownRevision": "unknown"
       },
       "summary": "Deploy {{name}} to {{host}} · {{env}}",
       "original": "Original"

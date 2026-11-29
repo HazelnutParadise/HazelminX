@@ -19,6 +19,7 @@ import {
   projectsApi,
   requestId,
   TARGET_READY,
+  RESTORE_KIND,
   type Deployment,
   type Environment,
   type Job,
@@ -41,6 +42,7 @@ import {
   Coded,
 } from "./parts";
 import { findingKeys } from "./format";
+import { StatusPill } from "../components/StatusPill";
 
 const PLAN_PARAM = "plan";
 const CHECK_PARAM = "check";
@@ -300,13 +302,15 @@ function PlanPanel({
   const ownerBlocked = pl.approval?.ownerRequired && isOwner === false;
   const jobId = pl.execution?.jobId ?? "";
   const target = (pl.targets ?? [])[0];
+  // A plan that brings an earlier revision back reads differently from one that deploys the unit's files.
+  const restoring = pl.kind === RESTORE_KIND;
   return (
     <>
       <Panel
         id="hx-plan"
         title={
           <>
-            {t("projects.plan.title")} <PlanPill value={pl.state} />
+            {t(restoring ? "projects.plan.titleRestore" : "projects.plan.title")} <PlanPill value={pl.state} />
           </>
         }
         extra={
@@ -340,7 +344,9 @@ function PlanPanel({
                 loading={execute.isPending}
                 onClick={() => execute.mutate(pl)}
               >
-                {t("projects.plan.execute", { host: target?.nodeName || target?.node || "" })}
+                {t(restoring ? "projects.plan.executeRestore" : "projects.plan.execute", {
+                  host: target?.nodeName || target?.node || "",
+                })}
               </GuardedButton>
             )}
             {(pl.state === PLAN.invalidated ||
@@ -445,11 +451,16 @@ function PlanPanel({
             {(pl.changes ?? []).map((c, i) => (
               <li key={`${c.path}-${i}`}>
                 {t(`projects.code.op.${c.op}`, { defaultValue: c.op ?? "" })}{" "}
-                {c.path === "compose"
-                  ? t("projects.code.changePath.compose")
-                  : (c.path ?? "").startsWith("files/")
-                    ? t("projects.code.changePath.file", { path: (c.path ?? "").slice(6) })
-                    : c.path}
+                {c.path === "revision"
+                  ? t("projects.code.changePath.revision", {
+                      from: typeof c.before === "string" ? c.before : t("projects.code.changePath.unknownRevision"),
+                      to: typeof c.after === "string" ? c.after : "",
+                    })
+                  : c.path === "compose"
+                    ? t("projects.code.changePath.compose")
+                    : (c.path ?? "").startsWith("files/")
+                      ? t("projects.code.changePath.file", { path: (c.path ?? "").slice(6) })
+                      : c.path}
                 {c.secret ? ` (${t("projects.files.secret")})` : ""}
               </li>
             ))}
@@ -457,7 +468,14 @@ function PlanPanel({
           <ProjectError error={execute.error ?? reject.error} />
         </div>
       </Panel>
-      {jobId && <JobPanel id="hx-deploy-job" title={t("projects.deployJob.title")} jobId={jobId} deploy />}
+      {jobId && (
+        <JobPanel
+          id="hx-deploy-job"
+          title={t(restoring ? "projects.deployJob.titleRestore" : "projects.deployJob.title")}
+          jobId={jobId}
+          deploy
+        />
+      )}
       {approving && (
         <ApproveDialog
           plan={pl}
@@ -495,9 +513,13 @@ function ApproveDialog({
   const [typed, setTyped] = useState("");
   const approve = useMutation({ mutationFn: () => plansApi.approve(pl.id ?? "", pl.digest ?? ""), onSuccess: onDone });
   const target = (pl.targets ?? [])[0];
+  const restoring = pl.kind === RESTORE_KIND;
   return (
     <AppDialog
-      title={t("projects.approve.title", { name: target?.name ?? "", host: target?.nodeName || target?.node || "—" })}
+      title={t(restoring ? "projects.approve.titleRestore" : "projects.approve.title", {
+        name: target?.name ?? "",
+        host: target?.nodeName || target?.node || "—",
+      })}
       // An approval is never dismissed by a stray click, typed in or not.
       noBackdropClose
       dirty={typed !== ""}
@@ -515,7 +537,12 @@ function ApproveDialog({
         </>
       }
     >
-      <p>{t("projects.approve.what", { env: env.name, host: target?.nodeName || target?.node || "—" })}</p>
+      <p>
+        {t(restoring ? "projects.approve.whatRestore" : "projects.approve.what", {
+          env: env.name,
+          host: target?.nodeName || target?.node || "—",
+        })}
+      </p>
       {/* A production target is named as such, with the environment and the host (ROB-005, T-161). */}
       {target?.purpose === PURPOSE.production && (
         <p className="hx-approve-purpose">
@@ -536,7 +563,7 @@ function ApproveDialog({
           ))}
         </ul>
       )}
-      <Notice tone="warn">{t("projects.approve.noRollback")}</Notice>
+      <Notice tone="warn">{t(restoring ? "projects.approve.noRollbackRestore" : "projects.approve.noRollback")}</Notice>
       <Input
         label={t("projects.approve.typeEnv", { env: env.name })}
         value={typed}
@@ -677,17 +704,48 @@ function containersOf(d: Deployment): ContainerState[] {
   return Array.isArray(r?.containers) ? r.containers : [];
 }
 
+/**
+ * The deployment whose revision runs now, as far as the records say (rows are newest first): the latest one
+ * when it succeeded, or the one a failed deployment was rolled back to. Undefined when that cannot be told.
+ */
+function currentRow(rows: Deployment[]): Deployment | undefined {
+  const latest = rows[0];
+  if (!latest) return undefined;
+  if (latest.state === "succeeded") return latest;
+  if (latest.state === "failed" && latest.rolledBackTo) return rows.find((r) => r.id === latest.rolledBackTo);
+  return undefined;
+}
+
+const runningRevision = (rows: Deployment[]) => currentRow(rows)?.revision;
+
+/** Whether 回到這版 is offered: a healthy deployment whose revision is kept on the host and is not the one running. */
+const restorable = (d: Deployment, running: string | null | undefined) =>
+  d.state === "succeeded" && !!d.manifestDigest && d.revision !== running;
+
 /** The unit's deployments, newest first; a failed one says what it may have left on the host. */
 export function DeploymentsPanel({ project: p, env }: { project: Project; env: Environment }) {
   const { t } = useTranslation();
   const [, setParams] = useSearchParams();
   const hostName = useHostName();
+  const canDeploy = useProjectPermission(PROJECTS_DEPLOY, p.id);
+  const showPlan = (planId: string) =>
+    setParams((sp) => {
+      const n = new URLSearchParams(sp);
+      n.set(PLAN_PARAM, planId);
+      return n;
+    });
+  // 回到這版 makes a plan; nothing changes on the host until it is approved and run.
+  const restore = useMutation({
+    mutationFn: (deploymentId: string) => plansApi.createRestore(p.id, env.id, deploymentId),
+    onSuccess: (r) => showPlan(r.plan.id ?? ""),
+  });
   const list = useQuery({
     queryKey: projectKeys.deployments(p.id, env.id),
     queryFn: () => projectsApi.deployments(p.id, env.id),
     refetchInterval: (q) => ((q.state.data?.deployments ?? []).some((d) => d.state === "running") ? 3_000 : 30_000),
   });
   const rows = list.data?.deployments ?? [];
+  const running = runningRevision(rows);
   return (
     <Panel id="hx-deployments" title={t("projects.deployments.title", { count: rows.length })}>
       {list.isError && !list.data ? (
@@ -698,6 +756,11 @@ export function DeploymentsPanel({ project: p, env }: { project: Project; env: E
         <p className="hx-note hx-panel-note">{list.data ? t("projects.deployments.none") : t("projects.loading")}</p>
       ) : (
         <div className="hx-table-wrap">
+          {restore.isError && (
+            <div className="hx-panel-body">
+              <ProjectError error={restore.error} />
+            </div>
+          )}
           <Table className="hx-table hx-deployments hx-stack-sm">
             <Table.Header>
               <Table.Row>
@@ -714,21 +777,17 @@ export function DeploymentsPanel({ project: p, env }: { project: Project; env: E
                   <Table.Row key={d.id}>
                     <Table.Cell className="hx-mono">
                       {d.revision}
+                      {running === d.revision && d.state === "succeeded" && d.id === currentRow(rows)?.id && (
+                        <>
+                          {" "}
+                          <StatusPill tone="info">{t("projects.deployments.current")}</StatusPill>
+                        </>
+                      )}
                       <div className="hx-sub">
                         {hostName(d.nodeId)} · {t("projects.unit.versionValue", { version: d.unitVersion })}
                       </div>
                       {d.planId && (
-                        <button
-                          type="button"
-                          className="hx-link-btn"
-                          onClick={() =>
-                            setParams((sp) => {
-                              const n = new URLSearchParams(sp);
-                              n.set(PLAN_PARAM, d.planId ?? "");
-                              return n;
-                            })
-                          }
-                        >
+                        <button type="button" className="hx-link-btn" onClick={() => showPlan(d.planId ?? "")}>
                           {t("projects.deployments.openPlan")}
                         </button>
                       )}
@@ -772,6 +831,27 @@ export function DeploymentsPanel({ project: p, env }: { project: Project; env: E
                         </ul>
                       )}
                       {d.state === "running" && <span className="hx-note">{t("projects.deployments.running")}</span>}
+                      {d.restoredFrom && (
+                        <div className="hx-sub">
+                          {t("projects.deployments.restored", {
+                            revision: d.revision,
+                          })}
+                        </div>
+                      )}
+                      {restorable(d, running) && (
+                        <div className="hx-deploy-row-actions">
+                          <GuardedButton
+                            allowed={canDeploy}
+                            need={t("projects.needDeploy")}
+                            loading={restore.isPending && restore.variables === d.id}
+                            disabled={restore.isPending}
+                            aria-label={t("projects.deployments.restoreLabel", { revision: d.revision })}
+                            onClick={() => restore.mutate(d.id ?? "")}
+                          >
+                            {t("projects.deployments.restore")}
+                          </GuardedButton>
+                        </div>
+                      )}
                     </Table.Cell>
                   </Table.Row>
                 );

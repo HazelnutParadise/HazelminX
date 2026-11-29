@@ -185,9 +185,11 @@ func (s *Store) ByJob(ctx context.Context, jobID string) (*Deployment, error) {
 	return scan(s.db.QueryRowContext(ctx, `SELECT `+cols+` FROM compose_deployments WHERE job_id = ?`, jobID))
 }
 
-// List returns a unit's deployments, newest first.
+// List returns a unit's deployments, newest first: in the order they were
+// recorded, since two can start within the same second and "the latest"
+// decides which revision is shown as running.
 func (s *Store) List(ctx context.Context, unitID string) ([]Deployment, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+cols+` FROM compose_deployments WHERE unit_id = ? ORDER BY started_at DESC, id DESC`, unitID)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+cols+` FROM compose_deployments WHERE unit_id = ? ORDER BY rowid DESC`, unitID)
 	if err != nil {
 		return nil, err
 	}

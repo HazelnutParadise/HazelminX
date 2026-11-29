@@ -2309,6 +2309,7 @@ export interface components {
             manifestDigest: string;
             nodeId: string;
             planId?: string;
+            restoredFrom?: string;
             result: unknown;
             revision: string;
             rolledBackTo?: string;
