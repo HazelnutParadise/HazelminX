@@ -545,7 +545,23 @@ async fn host_power_restarts_a_real_host_only_with_its_own_permission() {
     let jobs = String::from_utf8(sh("systemctl list-jobs --no-legend").stdout).unwrap();
     assert!(!jobs.contains("reboot.target"), "{jobs}");
 
-    let g = grant(&key, "g-power-1", &[PERM_HOST_POWER]);
+    // The right permission, bound to the other mode, is not enough either.
+    let mut wrong = grant(&key, "g-power-w", &[PERM_HOST_POWER]);
+    wrong.binding = Action::HostPower {
+        mode: PowerMode::Poweroff,
+    }
+    .binding();
+    wrong.sign(&key);
+    let refused = ex
+        .client
+        .execute("req-power-w", &wrong, &reboot, |_, _| {})
+        .await
+        .unwrap_err();
+    println!("POWER with a grant bound to poweroff: {refused:?}");
+
+    let mut g = grant(&key, "g-power-1", &[PERM_HOST_POWER]);
+    g.binding = reboot.binding();
+    g.sign(&key);
     let r = ex
         .client
         .execute_for_job("req-power-1", Some("job-power-1"), &g, &reboot, |_, _| {})

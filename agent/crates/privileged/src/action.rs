@@ -238,6 +238,12 @@ impl Action {
                 let text = format!("{}:{}", self.kind(), digest.as_str());
                 Some(hex::encode(Sha256::digest(text.as_bytes())))
             }
+            // Bound to the mode: a grant issued for a restart cannot be
+            // spent on a power-off.
+            Action::HostPower { mode } => {
+                let text = format!("{}:{}", self.kind(), mode.verb());
+                Some(hex::encode(Sha256::digest(text.as_bytes())))
+            }
             _ => None,
         }
     }
@@ -300,7 +306,14 @@ mod tests {
                 serde_json::from_value(json!({"kind": "host_power", "mode": mode})).unwrap();
             assert_eq!(a.kind(), "host_power");
             assert_eq!(a.required_permission(), PERM_HOST_POWER);
-            assert_eq!(a.binding(), None);
+            // Core's hostpower.Binding gives the same values.
+            assert_eq!(
+                a.binding().unwrap(),
+                match mode {
+                    "reboot" => "eaae0fef3e70f99c9c34f3ada0a3e2aaffd9f2e89d9cce3a25ace4b865d017d7",
+                    _ => "837b44c0046970e1fb76d6f743cb636cff5169959c55789974199f835367204e",
+                }
+            );
             assert_eq!(
                 a.ledger_decl(),
                 LedgerDecl::Changes(vec![Declared {
