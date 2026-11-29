@@ -38,6 +38,16 @@
 | 016.1 | 管理員可以用 API 產生、批准並執行變更計畫，內容或資源版本改變時原批准失效 | 身分與存取 | 008, 010 | [#147](https://github.com/HazelnutParadise/hazelminx/issues/147) |
 | 016.2 | 使用者修改設定前可以在畫面上看差異、受影響服務與預檢，並在工作中心批准或拒絕計畫 | 身分與存取 | 016.1, 017 | [#148](https://github.com/HazelnutParadise/hazelminx/issues/148) |
 | 017 | 使用者可以在主導覽、全域搜尋與工作中心之間完成日常操作 | 基礎建設 | 005, 008, 010 | [#17](https://github.com/HazelnutParadise/hazelminx/issues/17) |
+| 017.1 | 使用者可以從任何頁面回到進行中的工作，並在工作中心篩選與查看結果 | 基礎建設 | 008, 010 | [#215](https://github.com/HazelnutParadise/hazelminx/issues/215) |
+| 017.2 | 使用者可以搜尋自己有權限的資源，結果裡的狀態是即時的 | 基礎建設 | 010, 019 | [#216](https://github.com/HazelnutParadise/hazelminx/issues/216) |
+| 017.3 | 使用者可以分辨載入、空資料、錯誤、部分結果與離線，並讀懂主要錯誤 | 基礎建設 | 005, 010 | [#217](https://github.com/HazelnutParadise/hazelminx/issues/217) |
+| 017.4 | 使用者操作大型表格與日誌時整頁不會失去回應，每個列表說明自己的邊界 | 基礎建設 | 010 | [#218](https://github.com/HazelnutParadise/hazelminx/issues/218) |
+| 017.5 | 使用者可以知道平台與各節點目前是否降級，以及還能做什麼 | 基礎建設 | 008, 010, 019 | [#219](https://github.com/HazelnutParadise/hazelminx/issues/219) |
+| 017.6 | 管理員可以為節點與專案環境標示用途等級，高風險確認會寫出等級 | 基礎建設 | 019, 044.1 | [#220](https://github.com/HazelnutParadise/hazelminx/issues/220) |
+| 017.7 | 使用者看到的不可信文字完整且安全 | 基礎建設 | 005 | [#221](https://github.com/HazelnutParadise/hazelminx/issues/221) |
+| 017.8 | 使用者在平台依賴的元件停止時仍能開啟頁面，並一鍵重啟該元件 | 基礎建設 | 022, 039.2 | [#222](https://github.com/HazelnutParadise/hazelminx/issues/222) |
+| 017.9 | 所有可編輯的畫面用同一套對話框、儲存列、選擇器與說明提示 | 基礎建設 | 005 | [#223](https://github.com/HazelnutParadise/hazelminx/issues/223) |
+| 017.10 | 使用者可以在服務頁直接查看節點、引擎、連接埠、網域、資料、日誌與版本 | 基礎建設 | 040, 056 | [#224](https://github.com/HazelnutParadise/hazelminx/issues/224) |
 | 018 | 管理員可以設定面板名稱、時區、入口、通知、更新通道與遙測 | 基礎建設 | 017 | [#18](https://github.com/HazelnutParadise/hazelminx/issues/18) |
 | 019 | 管理員可以用一次性註冊碼加入節點，並看到離線、過期、維護與撤銷狀態 | 節點與 Agent | 004, 007, 009 | [#19](https://github.com/HazelnutParadise/hazelminx/issues/19) |
 | 020 | 維運者可以查看主機資訊、資源指標與歷史趨勢 | 主機管理 | 019, 017 | [#20](https://github.com/HazelnutParadise/hazelminx/issues/20) |

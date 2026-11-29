@@ -391,39 +391,199 @@
         "008",
         "010"
       ],
+      "requirements": [],
+      "acceptance_tests": [],
+      "issue": 17
+    },
+    {
+      "id": "017.1",
+      "file": "017.1-work-center.md",
+      "title": "使用者可以從任何頁面回到進行中的工作，並在工作中心篩選與查看結果",
+      "epic": "foundation",
+      "milestone": "M1",
+      "blocked_by": [
+        "008",
+        "010"
+      ],
       "requirements": [
-        "UI-002",
-        "UI-003",
-        "UI-004",
+        "UI-003"
+      ],
+      "acceptance_tests": [],
+      "issue": 215,
+      "parent": "017"
+    },
+    {
+      "id": "017.2",
+      "file": "017.2-permission-filtered-search.md",
+      "title": "使用者可以搜尋自己有權限的資源，結果裡的狀態是即時的",
+      "epic": "foundation",
+      "milestone": "M1",
+      "blocked_by": [
+        "010",
+        "019"
+      ],
+      "requirements": [
+        "UI-004"
+      ],
+      "acceptance_tests": [],
+      "issue": 216,
+      "parent": "017"
+    },
+    {
+      "id": "017.3",
+      "file": "017.3-page-states-and-errors.md",
+      "title": "使用者可以分辨載入、空資料、錯誤、部分結果與離線，並讀懂主要錯誤",
+      "epic": "foundation",
+      "milestone": "M1",
+      "blocked_by": [
+        "005",
+        "010"
+      ],
+      "requirements": [
         "UI-007",
-        "UI-011",
+        "UI-011"
+      ],
+      "acceptance_tests": [],
+      "issue": 217,
+      "parent": "017"
+    },
+    {
+      "id": "017.4",
+      "file": "017.4-large-lists-and-bounds.md",
+      "title": "使用者操作大型表格與日誌時整頁不會失去回應，每個列表說明自己的邊界",
+      "epic": "foundation",
+      "milestone": "M1",
+      "blocked_by": [
+        "010"
+      ],
+      "requirements": [
         "UI-012",
-        "ROB-004",
-        "ROB-005",
-        "ROB-007",
-        "ROB-008",
-        "ROB-013"
+        "ROB-008"
       ],
       "acceptance_tests": [
         "T-119",
-        "T-160",
-        "T-161",
-        "T-163",
         "T-164",
+        "T-182"
+      ],
+      "issue": 218,
+      "parent": "017"
+    },
+    {
+      "id": "017.5",
+      "file": "017.5-degradation.md",
+      "title": "使用者可以知道平台與各節點目前是否降級，以及還能做什麼",
+      "epic": "foundation",
+      "milestone": "M1",
+      "blocked_by": [
+        "008",
+        "010",
+        "019"
+      ],
+      "requirements": [
+        "ROB-004"
+      ],
+      "acceptance_tests": [
+        "T-160",
         "T-171",
-        "T-174",
-        "T-175",
         "T-179",
         "T-180",
         "T-181",
-        "T-182",
         "T-185",
         "T-186",
-        "T-187",
+        "T-187"
+      ],
+      "issue": 219,
+      "parent": "017"
+    },
+    {
+      "id": "017.6",
+      "file": "017.6-purpose-levels.md",
+      "title": "管理員可以為節點與專案環境標示用途等級，高風險確認會寫出等級",
+      "epic": "foundation",
+      "milestone": "M1",
+      "blocked_by": [
+        "019",
+        "044.1"
+      ],
+      "requirements": [
+        "ROB-005"
+      ],
+      "acceptance_tests": [
+        "T-161",
+        "T-174"
+      ],
+      "issue": 220,
+      "parent": "017"
+    },
+    {
+      "id": "017.7",
+      "file": "017.7-untrusted-text.md",
+      "title": "使用者看到的不可信文字完整且安全",
+      "epic": "foundation",
+      "milestone": "M1",
+      "blocked_by": [
+        "005"
+      ],
+      "requirements": [
+        "ROB-007"
+      ],
+      "acceptance_tests": [
+        "T-163",
+        "T-175"
+      ],
+      "issue": 221,
+      "parent": "017"
+    },
+    {
+      "id": "017.8",
+      "file": "017.8-component-down-banner.md",
+      "title": "使用者在平台依賴的元件停止時仍能開啟頁面，並一鍵重啟該元件",
+      "epic": "foundation",
+      "milestone": "M1",
+      "blocked_by": [
+        "022",
+        "039.2"
+      ],
+      "requirements": [
+        "ROB-013"
+      ],
+      "acceptance_tests": [
         "T-231",
         "T-232"
       ],
-      "issue": 17
+      "issue": 222,
+      "parent": "017"
+    },
+    {
+      "id": "017.9",
+      "file": "017.9-shared-editing-patterns.md",
+      "title": "所有可編輯的畫面用同一套對話框、儲存列、選擇器與說明提示",
+      "epic": "foundation",
+      "milestone": "M1",
+      "blocked_by": [
+        "005"
+      ],
+      "requirements": [],
+      "acceptance_tests": [],
+      "issue": 223,
+      "parent": "017"
+    },
+    {
+      "id": "017.10",
+      "file": "017.10-service-page.md",
+      "title": "使用者可以在服務頁直接查看節點、引擎、連接埠、網域、資料、日誌與版本",
+      "epic": "foundation",
+      "milestone": "M1",
+      "blocked_by": [
+        "040",
+        "056"
+      ],
+      "requirements": [
+        "UI-002"
+      ],
+      "acceptance_tests": [],
+      "issue": 224,
+      "parent": "017"
     },
     {
       "id": "018",
