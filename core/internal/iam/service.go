@@ -626,17 +626,25 @@ func (u User) SortValue(field string) string {
 
 // CountUsers counts accounts; requires users:read.
 func (s *Service) CountUsers(ctx context.Context, actor *Principal) (int, error) {
+	return countUsers(ctx, s.db, actor)
+}
+
+func countUsers(ctx context.Context, db *sql.DB, actor *Principal) (int, error) {
 	if !Authorize(actor, ActionUsersRead, Global) {
 		return 0, ErrForbidden
 	}
 	var n int
-	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM users`).Scan(&n)
+	err := db.QueryRowContext(ctx, `SELECT count(*) FROM users`).Scan(&n)
 	return n, err
 }
 
 // ListUsersPage returns one keyset page of accounts with assignments;
 // requires users:read. A negative q.Limit means no limit.
 func (s *Service) ListUsersPage(ctx context.Context, actor *Principal, q paging.Query) ([]UserDetail, error) {
+	return listUsersPage(ctx, s.db, actor, q)
+}
+
+func listUsersPage(ctx context.Context, db *sql.DB, actor *Principal, q paging.Query) ([]UserDetail, error) {
 	if !Authorize(actor, ActionUsersRead, Global) {
 		return nil, ErrForbidden
 	}
@@ -650,7 +658,7 @@ func (s *Service) ListUsersPage(ctx context.Context, actor *Principal, q paging.
 	}
 	query += " ORDER BY " + order + " LIMIT ?"
 	args = append(args, q.Limit)
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -671,7 +679,7 @@ func (s *Service) ListUsersPage(ctx context.Context, actor *Principal, q paging.
 	}
 	rows.Close()
 	for i := range out {
-		as, err := s.assignments(ctx, out[i].ID)
+		as, err := assignmentsOf(ctx, db, out[i].ID)
 		if err != nil {
 			return nil, err
 		}
@@ -811,7 +819,11 @@ func (s *Service) principal(ctx context.Context, userID string) (*Principal, err
 }
 
 func (s *Service) assignments(ctx context.Context, userID string) ([]Assignment, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,user_id,role,scope_kind,scope_id,created_at,coalesce(created_by,'') FROM role_assignments WHERE user_id=? ORDER BY created_at`, userID)
+	return assignmentsOf(ctx, s.db, userID)
+}
+
+func assignmentsOf(ctx context.Context, db *sql.DB, userID string) ([]Assignment, error) {
+	rows, err := db.QueryContext(ctx, `SELECT id,user_id,role,scope_kind,scope_id,created_at,coalesce(created_by,'') FROM role_assignments WHERE user_id=? ORDER BY created_at`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -910,6 +922,10 @@ func (s *Service) record(ctx context.Context, ex execer, ev AuditEvent) error {
 // audit:read. A filter on a scope outside that set yields an empty page, the
 // same answer as for a scope that does not exist.
 func (s *Service) ListAudit(ctx context.Context, actor *Principal, f AuditFilter) ([]AuditEvent, error) {
+	return listAudit(ctx, s.db, actor, f)
+}
+
+func listAudit(ctx context.Context, db *sql.DB, actor *Principal, f AuditFilter) ([]AuditEvent, error) {
 	where, args, err := auditWhere(actor, f)
 	if err != nil {
 		return nil, err
@@ -930,7 +946,7 @@ func (s *Service) ListAudit(ctx context.Context, actor *Principal, f AuditFilter
 		f.Limit = MaxAuditPage
 	}
 	args = append(args, f.Limit)
-	rows, err := s.db.QueryContext(ctx, `SELECT seq,id,at,coalesce(actor_id,''),actor_name,action,scope_kind,scope_id,resource_kind,resource_id,job_id,node_id,result,message,before_json,after_json,trace_id,source_ip
+	rows, err := db.QueryContext(ctx, `SELECT seq,id,at,coalesce(actor_id,''),actor_name,action,scope_kind,scope_id,resource_kind,resource_id,job_id,node_id,result,message,before_json,after_json,trace_id,source_ip
 		FROM audit_events WHERE `+strings.Join(where, " AND ")+` ORDER BY `+order+` LIMIT ?`, args...)
 	if err != nil {
 		return nil, err
@@ -941,12 +957,16 @@ func (s *Service) ListAudit(ctx context.Context, actor *Principal, f AuditFilter
 // CountAudit counts the events ListAudit could return for f (paging
 // ignored).
 func (s *Service) CountAudit(ctx context.Context, actor *Principal, f AuditFilter) (int, error) {
+	return countAudit(ctx, s.db, actor, f)
+}
+
+func countAudit(ctx context.Context, db *sql.DB, actor *Principal, f AuditFilter) (int, error) {
 	where, args, err := auditWhere(actor, f)
 	if err != nil {
 		return 0, err
 	}
 	var n int
-	err = s.db.QueryRowContext(ctx, `SELECT count(*) FROM audit_events WHERE `+strings.Join(where, " AND "), args...).Scan(&n)
+	err = db.QueryRowContext(ctx, `SELECT count(*) FROM audit_events WHERE `+strings.Join(where, " AND "), args...).Scan(&n)
 	return n, err
 }
 

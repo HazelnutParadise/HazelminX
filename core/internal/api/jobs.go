@@ -110,8 +110,11 @@ func jobError(err error, requestID string) apiError {
 
 // jobsSource lists jobs.
 type jobsSource struct {
-	engine *jobs.Engine
-	opts   jobs.ListOptions
+	engine interface {
+		Count(ctx context.Context, opts jobs.ListOptions) (int, error)
+		List(ctx context.Context, opts jobs.ListOptions) ([]*jobs.Job, error)
+	}
+	opts jobs.ListOptions
 }
 
 func (j jobsSource) Count(ctx context.Context, _ ListQuery) (int, error) {

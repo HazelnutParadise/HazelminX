@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
+	"github.com/HazelnutParadise/hazelminx/core/internal/paging"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
@@ -541,8 +542,11 @@ func (s *Server) listRoles(c *gin.Context) {
 
 // usersSource lists accounts for one principal.
 type usersSource struct {
-	svc *iam.Service
-	p   *iam.Principal
+	svc interface {
+		CountUsers(ctx context.Context, actor *iam.Principal) (int, error)
+		ListUsersPage(ctx context.Context, actor *iam.Principal, q paging.Query) ([]iam.UserDetail, error)
+	}
+	p *iam.Principal
 }
 
 func (u usersSource) Count(ctx context.Context, _ ListQuery) (int, error) {
@@ -696,9 +700,12 @@ func (s *Server) revokeRole(c *gin.Context) {
 
 // auditSource lists the ledger for one principal.
 type auditSource struct {
-	svc *iam.Service
-	p   *iam.Principal
-	f   iam.AuditFilter
+	svc interface {
+		CountAudit(ctx context.Context, actor *iam.Principal, f iam.AuditFilter) (int, error)
+		ListAudit(ctx context.Context, actor *iam.Principal, f iam.AuditFilter) ([]iam.AuditEvent, error)
+	}
+	p *iam.Principal
+	f iam.AuditFilter
 }
 
 func (a auditSource) Count(ctx context.Context, _ ListQuery) (int, error) {
