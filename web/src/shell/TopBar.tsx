@@ -5,6 +5,7 @@ import {
   GlobeIcon,
   LockKeyIcon,
   MoonIcon,
+  ScalesIcon,
   SignOutIcon,
   SunIcon,
   UserCircleIcon,
@@ -17,6 +18,7 @@ import { useShellStatus } from "../app/shellStatus";
 import { LANGUAGES, setLanguage, type LanguageCode } from "../i18n";
 import { setMode, useMode } from "../prefs/mode";
 import { CommandSearch } from "./CommandSearch";
+import { LEGAL_PATH } from "../legal/paths";
 
 function JobsLink() {
   const { t } = useTranslation();
@@ -139,6 +141,9 @@ function UserMenu() {
             <LanguageItems />
           </DropdownMenu.SubContent>
         </DropdownMenu.Sub>
+        <DropdownMenu.Item icon={ScalesIcon} onClick={() => void navigate(LEGAL_PATH)}>
+          {t("shell.legal")}
+        </DropdownMenu.Item>
         {user && (
           <>
             <DropdownMenu.Separator />

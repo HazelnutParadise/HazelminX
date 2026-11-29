@@ -54,7 +54,8 @@
       "node": "主機",
       "project": "專案",
       "environment": "環境"
-    }
+    },
+    "legal": "法律與授權"
   },
   "hostBar": {
     "label": "主機狀態",
@@ -2220,5 +2221,33 @@
     "cutLog_other": "輸出太長，前面 {{count}} 個字元未顯示",
     "removed_one": "已移除 {{count}} 個終端機控制序列",
     "removed_other": "已移除 {{count}} 個終端機控制序列"
+  },
+  "legal": {
+    "title": "法律與授權",
+    "own": {
+      "title": "HazelminX 的授權",
+      "licence": "HazelminX 以 {{licence}} 授權。",
+      "files": "完整條文在原始碼的 LICENSE 檔，來源與第三方套件的告知在 NOTICE 與 THIRD_PARTY_LICENSES.md。"
+    },
+    "sources": {
+      "title": "HazelminX 取材的專案"
+    },
+    "packages": {
+      "title": "隨附的第三方套件",
+      "lead": "清單由建置流程從鎖定檔產生，不是手寫的。",
+      "go_one": "Go 模組（HazelminX 伺服器）· {{count}} 個",
+      "go_other": "Go 模組（HazelminX 伺服器）· {{count}} 個",
+      "rust_one": "Rust 套件（主機代理）· {{count}} 個",
+      "rust_other": "Rust 套件（主機代理）· {{count}} 個",
+      "npm_one": "npm 套件（網頁介面）· {{count}} 個",
+      "npm_other": "npm 套件（網頁介面）· {{count}} 個"
+    },
+    "col": {
+      "project": "專案",
+      "package": "套件",
+      "version": "版本",
+      "licence": "授權",
+      "use": "用在哪裡"
+    }
   }
 }

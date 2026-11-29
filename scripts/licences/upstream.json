@@ -1,0 +1,26 @@
+{
+  "hazelminx": {
+    "notice": "A self-hosted server management centre.",
+    "licence": "GNU General Public License, version 3",
+    "licenceNote": "Whether HazelminX is offered under version 3 only or under version 3 or any later version has not been decided yet. Until it is, the text in LICENSE (version 3) applies.",
+    "licenceNoteZh": "HazelminX 以第 3 版單獨授權，還是「第 3 版或之後的版本」，目前還沒有決定。決定之前，以 LICENSE 檔的內容（第 3 版）為準。"
+  },
+  "sources": [
+    {
+      "name": "1Panel",
+      "version": "v2.4.1 (open-source edition)",
+      "url": "https://github.com/1Panel-dev/1Panel",
+      "licence": "GPL-3.0",
+      "use": "Feature baseline and the source of the Go business rules in Core.",
+      "useZh": "功能基線，以及 Core 裡 Go 業務規則的來源。"
+    },
+    {
+      "name": "Komodo Periphery",
+      "version": "v2.3.3 (commit 780ac68b992094a9fccd5fffb760e0c84fd3c3d1)",
+      "url": "https://github.com/moghtech/komodo",
+      "licence": "GPL-3.0-or-later",
+      "use": "Starting point of the Rust agent; see agent/UPSTREAM.md for what was taken and changed.",
+      "useZh": "Rust Agent 的改造起點；取用與修改的範圍見 agent/UPSTREAM.md。"
+    }
+  ]
+}

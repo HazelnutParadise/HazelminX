@@ -24,6 +24,7 @@ import { NotFound } from "../shell/NotFound";
 import { PageShell } from "../shell/PageShell";
 import { RouteError } from "../shell/RouteError";
 import { LEGACY_REDIRECTS, PAGES } from "./navigation";
+import { LEGAL_PATH } from "../legal/paths";
 
 export const routes: RouteObject[] = [
   {
@@ -73,6 +74,11 @@ export const routes: RouteObject[] = [
           { path: `${PAGES.projects.path.slice(1)}/:id/*`, element: <ProjectPage /> },
           { path: PAGES.settings.path.slice(1) + "/*", element: <SettingsPage /> },
           { path: CALLBACK_PATH.slice(1), element: <CallbackPage /> },
+          // The package lists are large and rarely read: loaded only when the page is opened.
+          {
+            path: LEGAL_PATH.slice(1),
+            lazy: () => import("../legal/LegalPage").then((m) => ({ Component: m.LegalPage })),
+          },
           ...(import.meta.env.DEV
             ? [
                 {
