@@ -81,6 +81,8 @@ export function MembersSection() {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: memberKeys.all });
   const resend = useMutation({
+    // The answer holds the link's token: it is not kept in the query cache.
+    gcTime: 0,
     mutationFn: (id: string) => membersApi.resend(id),
     onSuccess: (issued) => {
       setOpen({ kind: "issued", issued });
@@ -436,6 +438,7 @@ function InviteDialog({
     mutationFn: () =>
       membersApi.invite({ label: label.trim(), grants: g ? [g] : [], expiresAt: expiryIn(hours, new Date()) }),
     onSuccess: onIssued,
+    gcTime: 0,
   });
   return (
     <Frame

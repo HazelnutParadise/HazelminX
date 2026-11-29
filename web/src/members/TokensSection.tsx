@@ -218,6 +218,8 @@ function NewTokenDialog({
         t("tokens.new.reauth"),
       ),
     onSuccess: onCreated,
+    // The answer holds the token: do not keep it in the query cache after this dialog is gone.
+    gcTime: 0,
   });
   const error = create.error instanceof ReauthCancelled ? null : create.error;
   return (
