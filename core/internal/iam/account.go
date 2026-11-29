@@ -149,7 +149,10 @@ func (s *Service) ChangePassword(ctx context.Context, p *Principal, current, nex
 	}
 	unlock := s.lockUser(p.User.ID)
 	defer unlock()
-	attempt, _ := s.limiter.Begin(secondFactorKey(p.User.ID), src.IP, false)
+	attempt, _, err := s.beginSecondFactor(ctx, p.User.ID, src, MethodTOTP)
+	if err != nil {
+		return nil, err
+	}
 	if attempt == nil {
 		return nil, ErrThrottled
 	}
