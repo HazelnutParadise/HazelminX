@@ -47,7 +47,7 @@ func newContractHarness(t *testing.T) *contractHarness {
 	svc := newIAMService(t, st, hs)
 	bh := &blockingHandler{release: make(chan struct{})}
 	e := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{PollInterval: 10 * time.Millisecond})
-	lq := NewListQueries(st.DB, svc, e)
+	lq := NewListQueries(st.DB, st.Read, svc)
 	for _, h := range []jobs.Handler{bh, lq} {
 		if err := e.Register(h); err != nil {
 			t.Fatal(err)
@@ -625,7 +625,7 @@ func newStoppedHarness(t *testing.T) (*contractHarness, func()) {
 	svc := newIAMService(t, st, hs)
 	bh := &blockingHandler{release: make(chan struct{})}
 	e := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{PollInterval: 10 * time.Millisecond})
-	lq := NewListQueries(st.DB, svc, e)
+	lq := NewListQueries(st.DB, st.Read, svc)
 	for _, h := range []jobs.Handler{bh, lq} {
 		if err := e.Register(h); err != nil {
 			t.Fatal(err)

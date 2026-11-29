@@ -43,9 +43,18 @@ var ErrMissing = errors.New("store: database file is missing")
 
 // Store wraps the platform database.
 type Store struct {
-	DB   *sql.DB
+	// DB is the single writer connection. Everything that writes, and every
+	// read that belongs to a request, goes through it.
+	DB *sql.DB
+	// Read is a small pool of read-only connections for long background
+	// reads (ticket 121), so they do not take turns with requests on DB. It
+	// sees committed data only and refuses writes.
+	Read *sql.DB
 	path string
 }
+
+// ReadPoolSize is how many read-only connections Read may open.
+const ReadPoolSize = 4
 
 // Open opens (creating if needed) the database at path and applies migrations.
 // The parent directory is created with 0700; the file ends up 0600.
@@ -84,7 +93,29 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("store: chmod: %w", err)
 	}
+	// Opened after the migrations, so the file is already in WAL mode and a
+	// reader never waits for the writer.
+	read, err := sql.Open("sqlite", readDSN(path))
+	if err != nil {
+		db.Close()
+		return nil, fmt.Errorf("store: open read pool: %w", err)
+	}
+	read.SetMaxOpenConns(ReadPoolSize)
+	if err := read.PingContext(ctx); err != nil {
+		read.Close()
+		db.Close()
+		return nil, fmt.Errorf("store: open read pool: %w", err)
+	}
+	s.Read = read
 	return s, nil
+}
+
+// readDSN is dsn for the read pool. mode=ro opens the file read-only, which
+// a statement cannot undo (PRAGMA query_only alone can be switched off on
+// the connection); nothing that changes the file (journal mode,
+// auto_vacuum) is set.
+func readDSN(path string) string {
+	return "file:" + path + "?mode=ro&_pragma=query_only(ON)&_pragma=busy_timeout(5000)"
 }
 
 // JournalSizeLimit caps the WAL file left on disk after a checkpoint
@@ -211,7 +242,13 @@ func (s *Store) verifyIntegrity(ctx context.Context) error {
 }
 
 // Close closes the database.
-func (s *Store) Close() error { return s.DB.Close() }
+func (s *Store) Close() error {
+	var rerr error
+	if s.Read != nil {
+		rerr = s.Read.Close()
+	}
+	return errors.Join(s.DB.Close(), rerr)
+}
 
 // Path returns the database file path.
 func (s *Store) Path() string { return s.path }

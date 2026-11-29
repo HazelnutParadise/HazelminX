@@ -201,7 +201,7 @@ func run(args []string) error {
 	if err := engine.Register(composedeploy.CheckHandler{D: deployer}); err != nil {
 		return err
 	}
-	listQueries := api.NewListQueries(st.DB, identity, engine)
+	listQueries := api.NewListQueries(st.DB, st.Read, identity)
 	if err := engine.Register(listQueries); err != nil {
 		return err
 	}

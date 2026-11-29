@@ -58,18 +58,23 @@ type ListQueries struct {
 
 // NewListQueries builds the handler for the lists Core serves. Register it
 // with the job engine before Recover, then mount it with MountListQueries.
-func NewListQueries(db *sql.DB, svc *iam.Service, engine *jobs.Engine) *ListQueries {
+//
+// The queries read the lists from read (the store's read pool), so a long one
+// does not take turns with requests on the writer connection; results and
+// progress are written through db.
+func NewListQueries(db, read *sql.DB, svc *iam.Service) *ListQueries {
 	lq := &ListQueries{db: db, iam: svc, lists: map[string]backgroundList{}, now: time.Now}
+	readJobs, readIAM := jobsReader{jobs.NewSQLStore(read)}, iam.NewReader(read)
 	global := func(*iam.Principal) string { return "global" }
 	lq.lists[jobsList.Name] = backgroundList{spec: jobsList, scopeKey: global,
 		allowed: func(p *iam.Principal) bool { return iam.Authorize(p, iam.ActionPlatformRead, iam.Global) },
 		collect: func(ctx context.Context, _ *iam.Principal, q ListQuery, limit int, emit func(any) error) (int, error) {
-			return collectAll[*jobs.Job](ctx, jobsSource{engine: engine, opts: jobListOptions(q)}, q, limit, emit)
+			return collectAll[*jobs.Job](ctx, jobsSource{engine: readJobs, opts: jobListOptions(q)}, q, limit, emit)
 		}}
 	lq.lists[usersList.Name] = backgroundList{spec: usersList, scopeKey: global,
 		allowed: func(p *iam.Principal) bool { return iam.Authorize(p, iam.ActionUsersRead, iam.Global) },
 		collect: func(ctx context.Context, p *iam.Principal, q ListQuery, limit int, emit func(any) error) (int, error) {
-			return collectAll[iam.UserDetail](ctx, usersSource{svc: svc, p: p}, q, limit, emit)
+			return collectAll[iam.UserDetail](ctx, usersSource{svc: readIAM, p: p}, q, limit, emit)
 		}}
 	lq.lists[auditList.Name] = backgroundList{spec: auditList, scopeKey: auditScopeKey,
 		allowed: func(p *iam.Principal) bool { g, sc := iam.ScopesFor(p, iam.ActionAuditRead); return g || len(sc) > 0 },
@@ -78,9 +83,19 @@ func NewListQueries(db *sql.DB, svc *iam.Service, engine *jobs.Engine) *ListQuer
 			if ferr != nil {
 				return 0, errors.New(ferr.Message)
 			}
-			return collectAll[iam.AuditEvent](ctx, auditSource{svc: svc, p: p, f: f}, q, limit, emit)
+			return collectAll[iam.AuditEvent](ctx, auditSource{svc: readIAM, p: p, f: f}, q, limit, emit)
 		}}
 	return lq
+}
+
+// jobsReader lists jobs straight from a job store.
+type jobsReader struct{ s *jobs.SQLStore }
+
+func (r jobsReader) Count(ctx context.Context, o jobs.ListOptions) (int, error) {
+	return r.s.CountJobs(ctx, o)
+}
+func (r jobsReader) List(ctx context.Context, o jobs.ListOptions) ([]*jobs.Job, error) {
+	return r.s.ListJobs(ctx, o)
 }
 
 // auditScopeKey lists the scopes where p holds audit:read.
@@ -485,9 +500,9 @@ func (lq *ListQueries) Execute(ctx context.Context, j *jobs.Job, _ *jobs.Step, r
 	if perr != nil {
 		return &jobs.StepError{Code: perr.Code, Summary: perr.Message}
 	}
-	// The store has a single connection, so reads of the list and writes
-	// of the result never overlap inside one transaction: rows are read a
-	// batch at a time and each batch is written in its own short one.
+	// The list is read from the read pool a batch at a time; each batch of
+	// results is written through the writer connection in its own short
+	// transaction, so requests get it between batches.
 	if err := lq.record(ctx, lq.db, j.ID, j.Requester, j.Params); err != nil {
 		return err
 	}
