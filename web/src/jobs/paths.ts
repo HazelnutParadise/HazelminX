@@ -1,5 +1,6 @@
 import { PAGES } from "../app/navigation";
 import type { Plan } from "../projects/api";
+import { nodeHref } from "../nodes/paths";
 import { deploysHref } from "../projects/paths";
 
 /** 活動 › 待批准. */
@@ -9,6 +10,10 @@ export const APPROVALS_PATH = `${PAGES.activity.path}/approvals`;
 export const AWAITING = "awaiting_approval";
 /** Plan.kind of a Compose deployment (composedeploy.KindDeploy). */
 const KIND_DEPLOY = "compose.deploy";
+/** Plan.kind of a host restart or power-off (hostpower.Kind); it is reviewed on the host's page. */
+const KIND_POWER = "host.power";
+/** The host page's query parameter that opens the review of such a plan. */
+export const POWER_PLAN_PARAM = "power-plan";
 
 export const approvalKeys = { awaiting: ["change-plans", "awaiting"] as const };
 
@@ -17,6 +22,10 @@ export const approvalKeys = { awaiting: ["change-plans", "awaiting"] as const };
  * with a note instead of a link that leads nowhere.
  */
 export function planHref(pl: Plan): string | null {
+  if (pl.kind === KIND_POWER) {
+    const nodeId = ((pl.params ?? {}) as { nodeId?: string }).nodeId;
+    return nodeId && pl.id ? `${nodeHref(nodeId)}?${POWER_PLAN_PARAM}=${encodeURIComponent(pl.id)}` : null;
+  }
   if (pl.kind !== KIND_DEPLOY) return null;
   const params = (pl.params ?? {}) as { projectId?: string; environmentId?: string };
   if (!params.projectId || !params.environmentId || !pl.id) return null;

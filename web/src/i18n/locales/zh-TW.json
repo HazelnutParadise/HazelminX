@@ -594,6 +594,8 @@
       "maintenanceOn": "進入維護",
       "maintenanceOff": "結束維護",
       "rotate": "輪替憑證",
+      "reboot": "重新開機",
+      "poweroff": "關機",
       "revoke": "撤銷",
       "remove": "不再管理"
     },
@@ -1150,6 +1152,60 @@
       "pendingDetail": "這台主機還沒確認目前的控制世代，連上後會自動確認。在那之前，較舊的伺服器還能對它下命令。",
       "refused": "已被另一台伺服器接管",
       "refusedDetail": "{{when}} 這台主機拒絕了這台伺服器的命令，因為它接受過較新的伺服器。這台伺服器不再對它送工作。"
+    },
+    "power": {
+      "title": "{{verb}} {{name}}",
+      "verb": {
+        "reboot": "重新開機",
+        "poweroff": "關機"
+      },
+      "effect": {
+        "reboot": "主機會重新開機。開機期間上面的服務都會中斷。",
+        "poweroff": "主機會關機，之後要有人到現場或從機房介面開機。"
+      },
+      "effectJobs": "還沒跑完的工作會被中斷，主機回來之後再逐一核對結果。",
+      "effectPlan": "下一步先產生計畫，看過檢查結果並批准之後才會送到主機。",
+      "reading": "正在讀取這台主機上的工作與應用…",
+      "impactUnreadable": "讀不到這台主機上的工作與應用，不能繼續。請稍後再試。",
+      "hostsPlatform": "HazelminX 伺服器也在這台主機上。主機回來之前，整個平台都無法使用。",
+      "hostsPlatformUnknown": "無法確認 HazelminX 伺服器是不是也在這台主機上。",
+      "jobsCount_other": "會被中斷的工作（{{count}}）",
+      "jobs": "會被中斷的工作",
+      "noJobs": "目前沒有工作在這台主機上執行。",
+      "appsCount_other": "部署在這台主機的應用（{{count}}）",
+      "apps": "部署在這台主機的應用",
+      "noApps": "這台主機上沒有部署應用。",
+      "makePlan": "產生計畫",
+      "planTitle": "確認{{verb}} {{name}}",
+      "planReady": "計畫已產生。批准後會立刻送到主機{{verb}}。",
+      "planBlocked": "有檢查沒通過，這個計畫不能執行。",
+      "checks": "檢查結果",
+      "checkStatus": {
+        "failed": "未通過",
+        "high_risk": "高風險",
+        "warning": "注意"
+      },
+      "check": {
+        "node-active": "這台主機已經不再受管理，不接受工作。",
+        "node-online": "主機的 Agent 沒有連線，要求送不到主機。",
+        "boot-id-known": "主機沒有回報開機識別碼，事後無法分辨有沒有重新開機。請先更新主機上的 Agent。",
+        "impact-readable": "讀不到主機上的工作與應用，請再試一次。",
+        "unfinished-jobs": "有工作還在這台主機上執行，會被中斷。",
+        "hosts-platform": "無法確認 HazelminX 伺服器是不是也在這台主機上。如果是，主機回來之前平台會無法使用。",
+        "hosts-platform-yes": "HazelminX 伺服器也在這台主機上，主機回來之前整個平台都無法使用。"
+      },
+      "approveRun": "批准並執行",
+      "approveElsewhere": "這個計畫可能需要其他人批准。",
+      "approvals": "到「待批准」查看",
+      "sentTitle": "已送出{{verb}}：{{name}}",
+      "sent": {
+        "reboot": "主機回來、而且確認是新的一次開機之後，工作才會顯示成功。",
+        "poweroff": "主機離線並持續一段時間之後，工作才會顯示成功。主機要人工開機。"
+      },
+      "followJob": "查看這個工作",
+      "needHostWrite": "重新開機與關機需要這台主機的 host:write 權限",
+      "needOnline": "主機離線，重新開機與關機的要求送不到",
+      "planGone": "網址裡的重新開機或關機計畫不是這台主機的，或已經處理完、過期了。"
     }
   },
   "projects": {

@@ -2,7 +2,7 @@ import { Table } from "@cloudflare/kumo/components/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, useParams } from "react-router";
+import { Link, NavLink, useParams, useSearchParams } from "react-router";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
 import { StatusPill, type StatusTone } from "../components/StatusPill";
@@ -11,7 +11,9 @@ import { purposeOf } from "../lib/purpose";
 import { PageHead } from "../shell/PageShell";
 import { FailureDetail, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
-import { NODE_STATE, nodeKeys, nodesApi, type Node, type NodeControl } from "./api";
+import { POWER_PLAN_PARAM } from "../jobs/paths";
+import { NODE_STATE, nodeKeys, nodesApi, powerApi, type Node, type NodeControl, type PowerMode } from "./api";
+import { PowerDialog } from "./PowerDialog";
 import { REFRESH_MS, useCanWriteNodes } from "./hooks";
 import { NodeActionDialog } from "./NodeActions";
 import { HostOverview } from "./monitor/HostOverview";
@@ -97,6 +99,36 @@ const TABS = [
   { key: "settings", path: "settings" },
 ] as const;
 
+/**
+ * Opens the review of a restart or power-off plan named in the URL (from 活動 › 待批准). A plan for another
+ * host, of another kind, or one that is no longer waiting is said so instead of being shown as this host's.
+ */
+function PowerPlanReview({ node }: { node: Node }) {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const planId = params.get(POWER_PLAN_PARAM);
+  const plan = useQuery({
+    queryKey: ["change-plans", planId],
+    queryFn: () => powerApi.getPlan(planId!),
+    enabled: !!planId,
+    retry: false,
+  });
+  if (!planId) return null;
+  const close = () => {
+    const next = new URLSearchParams(params);
+    next.delete(POWER_PLAN_PARAM);
+    setParams(next, { replace: true });
+  };
+  if (plan.isPending) return null;
+  const pl = plan.data?.plan;
+  const p = (pl?.params ?? {}) as { nodeId?: string; mode?: string };
+  const open = pl && pl.kind === "host.power" && p.nodeId === node.id && (p.mode === "reboot" || p.mode === "poweroff");
+  if (!open || (pl.state !== "awaiting_approval" && pl.state !== "approved")) {
+    return <Notice tone="warn">{t("nodes.power.planGone")}</Notice>;
+  }
+  return <PowerDialog node={node} mode={p.mode as PowerMode} initialPlan={pl} onClose={close} />;
+}
+
 function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeControl; tab: string }) {
   const { t } = useTranslation();
   const canWrite = useCanWriteNodes(n.id);
@@ -109,7 +141,7 @@ function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeContr
       <PageHead
         title={name}
         badge={purposeOf(n.purpose) ? <PurposeBadge level={n.purpose} /> : undefined}
-        actions={<NodeActionsMenu name={name} actions={actions} allowed={canWrite} onAction={setOpen} />}
+        actions={<NodeActionsMenu name={name} actions={actions} allowed={canWrite} node={n} onAction={setOpen} />}
       />
       <div className="hx-node-status">
         <HostStatusPill node={n} />
@@ -147,6 +179,7 @@ function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeContr
         <StateBlock title={t("nodes.monitor.tabs.notFound")} />
       )}
       {open && <NodeActionDialog node={n} action={open} onClose={() => setOpen(null)} />}
+      <PowerPlanReview node={n} />
     </>
   );
 }

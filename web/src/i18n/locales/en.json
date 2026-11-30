@@ -607,6 +607,8 @@
       "maintenanceOn": "Start maintenance",
       "maintenanceOff": "End maintenance",
       "rotate": "Rotate certificate",
+      "reboot": "Restart",
+      "poweroff": "Power off",
       "revoke": "Revoke",
       "remove": "Stop managing"
     },
@@ -1173,6 +1175,62 @@
       "pendingDetail": "This host has not confirmed the current control generation yet; it does so when it connects. Until then an older server can still command it.",
       "refused": "Taken over by another server",
       "refusedDetail": "{{when}} this host refused this server's commands because it accepted a newer server. This server sends it no more work."
+    },
+    "power": {
+      "title": "{{verb}} {{name}}",
+      "verb": {
+        "reboot": "Restart",
+        "poweroff": "Power off"
+      },
+      "effect": {
+        "reboot": "The host restarts. Everything on it is down while it boots.",
+        "poweroff": "The host powers off. Someone has to switch it on again, on site or from the data centre console."
+      },
+      "effectJobs": "Jobs that have not finished are cut off and checked one by one when the host is back.",
+      "effectPlan": "The next step makes a plan. Nothing reaches the host until you have read its checks and approved it.",
+      "reading": "Reading the jobs and applications on this host…",
+      "impactUnreadable": "The jobs and applications on this host could not be read, so this cannot go on. Try again later.",
+      "hostsPlatform": "The HazelminX server runs on this host too. The whole platform is unavailable until the host is back.",
+      "hostsPlatformUnknown": "It is not known whether the HazelminX server runs on this host too.",
+      "jobsCount_one": "Job that will be cut off ({{count}})",
+      "jobsCount_other": "Jobs that will be cut off ({{count}})",
+      "jobs": "Jobs that will be cut off",
+      "noJobs": "No job is running on this host.",
+      "appsCount_one": "Application deployed to this host ({{count}})",
+      "appsCount_other": "Applications deployed to this host ({{count}})",
+      "apps": "Applications deployed to this host",
+      "noApps": "No application is deployed to this host.",
+      "makePlan": "Make plan",
+      "planTitle": "Confirm: {{verb}} {{name}}",
+      "planReady": "The plan is ready. Once approved, “{{verb}}” goes to the host at once.",
+      "planBlocked": "A check did not pass, so this plan cannot run.",
+      "checks": "Checks",
+      "checkStatus": {
+        "failed": "Failed",
+        "high_risk": "High risk",
+        "warning": "Note"
+      },
+      "check": {
+        "node-active": "This host is no longer managed and takes no work.",
+        "node-online": "The host's agent is not connected, so the request cannot reach it.",
+        "boot-id-known": "The host has not reported which boot it is in, so a restart could not be told from no restart afterwards. Update the agent on the host first.",
+        "impact-readable": "The jobs and applications on the host could not be read. Try again.",
+        "unfinished-jobs": "Jobs are still running on this host and will be cut off.",
+        "hosts-platform": "It is not known whether the HazelminX server runs on this host too. If it does, the platform is unavailable until the host is back.",
+        "hosts-platform-yes": "The HazelminX server runs on this host too: the whole platform is unavailable until the host is back."
+      },
+      "approveRun": "Approve and run",
+      "approveElsewhere": "This plan may need someone else's approval.",
+      "approvals": "See waiting approvals",
+      "sentTitle": "{{verb}} requested: {{name}}",
+      "sent": {
+        "reboot": "The job shows success only once the host is back and is confirmed to be in a new boot.",
+        "poweroff": "The job shows success only once the host has been offline for a while. It has to be switched on by hand."
+      },
+      "followJob": "Follow this job",
+      "needHostWrite": "Restarting and powering off need host:write on this host",
+      "needOnline": "The host is offline, so a restart or power-off request cannot reach it",
+      "planGone": "The restart or power-off plan in the address is not for this host, or it has been handled or has expired."
     }
   },
   "projects": {

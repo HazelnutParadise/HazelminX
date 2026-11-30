@@ -1,3 +1,4 @@
+import { PowerDialog } from "./PowerDialog";
 import { AppDialog } from "../components/AppDialog";
 import { Button } from "@cloudflare/kumo/components/button";
 import { Input } from "@cloudflare/kumo/components/input";
@@ -48,6 +49,9 @@ export function NodeActionDialog({
       return <MaintenanceOffDialog node={node} onClose={onClose} />;
     case "rotate":
       return <RotateDialog node={node} onClose={onClose} />;
+    case "reboot":
+    case "poweroff":
+      return <PowerDialog node={node} mode={action} onClose={onClose} />;
     case "revoke":
       return <RevokeDialog node={node} onClose={onClose} />;
     case "remove":

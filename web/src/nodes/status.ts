@@ -213,6 +213,7 @@ export function canDo(
 }
 
 export const NODES_WRITE = "nodes:write";
+export const HOST_WRITE = "host:write";
 
 /** One-line explanation under the status pill, only for states whose pill alone could be misread. */
 export function hostStatusNote(node: Node, t: (k: string) => string): string | undefined {
@@ -230,14 +231,27 @@ export function at(iso: string | null | undefined): string | undefined {
 }
 
 /** Actions a host offers; each opens one dialog. */
-export type NodeAction = "edit" | "maintenanceOn" | "maintenanceOff" | "rotate" | "revoke" | "remove";
+export type NodeAction =
+  | "edit"
+  | "maintenanceOn"
+  | "maintenanceOff"
+  | "rotate"
+  | "reboot"
+  | "poweroff"
+  | "revoke"
+  | "remove";
+
+/** The two actions that act on the host's operating system, not on its registration: they need host:write. */
+export function isPowerAction(a: NodeAction): a is "reboot" | "poweroff" {
+  return a === "reboot" || a === "poweroff";
+}
 
 /** Which actions make sense for a host in its current state (Core refuses the others with PRECHECK_FAILED). */
 export function availableActions(n: Node): NodeAction[] {
   if (n.state === NODE_STATE.removed) return [];
   const out: NodeAction[] = ["edit"];
   if (n.state === NODE_STATE.active) {
-    out.push(n.maintenance.enabled ? "maintenanceOff" : "maintenanceOn", "rotate");
+    out.push(n.maintenance.enabled ? "maintenanceOff" : "maintenanceOn", "rotate", "reboot", "poweroff");
   }
   if (n.state === NODE_STATE.active || n.state === NODE_STATE.conflict) out.push("revoke");
   out.push("remove");
