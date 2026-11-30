@@ -894,6 +894,30 @@ describe("managing a project and its environments (ticket 044.4)", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects"));
   });
 
+  it("after a delete the list is read again, not drawn from the copy that still has the project", async () => {
+    let deleted = false;
+    const c = core("owner", {
+      [`GET ${B}/projects/prj_1/environments`]: { status: 200, body: page([]) },
+    });
+    c.on(`GET ${B}/projects`, () => ({ status: 200, body: page(deleted ? [] : [project]) }));
+    c.on(`DELETE ${B}/projects/prj_1`, () => {
+      deleted = true;
+      return { status: 204 };
+    });
+    // Through the list first, so a copy of it with the project is in the cache.
+    const router = renderAt("/projects");
+    await userEvent.click(await screen.findByRole("link", { name: "shop" }));
+    await openMenu("shop 的更多操作", "刪除專案");
+    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop" });
+    await userEvent.type(within(dialog).getByLabelText("輸入 shop 確認"), "shop");
+    const before = c.callsTo(`GET ${B}/projects/prj_1/environments`).length;
+    await userEvent.click(within(dialog).getByRole("button", { name: "刪除" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projects"));
+    await waitFor(() => expect(screen.queryByRole("link", { name: "shop" })).toBeNull());
+    // Core is not asked about the environments of a project that is gone (it would answer 404).
+    expect(c.callsTo(`GET ${B}/projects/prj_1/environments`)).toHaveLength(before);
+  });
+
   it("when Core still refuses the delete, its reason is written and nothing is claimed deleted", async () => {
     core("owner", {
       [`GET ${B}/projects/prj_1/environments`]: { status: 200, body: page([]) },
