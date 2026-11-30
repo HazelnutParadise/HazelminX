@@ -8,7 +8,7 @@
 //! the outcome from the boot time the host reports afterwards.
 
 use hazelminx_privileged::action::Action;
-use hazelminx_privileged::client::Client;
+use hazelminx_privileged::client::{Client, ClientError};
 use hazelminx_privileged::grant::Grant;
 use hazelminx_protocol::{ExecutorGrant, Resource, StepFailure};
 use serde_json::{Map, Value};
@@ -65,7 +65,44 @@ pub async fn run(
         summary: e,
         retryable: false,
     })?;
-    crate::compose::execute(client, request_id, job_id, &p.grant, &p.action, log).await
+    let _ = log;
+    client
+        .execute_for_job(request_id, Some(job_id), &p.grant, &p.action, |_, _| {})
+        .await
+        .map_err(classify)
+}
+
+/// The executor took the request and closed the connection without an
+/// answer. For this action that is what a host going down looks like:
+/// systemd stops the executor before it can reply. Core does not read it as a
+/// failure; it waits for what the host reports next (decision 0042).
+pub const EXECUTOR_WENT_AWAY: &str = "EXECUTOR_WENT_AWAY";
+
+fn classify(e: ClientError) -> StepFailure {
+    let (code, summary) = match e {
+        // A definite no: nothing was asked of systemd.
+        ClientError::Rejected(body) => {
+            let code = serde_json::to_value(body.code)
+                .ok()
+                .and_then(|v| v.as_str().map(str::to_uppercase))
+                .unwrap_or_else(|| "REFUSED".into());
+            (format!("EXECUTOR_{code}"), body.message)
+        }
+        ClientError::Protocol(m) => (
+            EXECUTOR_WENT_AWAY.to_string(),
+            format!("the privileged executor closed the connection without an answer: {m}"),
+        ),
+        // Could not reach it at all: nothing was asked.
+        ClientError::Io(e) => (
+            "EXECUTOR_UNREACHABLE".to_string(),
+            format!("the privileged executor could not be reached: {e}"),
+        ),
+    };
+    StepFailure {
+        code,
+        summary,
+        retryable: false,
+    }
 }
 
 #[cfg(test)]
@@ -125,6 +162,27 @@ mod tests {
         let mut bad_grant = sample_params();
         bad_grant.insert("grant".into(), json!({"id": "x"}));
         assert!(validate(&bad_grant).is_err());
+    }
+
+    #[test]
+    fn only_a_connection_closed_without_an_answer_reads_as_the_host_going_down() {
+        use hazelminx_privileged::protocol::{ErrorBody, ErrorCode};
+        let gone = classify(ClientError::Protocol(
+            "connection closed before a terminal frame".into(),
+        ));
+        assert_eq!(gone.code, EXECUTOR_WENT_AWAY);
+        assert!(!gone.retryable);
+        let unreachable = classify(ClientError::Io(std::io::Error::from(
+            std::io::ErrorKind::NotFound,
+        )));
+        assert_eq!(unreachable.code, "EXECUTOR_UNREACHABLE");
+        let refused = classify(ClientError::Rejected(ErrorBody {
+            code: ErrorCode::PermissionDenied,
+            message: "grant does not include permission host.power".into(),
+        }));
+        assert_ne!(refused.code, EXECUTOR_WENT_AWAY);
+        assert!(refused.code.starts_with("EXECUTOR_"));
+        assert!(refused.summary.contains("host.power"));
     }
 
     #[test]

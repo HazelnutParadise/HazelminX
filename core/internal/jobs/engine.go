@@ -736,6 +736,18 @@ func (e *Engine) drive(ctx context.Context, id string, f *flight) {
 	}
 }
 
+// ReconcileStep asks the job's kind what the executor's record says about a
+// step. The kind decides how the record reads: for most kinds it is the
+// record as it stands, and a kind whose step normally ends without one (a
+// host restart takes the agent down with it) says so here.
+func (e *Engine) ReconcileStep(ctx context.Context, j *Job, step *Step) (StepReport, error) {
+	h := e.handlerFor(j.Kind)
+	if h == nil {
+		return StepReport{}, fmt.Errorf("%w: no handler for job kind %q", ErrInvalidRequest, j.Kind)
+	}
+	return h.Reconcile(ctx, j, step)
+}
+
 func (e *Engine) handlerFor(kind string) Handler {
 	e.mu.Lock()
 	defer e.mu.Unlock()

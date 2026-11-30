@@ -99,7 +99,10 @@ func (rc *Reconciler) settle(ctx context.Context, s *Session, j *jobs.Job) {
 	log := rc.logger()
 	var reports []jobs.StepReport
 	if (j.PriorState == jobs.StateRunning || j.PriorState == jobs.StateCancelRequested) && j.CurrentStep < len(j.Steps) {
-		rep, err := rc.Runner.Reconcile(ctx, j, &j.Steps[j.CurrentStep])
+		// Through the job's kind, not straight from the runner: the kind
+		// reads the agent's record through the same runner and may know
+		// more about what it means.
+		rep, err := rc.Engine.ReconcileStep(ctx, j, &j.Steps[j.CurrentStep])
 		switch {
 		case errors.Is(err, context.DeadlineExceeded):
 			log.Info("reconcile: step still running on the agent; asking again next pass", "job", j.ID, "node", s.NodeID())
