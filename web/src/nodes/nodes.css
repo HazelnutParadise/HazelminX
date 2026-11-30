@@ -296,6 +296,26 @@
 .hx-consequences--danger li::marker {
   color: var(--text-color-kumo-danger);
 }
+/* A link inside a sentence or standing alone under one: underlined so it does not read as plain text, and tall
+   enough to press. */
+.hx-text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The body of a dialog with several screens: it takes the focus when the screen changes. It is not a control,
+   so it shows no ring; the dialog around it is what the person is in. */
+.hx-dialog-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hx-dialog-step:focus {
+  outline: none;
+}
 .hx-dialog-h3 {
   margin: 0;
   font-size: 13px;

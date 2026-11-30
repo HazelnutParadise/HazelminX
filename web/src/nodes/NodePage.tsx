@@ -11,6 +11,9 @@ import { purposeOf } from "../lib/purpose";
 import { PageHead } from "../shell/PageShell";
 import { FailureDetail, PageSkeleton, StaleNote, StateBlock } from "../shell/PageStates";
 import { useDocumentTitle } from "../shell/useDocumentTitle";
+import { jobKeys, jobsApi } from "../jobs/api";
+import { useCanReadJobs } from "../jobs/hooks";
+import { stateLabel, stateTone } from "../jobs/model";
 import { POWER_PLAN_PARAM } from "../jobs/paths";
 import { NODE_STATE, nodeKeys, nodesApi, powerApi, type Node, type NodeControl, type PowerMode } from "./api";
 import { PowerDialog } from "./PowerDialog";
@@ -199,6 +202,7 @@ function SystemTab({
       <ConnectionPanel node={n} control={control} />
       <CertificatePanel node={n} />
       <MaintenancePanel node={n} canWrite={canWrite} />
+      <PowerPanel node={n} />
       {n.revocation && <RevocationPanel node={n} />}
       <ComponentsPanel node={n} />
     </div>
@@ -331,6 +335,51 @@ const RECHECK_TONE: Record<string, StatusTone> = {
   failed: "danger",
   inconclusive: "warn",
 };
+
+/**
+ * The last restart or power-off asked of this host through the platform, and how it ended. Read from the job
+ * list, so it is shown to accounts that may read jobs; the others get no panel, not an empty one.
+ */
+function PowerPanel({ node: n }: { node: Node }) {
+  const { t } = useTranslation();
+  const allowed = useCanReadJobs();
+  const last = useQuery({
+    queryKey: jobKeys.list({ kind: "host.power", node: n.fingerprint }),
+    queryFn: ({ signal }) => jobsApi.page({ kind: "host.power", node: n.fingerprint }, undefined, signal),
+    enabled: allowed === true,
+    refetchInterval: REFRESH_MS,
+  });
+  if (allowed !== true || last.isPending || last.error) return null;
+  const job = last.data.items[0];
+  if (!job) {
+    return (
+      <Panel id="hx-node-power" title={t("nodes.power.panel")}>
+        <p className="hx-note">{t("nodes.power.never")}</p>
+      </Panel>
+    );
+  }
+  const mode = (job.params as { mode?: string } | null)?.mode;
+  return (
+    <Panel
+      id="hx-node-power"
+      title={t("nodes.power.panel")}
+      extra={<StatusPill tone={stateTone(job.state)}>{stateLabel(job.state, t)}</StatusPill>}
+    >
+      <dl className="hx-fields">
+        <Field label={t("nodes.power.last")}>
+          {t(`nodes.power.verb.${mode}`, { defaultValue: t("nodes.power.unknownMode") })}
+        </Field>
+        <Field label={t("nodes.power.askedAt")}>{at(job.createdAt)}</Field>
+        {job.finishedAt && <Field label={t("nodes.power.endedAt")}>{at(job.finishedAt)}</Field>}
+      </dl>
+      <p>
+        <Link className="hx-text-link" to={`/jobs/${encodeURIComponent(job.id)}`}>
+          {t("nodes.power.seeJob")}
+        </Link>
+      </p>
+    </Panel>
+  );
+}
 
 function MaintenancePanel({ node: n, canWrite }: { node: Node; canWrite: boolean | undefined }) {
   const { t } = useTranslation();
