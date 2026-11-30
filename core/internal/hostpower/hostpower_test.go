@@ -425,3 +425,19 @@ func TestALostConnectionAfterTheRequestGoesOnToVerification(t *testing.T) {
 		t.Fatal("a request that was never sent passed")
 	}
 }
+
+// The server stops while it waits for the host (it runs on the host being
+// restarted): that is not the check failing. The job must be left for the
+// server that starts next to verify again.
+func TestVerifyInterruptedByTheServerStoppingIsNotAFailure(t *testing.T) {
+	down := online(t0)
+	down.Connection, down.ConnectedAt = "offline", nil
+	s, _, _ := svc(&fakeHosts{node: down, boot: []string{"57b7b7e7-2aa5-4632-b0e7-4bd354389af7"}})
+	s.Wait = time.Hour
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() { time.Sleep(20 * time.Millisecond); cancel() }()
+	_, err := Handler{S: s}.Verify(ctx, job(ModeReboot, "57b7b7e7-2aa5-4632-b0e7-4bd354389af7", t0))
+	if !errors.Is(err, jobs.ErrDisconnected) {
+		t.Fatalf("a stopping server must leave the job to be verified again, got %v", err)
+	}
+}

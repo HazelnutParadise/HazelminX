@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -581,5 +582,257 @@ func TestReconcilerAsksTheJobKindWhatTheRecordMeans(t *testing.T) {
 	defer ja.mu.Unlock()
 	if ja.ran != 1 {
 		t.Fatalf("the irreversible step ran %d times", ja.ran)
+	}
+}
+
+// plainIrreversible is a kind with one irreversible step and no reading of
+// its own for a record that only says "began".
+type plainIrreversible struct{ Runner *StepRunner }
+
+func (*plainIrreversible) Kind() string { return "test.irreversible" }
+func (*plainIrreversible) Plan(context.Context, *jobs.Job) ([]jobs.StepSpec, error) {
+	return []jobs.StepSpec{{Name: "write once", Irreversible: true}}, nil
+}
+func (*plainIrreversible) Recheck(context.Context, *jobs.Job, *jobs.Step) error { return nil }
+func (h *plainIrreversible) Execute(ctx context.Context, job *jobs.Job, step *jobs.Step, rep jobs.Reporter) error {
+	_, err := h.Runner.Execute(ctx, job, step, rep, Action{Name: protocol.CapAgentInfo, Version: 1})
+	return err
+}
+func (*plainIrreversible) Rollback(context.Context, *jobs.Job, *jobs.Step, jobs.Reporter) error {
+	return nil
+}
+func (h *plainIrreversible) Reconcile(ctx context.Context, job *jobs.Job, step *jobs.Step) (jobs.StepReport, error) {
+	return h.Runner.Reconcile(ctx, job, step)
+}
+func (*plainIrreversible) Verify(context.Context, *jobs.Job) (jobs.CompletionReport, error) {
+	return jobs.CompletionReport{}, nil
+}
+
+// restartingHost is an agent whose host restarts while three jobs are on
+// it. Before the restart every step begins and none ends; after it, the
+// journal says "began" for each, and a step sent again runs to its end.
+type restartingHost struct {
+	mu        sync.Mutex
+	fp        string
+	seq       uint64
+	began     map[string]bool
+	ran       map[string]int
+	restarted bool
+	// down closes the first session once this many steps have begun.
+	downAfter int
+	down      func()
+}
+
+func (h *restartingHost) handle(m any) []any {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	switch s := m.(type) {
+	case *protocol.StepExecute:
+		h.ran[s.JobID]++
+		h.seq++
+		start := event(s, h.seq, protocol.EventStarted, nil)
+		if !h.restarted {
+			h.began[s.JobID] = true
+			if len(h.began) == h.downAfter {
+				go h.down()
+			}
+			return []any{start}
+		}
+		h.seq++
+		return []any{start, event(s, h.seq, protocol.EventCompleted, AgentInfo{Fingerprint: h.fp, AgentVersion: "fake-1"})}
+	case *protocol.StepReconcile:
+		return []any{&protocol.ReconcileReport{Type: protocol.TypeReconcileReport, RequestID: s.RequestID, JobID: s.JobID, Step: s.Step,
+			Started: h.began[s.JobID]}}
+	}
+	return nil
+}
+
+// SYS-010: jobs that were at work on a host when it restarted each end with
+// a result of their own once the host is back; none is left running or
+// unknown. A step that is safe to repeat runs again, an irreversible one is
+// handed to a person with the reason, and the restart itself goes on to its
+// verification.
+func TestJobsInterruptedByAHostRestartEachGetAResult(t *testing.T) {
+	engine, core := inspectEnv(t)
+	down := &startedMeansDone{verified: make(chan struct{})}
+	down.Runner = NewStepRunner(core.hub)
+	down.Runner.ReconcileTimeout = 100 * time.Millisecond
+	once := &plainIrreversible{Runner: down.Runner}
+	for _, h := range []jobs.Handler{down, once} {
+		if err := engine.Register(h); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n := newTestNode(t, core.pki)
+	host := &restartingHost{fp: n.fp, began: map[string]bool{}, ran: map[string]int{}, downAfter: 3}
+	first, err := dialAgent(t, core, core.url, n, agentOpts{})
+	if err != nil || first.ready == nil {
+		t.Fatalf("%v %+v", err, first)
+	}
+	host.down = func() { time.Sleep(30 * time.Millisecond); first.conn.CloseNow() }
+	first.serve(t, host.handle)
+
+	submit := func(req, kind string) string {
+		t.Helper()
+		j, _, err := engine.Submit(context.Background(), jobs.SubmitRequest{RequestID: req, Kind: kind, Node: n.fp})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return j.ID
+	}
+	repeatable := submit("req-repeatable", KindNodeInspect)
+	irreversible := submit("req-irreversible", once.Kind())
+	restart := submit("req-restart", down.Kind())
+	for _, id := range []string{repeatable, irreversible, restart} {
+		if j, err := waitState(engine, id, jobs.StateUnknown); err != nil {
+			t.Fatalf("%s not unknown after the host went down: %v (%s)", id, err, j.State)
+		}
+	}
+
+	host.mu.Lock()
+	host.restarted = true
+	host.mu.Unlock()
+	second, err := dialAgent(t, core, core.url, n, agentOpts{})
+	if err != nil || second.ready == nil {
+		t.Fatalf("reconnect: %v %+v", err, second)
+	}
+	second.serve(t, host.handle)
+
+	if j, err := waitState(engine, repeatable, jobs.StateSucceeded); err != nil {
+		t.Fatalf("a step that is safe to repeat: %v (%s: %s)", err, j.State, j.StateReason)
+	}
+	if j, err := waitState(engine, restart, jobs.StateSucceeded); err != nil {
+		t.Fatalf("the restart itself: %v (%s: %s)", err, j.State, j.StateReason)
+	}
+	j, err := waitState(engine, irreversible, jobs.StateNeedsAttention)
+	if err != nil {
+		t.Fatalf("an irreversible step: %v (%s: %s)", err, j.State, j.StateReason)
+	}
+	if j.Diagnostics == nil || !strings.Contains(j.Diagnostics.ErrorSummary, "began but has no completion record") {
+		t.Fatalf("the person is told why: %+v", j.Diagnostics)
+	}
+	host.mu.Lock()
+	defer host.mu.Unlock()
+	// The repeatable job is sent three times: before the restart, again after
+	// it, and once more by node.inspect's own verification, which reads the
+	// agent's identity. The other two are sent once and never again.
+	if host.ran[repeatable] != 3 || host.ran[irreversible] != 1 || host.ran[restart] != 1 {
+		t.Fatalf("runs: repeatable %d (want 3), irreversible %d (want 1), restart %d (want 1)", host.ran[repeatable], host.ran[irreversible], host.ran[restart])
+	}
+}
+
+// waitsInVerify is a kind whose verification waits for something outside
+// the server. While `hold` is set it waits until the server stops and then
+// says it was interrupted, the way hostpower does.
+type waitsInVerify struct {
+	Runner   *StepRunner
+	hold     bool
+	verifies *int32
+}
+
+func (*waitsInVerify) Kind() string { return "test.waits-in-verify" }
+func (*waitsInVerify) Plan(context.Context, *jobs.Job) ([]jobs.StepSpec, error) {
+	return []jobs.StepSpec{{Name: "ask once", Irreversible: true}}, nil
+}
+func (*waitsInVerify) Recheck(context.Context, *jobs.Job, *jobs.Step) error { return nil }
+func (h *waitsInVerify) Execute(ctx context.Context, job *jobs.Job, step *jobs.Step, rep jobs.Reporter) error {
+	_, err := h.Runner.Execute(ctx, job, step, rep, Action{Name: protocol.CapAgentInfo, Version: 1})
+	return err
+}
+func (*waitsInVerify) Rollback(context.Context, *jobs.Job, *jobs.Step, jobs.Reporter) error {
+	return nil
+}
+func (h *waitsInVerify) Reconcile(ctx context.Context, job *jobs.Job, step *jobs.Step) (jobs.StepReport, error) {
+	return h.Runner.Reconcile(ctx, job, step)
+}
+func (h *waitsInVerify) Verify(ctx context.Context, _ *jobs.Job) (jobs.CompletionReport, error) {
+	atomic.AddInt32(h.verifies, 1)
+	if h.hold {
+		<-ctx.Done()
+		return jobs.CompletionReport{}, jobs.ErrDisconnected
+	}
+	return jobs.CompletionReport{Checks: []jobs.Check{{Name: "seen", Required: true, Passed: true}}}, nil
+}
+
+// SYS-010: the server itself stops in the middle of a job's verification
+// (it runs on the host that is restarting). The server that starts next on
+// the same database verifies the job again once the node is back; the
+// irreversible step is not sent a second time.
+func TestAJobBeingVerifiedIsVerifiedAgainByTheNextServer(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "core.db")
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	var verifies int32
+	pki := testPKI(t)
+	n := newTestNode(t, pki)
+	var sent int32
+	agent := func(m any) []any {
+		switch s := m.(type) {
+		case *protocol.StepExecute:
+			atomic.AddInt32(&sent, 1)
+			return []any{event(s, 1, protocol.EventStarted, nil), event(s, 2, protocol.EventCompleted, AgentInfo{Fingerprint: n.fp, AgentVersion: "fake-1"})}
+		case *protocol.StepReconcile:
+			return []any{&protocol.ReconcileReport{Type: protocol.TypeReconcileReport, RequestID: s.RequestID, JobID: s.JobID, Step: s.Step, Started: true, Completed: true}}
+		}
+		return nil
+	}
+	// start brings up one server on the database: an engine, a hub and the
+	// reconciler between them.
+	start := func(hold bool) (*jobs.Engine, *testCore, func()) {
+		st, err := store.Open(context.Background(), path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		engine := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{Logger: quiet, PollInterval: 10 * time.Millisecond})
+		var rc *Reconciler
+		core := startCore(t, HubOptions{PKI: pki, OnReady: func(s *Session, inFlight []string) { rc.OnReady(s, inFlight) }})
+		runner := NewStepRunner(core.hub)
+		runner.ReconcileTimeout = 100 * time.Millisecond
+		rc = &Reconciler{Engine: engine, Runner: runner, Interval: 100 * time.Millisecond, Logger: quiet}
+		if err := engine.Register(&waitsInVerify{Runner: runner, hold: hold, verifies: &verifies}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := engine.Recover(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		engine.Start(ctx)
+		return engine, core, func() { cancel(); engine.Stop(); core.srv.Close(); st.Close() }
+	}
+
+	first, core1, stop1 := start(true)
+	a1, err := dialAgent(t, core1, core1.url, n, agentOpts{})
+	if err != nil || a1.ready == nil {
+		t.Fatalf("%v %+v", err, a1)
+	}
+	a1.serve(t, agent)
+	job, _, err := first.Submit(context.Background(), jobs.SubmitRequest{RequestID: "req-verify", Kind: "test.waits-in-verify", Node: n.fp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j, err := waitState(first, job.ID, jobs.StateVerifying); err != nil {
+		t.Fatalf("not verifying: %v (%s)", err, j.State)
+	}
+	stop1()
+
+	second, core2, stop2 := start(false)
+	defer stop2()
+	// Before the node is back the job is not called failed, and not done either.
+	j, err := second.Get(context.Background(), job.ID)
+	if err != nil || j.State != jobs.StateUnknown {
+		t.Fatalf("after the restart, before the node is back: %+v %v", j, err)
+	}
+	a2, err := dialAgent(t, core2, core2.url, n, agentOpts{})
+	if err != nil || a2.ready == nil {
+		t.Fatalf("reconnect: %v %+v", err, a2)
+	}
+	a2.serve(t, agent)
+	if j, err := waitState(second, job.ID, jobs.StateSucceeded); err != nil {
+		t.Fatalf("not verified again: %v (%s: %s)", err, j.State, j.StateReason)
+	}
+	if got := atomic.LoadInt32(&verifies); got != 2 {
+		t.Fatalf("verified %d times, want once by each server", got)
+	}
+	if got := atomic.LoadInt32(&sent); got != 1 {
+		t.Fatalf("the irreversible step was sent %d times", got)
 	}
 }
