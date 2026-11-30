@@ -126,6 +126,20 @@ test("add a host: the code is shown once, the host's report is checked, then it 
   await expect(connection).toContainText("尚未確認");
   await scanScreen(page, errors, "host page");
 
+  // Still on 設定: this host was never restarted through the platform, and the menu says why it cannot be now.
+  const power = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "重新開機與關機" }) });
+  await expect(power.getByText("還沒有從平台讓這台主機重新開機或關機過。")).toBeVisible();
+  await scanScreen(page, errors, "host page · settings");
+  await power.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/host-settings-power.png" });
+  await page.getByRole("button", { name: `${name} 的更多操作` }).click();
+  await expect(page.getByRole("menuitem", { name: "重新開機" })).toBeDisabled();
+  await expect(page.getByText("主機離線，重新開機與關機的要求送不到")).toBeVisible();
+  // The menu fades in: a picture taken before that ends shows it half transparent.
+  await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== "running"));
+  await page.screenshot({ path: "test-results/host-menu-power-locked.png" });
+  await page.keyboard.press("Escape");
+
   await page.goto(`/nodes?q=${encodeURIComponent(name)}`);
   await expect(row(page, name)).toContainText("從未連線");
   await expect(row(page, name)).toContainText("有效");

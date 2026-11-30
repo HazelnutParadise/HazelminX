@@ -1205,7 +1205,14 @@
       "followJob": "查看這個工作",
       "needHostWrite": "重新開機與關機需要這台主機的 host:write 權限",
       "needOnline": "主機離線，重新開機與關機的要求送不到",
-      "planGone": "網址裡的重新開機或關機計畫不是這台主機的，或已經處理完、過期了。"
+      "planGone": "網址裡的重新開機或關機計畫不是這台主機的，或已經處理完、過期了。",
+      "panel": "重新開機與關機",
+      "never": "還沒有從平台讓這台主機重新開機或關機過。",
+      "last": "上一次",
+      "unknownMode": "重新開機或關機",
+      "askedAt": "送出時間",
+      "endedAt": "結束時間",
+      "seeJob": "查看核對結果"
     }
   },
   "projects": {
@@ -2136,7 +2143,8 @@
       "compose.host-check": "檢查主機",
       "node.recheck": "重新檢查主機",
       "node.inspect": "讀取主機資訊",
-      "list.query": "背景查詢"
+      "list.query": "背景查詢",
+      "host.power": "重新開機或關機"
     },
     "state": {
       "created": "已送出",
