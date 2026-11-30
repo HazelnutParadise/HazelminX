@@ -11,6 +11,9 @@ import { OWNER_STATE } from "./e2e/core";
  */
 const external = process.env.HAZELMINX_E2E_URL;
 const CORE = `http://${process.env.HAZELMINX_E2E_CORE_ADDR ?? "127.0.0.1:19890"}`;
+// The dev server's port. Set HAZELMINX_E2E_WEB_PORT when another program already answers on localhost:5173:
+// "localhost" also means ::1, where this dev server does not listen, so the tests would reach that program.
+const WEB_PORT = process.env.HAZELMINX_E2E_WEB_PORT ?? "5173";
 // One browser per run, because every run needs a fresh Core for its first-run test. CI runs the suite once
 // for each (ticket 096).
 const BROWSERS = {
@@ -30,7 +33,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     // localhost, not 127.0.0.1: passkeys need a domain as their relying party.
-    baseURL: external ?? "http://localhost:5173",
+    baseURL: external ?? `http://localhost:${WEB_PORT}`,
     ...BROWSERS[browser],
   },
   projects: [
@@ -53,8 +56,8 @@ export default defineConfig({
           timeout: 180_000,
         },
         {
-          command: "./node_modules/.bin/vp dev --port 5173 --strictPort --host 127.0.0.1",
-          url: "http://127.0.0.1:5173",
+          command: `./node_modules/.bin/vp dev --port ${WEB_PORT} --strictPort --host 127.0.0.1`,
+          url: `http://127.0.0.1:${WEB_PORT}`,
           env: { HAZELMINX_CORE_URL: CORE },
           reuseExistingServer: false,
           timeout: 60_000,

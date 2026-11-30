@@ -70,7 +70,8 @@ export async function nextTotp(secret: string): Promise<string> {
 
 // ── Management API as a given user ───────────────────────────────────────────────────────────────
 
-export const BASE_URL = process.env.HAZELMINX_E2E_URL ?? "http://localhost:5173";
+export const BASE_URL =
+  process.env.HAZELMINX_E2E_URL ?? `http://localhost:${process.env.HAZELMINX_E2E_WEB_PORT ?? "5173"}`;
 
 async function csrfOf(ctx: APIRequestContext): Promise<string> {
   const state = await ctx.storageState();
