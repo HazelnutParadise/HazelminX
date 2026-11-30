@@ -1,6 +1,6 @@
 import { Button } from "@cloudflare/kumo/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Notice } from "../auth/parts";
@@ -105,85 +105,50 @@ export function PowerDialog({
     onSuccess: (r) => setJobId(r.jobId),
   });
   const verb = t(`nodes.power.verb.${mode}`);
+  const step = jobId ? "sent" : plan ? "plan" : "impact";
 
-  if (jobId) {
-    return (
-      <AppDialog
-        title={t("nodes.power.sentTitle", { verb, name })}
-        onClose={onClose}
-        actions={
-          <Button variant="primary" onClick={onClose}>
-            {t("nodes.done")}
+  // One dialog for the three screens. When the screen changes, the button that was pressed is gone and the
+  // focus would fall out of the dialog; it goes to the new screen instead, which also makes a screen reader
+  // read it. A dialog opened straight at the plan (from the approvals list) keeps the focus the dialog gives it.
+  const body = useRef<HTMLDivElement>(null);
+  const shown = useRef(step);
+  useEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
+    body.current?.focus();
+  }, [step]);
+
+  const checks = plan?.checks ?? [];
+  const failed = checks.some((c) => c.status === "failed");
+  const busy = create.isPending || run.isPending;
+
+  const title =
+    step === "sent"
+      ? t("nodes.power.sentTitle", { verb, name })
+      : step === "plan"
+        ? t("nodes.power.planTitle", { verb, name })
+        : t("nodes.power.title", { verb, name });
+
+  const actions =
+    step === "sent" ? (
+      <Button variant="primary" onClick={onClose}>
+        {t("nodes.done")}
+      </Button>
+    ) : (
+      <>
+        <Button variant="secondary" onClick={onClose} disabled={busy}>
+          {t("nodes.cancel")}
+        </Button>
+        {step === "plan" ? (
+          <Button
+            variant="destructive"
+            onClick={() => run.mutate(plan!)}
+            disabled={failed || run.isPending}
+            loading={run.isPending}
+          >
+            {t("nodes.power.approveRun")}
           </Button>
-        }
-      >
-        <p>{t(`nodes.power.sent.${mode}`)}</p>
-        <p>
-          <Link to={`/jobs/${encodeURIComponent(jobId)}`}>{t("nodes.power.followJob")}</Link>
-        </p>
-      </AppDialog>
-    );
-  }
-
-  if (plan) {
-    const checks = plan.checks ?? [];
-    const failed = checks.some((c) => c.status === "failed");
-    return (
-      <AppDialog
-        title={t("nodes.power.planTitle", { verb, name })}
-        onClose={onClose}
-        busy={run.isPending}
-        actions={
-          <>
-            <Button variant="secondary" onClick={onClose} disabled={run.isPending}>
-              {t("nodes.cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => run.mutate(plan)}
-              disabled={failed || run.isPending}
-              loading={run.isPending}
-            >
-              {t("nodes.power.approveRun")}
-            </Button>
-          </>
-        }
-      >
-        <p>{t(failed ? "nodes.power.planBlocked" : "nodes.power.planReady", { verb })}</p>
-        {checks.length > 0 && (
-          <ul className="hx-job-list" aria-label={t("nodes.power.checks")}>
-            {checks.map((c) => (
-              <li key={c.id}>
-                <StatusPill tone={TONE[c.status as keyof typeof TONE] ?? "info"}>
-                  {t(`nodes.power.checkStatus.${c.status}`, { defaultValue: c.status })}
-                </StatusPill>
-                <span>{t(`nodes.power.check.${checkKey(c)}`, { defaultValue: c.detail ?? c.id })}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {run.error ? (
-          <>
-            <NodeError error={run.error} />
-            <p className="hx-muted">
-              {t("nodes.power.approveElsewhere")} <Link to={APPROVALS_PATH}>{t("nodes.power.approvals")}</Link>
-            </p>
-          </>
-        ) : null}
-      </AppDialog>
-    );
-  }
-
-  return (
-    <AppDialog
-      title={t("nodes.power.title", { verb, name })}
-      onClose={onClose}
-      busy={create.isPending}
-      actions={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={create.isPending}>
-            {t("nodes.cancel")}
-          </Button>
+        ) : (
           <Button
             variant="primary"
             onClick={() => create.mutate()}
@@ -192,23 +157,70 @@ export function PowerDialog({
           >
             {t("nodes.power.makePlan")}
           </Button>
-        </>
-      }
-    >
-      <ul className="hx-consequences">
-        <li>{t(`nodes.power.effect.${mode}`)}</li>
-        <li>{t("nodes.power.effectJobs")}</li>
-        <li>{t("nodes.power.effectPlan")}</li>
-      </ul>
-      {impact.isPending && <p className="hx-muted">{t("nodes.power.reading")}</p>}
-      {impact.error ? (
-        <>
-          <Notice tone="danger">{t("nodes.power.impactUnreadable")}</Notice>
-          <NodeError error={impact.error} />
-        </>
-      ) : null}
-      {impact.data && <ImpactLists impact={impact.data} />}
-      <NodeError error={create.error} />
+        )}
+      </>
+    );
+
+  return (
+    <AppDialog title={title} onClose={onClose} busy={busy} actions={actions}>
+      <div ref={body} tabIndex={-1} role="group" className="hx-dialog-step" aria-label={title}>
+        {step === "sent" && (
+          <>
+            <p>{t(`nodes.power.sent.${mode}`)}</p>
+            <p>
+              <Link className="hx-text-link" to={`/jobs/${encodeURIComponent(jobId!)}`}>
+                {t("nodes.power.followJob")}
+              </Link>
+            </p>
+          </>
+        )}
+        {step === "plan" && (
+          <>
+            <p>{t(failed ? "nodes.power.planBlocked" : "nodes.power.planReady", { verb })}</p>
+            {checks.length > 0 && (
+              <ul className="hx-job-list" aria-label={t("nodes.power.checks")}>
+                {checks.map((c) => (
+                  <li key={c.id}>
+                    <StatusPill tone={TONE[c.status as keyof typeof TONE] ?? "info"}>
+                      {t(`nodes.power.checkStatus.${c.status}`, { defaultValue: c.status })}
+                    </StatusPill>
+                    <span>{t(`nodes.power.check.${checkKey(c)}`, { defaultValue: c.detail ?? c.id })}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {run.error ? (
+              <>
+                <NodeError error={run.error} />
+                <p className="hx-muted">
+                  {t("nodes.power.approveElsewhere")}{" "}
+                  <Link className="hx-text-link" to={APPROVALS_PATH}>
+                    {t("nodes.power.approvals")}
+                  </Link>
+                </p>
+              </>
+            ) : null}
+          </>
+        )}
+        {step === "impact" && (
+          <>
+            <ul className="hx-consequences">
+              <li>{t(`nodes.power.effect.${mode}`)}</li>
+              <li>{t("nodes.power.effectJobs")}</li>
+              <li>{t("nodes.power.effectPlan")}</li>
+            </ul>
+            {impact.isPending && <p className="hx-muted">{t("nodes.power.reading")}</p>}
+            {impact.error ? (
+              <>
+                <Notice tone="danger">{t("nodes.power.impactUnreadable")}</Notice>
+                <NodeError error={impact.error} />
+              </>
+            ) : null}
+            {impact.data && <ImpactLists impact={impact.data} />}
+            <NodeError error={create.error} />
+          </>
+        )}
+      </div>
     </AppDialog>
   );
 }

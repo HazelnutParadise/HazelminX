@@ -362,7 +362,11 @@ func (h Handler) Verify(ctx context.Context, job *jobs.Job) (jobs.CompletionRepo
 		}
 		select {
 		case <-ctx.Done():
-			return rep, ctx.Err()
+			// The server is stopping, most likely because it runs on the
+			// host being restarted. That is not the check failing: the job
+			// is left unknown, and the server that starts next verifies it
+			// again once the node is back.
+			return rep, jobs.ErrDisconnected
 		case <-time.After(poll):
 		}
 	}

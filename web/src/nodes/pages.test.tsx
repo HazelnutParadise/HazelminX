@@ -1064,6 +1064,97 @@ describe("restart and power off (SYS-010)", () => {
     }
   });
 
+  it("the whole flow can be done with the keyboard alone", async () => {
+    const core = coreWith();
+    core.on(`GET ${B}/nodes/tw-01/power-impact`, () => ({ status: 200, body: { ...impact, hostsPlatform: "no" } }));
+    core.on(`POST ${B}/change-plans`, () => ({ status: 201, body: plan([]) }));
+    core.on(`POST ${B}/change-plans/plan_1/approve`, () => ({ status: 200, body: plan([]) }));
+    core.on(`POST ${B}/change-plans/plan_1/execute`, () => ({ status: 202, body: { jobId: "job-81" } }));
+    renderAt("/nodes");
+    const u = userEvent.setup();
+    /** Presses Tab until `el` has the focus; fails if the keyboard never gets there. */
+    const tabTo = async (el: HTMLElement) => {
+      for (let i = 0; i < 60 && document.activeElement !== el; i++) await u.tab();
+      expect(el).toHaveFocus();
+    };
+    /** A dialog moves the focus into itself a frame after it appears; a person cannot press Tab sooner. */
+    const focusIn = (dialog: HTMLElement) => waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    const trigger = await screen.findByRole("button", { name: "hazel-tw-01 的更多操作" });
+    await tabTo(trigger);
+    await u.keyboard("{Enter}");
+    const item = await screen.findByRole("menuitem", { name: "重新開機" });
+    for (let i = 0; i < 12 && document.activeElement !== item; i++) await u.keyboard("{ArrowDown}");
+    expect(item).toHaveFocus();
+    await u.keyboard("{Enter}");
+
+    const first = await screen.findByRole("dialog", { name: "重新開機 hazel-tw-01" });
+    // The dialog takes the focus, so the next keys act inside it and not on the page behind.
+    await focusIn(first);
+    await tabTo(await within(first).findByRole("button", { name: "產生計畫" }));
+    await u.keyboard("{Enter}");
+    const review = await screen.findByRole("dialog", { name: "確認重新開機 hazel-tw-01" });
+    // Enter on the button that made the plan must not carry over to the one that runs it.
+    expect(core.callsTo(`POST ${B}/change-plans/plan_1/approve`)).toHaveLength(0);
+    await focusIn(review);
+    await tabTo(within(review).getByRole("button", { name: "批准並執行" }));
+    await u.keyboard("{Enter}");
+    const sent = await screen.findByRole("dialog", { name: "已送出重新開機：hazel-tw-01" });
+    await focusIn(sent);
+    await tabTo(within(sent).getByRole("link", { name: "查看這個工作" }));
+    expect(core.callsTo(`POST ${B}/change-plans/plan_1/execute`)).toHaveLength(1);
+  });
+
+  it("Esc closes the first screen without asking anything of Core", async () => {
+    const core = coreWith();
+    core.on(`GET ${B}/nodes/tw-01/power-impact`, () => ({ status: 200, body: impact }));
+    const { u, dialog } = await openAction("hazel-tw-01", "關機");
+    await within(dialog).findByText("會被中斷的工作（1）");
+    await u.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(core.callsTo(`POST ${B}/change-plans`)).toHaveLength(0);
+  });
+
+  it("shows the last restart asked through the platform and how it ended, to accounts that may read jobs", async () => {
+    const core = coreWith();
+    core.on(`GET ${B}/jobs`, () => ({
+      status: 200,
+      body: {
+        items: [
+          {
+            id: "job-90",
+            kind: "host.power",
+            state: "succeeded",
+            params: { nodeId: "tw-01", mode: "reboot" },
+            createdAt: "2026-11-12T03:00:00Z",
+            finishedAt: "2026-11-12T03:01:10Z",
+          },
+        ],
+        page: { limit: 50, hasMore: false },
+      },
+    }));
+    renderAt("/nodes/tw-01/system");
+    const panel = (await screen.findByRole("heading", { level: 2, name: "重新開機與關機" })).closest("section")!;
+    expect(within(panel).getByText("重新開機")).toBeInTheDocument();
+    expect(within(panel).getByText("完成")).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: "查看核對結果" })).toHaveAttribute("href", "/jobs/job-90");
+    const asked = core.callsTo(`GET ${B}/jobs`).find((c) => c.query.get("kind") === "host.power")!.query;
+    expect(asked.get("node")).toBe(tw.fingerprint);
+  });
+
+  it("says so when the host was never restarted through the platform, and shows no panel without the right to read jobs", async () => {
+    const core = coreWith();
+    core.on(`GET ${B}/jobs`, () => ({ status: 200, body: { items: [], page: { limit: 50, hasMore: false } } }));
+    const first = renderAtWithHandle("/nodes/tw-01/system");
+    expect(await screen.findByText("還沒有從平台讓這台主機重新開機或關機過。")).toBeInTheDocument();
+    first.unmount();
+
+    const limited = coreWith([tw], "host_operator");
+    renderAt("/nodes/tw-01/system");
+    await screen.findByRole("heading", { level: 2, name: "維護" });
+    expect(screen.queryByRole("heading", { level: 2, name: "重新開機與關機" })).toBeNull();
+    expect(limited.callsTo(`GET ${B}/jobs`)).toHaveLength(0);
+  });
+
   it("offers the two actions to a host operator, and to nobody for a host that is not connected", async () => {
     coreWith([tw, jp], "host_operator");
     renderAt("/nodes");
