@@ -19,6 +19,8 @@ vp build              # 產出 dist/
 
 預設用 Chromium。要換瀏覽器，先 `vp exec playwright install firefox webkit`，再用 `HAZELMINX_E2E_BROWSER=firefox vpr e2e` 或 `HAZELMINX_E2E_BROWSER=webkit vpr e2e`；一次只跑一個，因為每一輪都要一個全新的 Core。CI 三個都跑。Passkey 的測試只在 Chromium 跑，另外兩個瀏覽器沒有虛擬驗證器。
 
+如果電腦上有別的程式也在用 `localhost:5173`（例如另一個專案的開發伺服器），e2e 會連到那個程式去，因為 `localhost` 也會解析到 IPv6。這時用 `HAZELMINX_E2E_WEB_PORT=5199 vpr e2e` 換一個埠。
+
 `e2e/host-power.spec.ts` 會真的讓一台主機重新開機，平常是略過的；怎麼跑寫在檔案開頭。
 
 `vpr e2e` 需要 Go：`e2e/start-core.sh` 會建置 `../core`，在空的資料目錄（`web/.e2e/`，每次重建）啟動 Core（`127.0.0.1:19890`），再啟動開發伺服器轉發過去。`first-run` 專案先從設定畫面建立擁有者（`owner`）並綁定驗證器，其他測試沿用這個工作階段；需要其他帳號的測試由擁有者經 API 建立。Passkey 用 Chromium 的虛擬驗證器（CDP `WebAuthn`），不是實體驗證器。

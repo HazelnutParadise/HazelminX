@@ -309,8 +309,13 @@ export function DeleteProjectDialog({
   const navigate = useNavigate();
   const del = useMutation({
     mutationFn: () => projectsApi.remove(p.id ?? "", p.version ?? 0),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: projectKeys.list });
+    onSuccess: () => {
+      // Drop what is cached about the project and the list it was in. The list page would otherwise draw the
+      // old rows first, and the deleted project's row would ask Core for its environments (a 404).
+      const id = p.id ?? "";
+      qc.removeQueries({ queryKey: projectKeys.list });
+      qc.removeQueries({ queryKey: projectKeys.one(id) });
+      qc.removeQueries({ queryKey: projectKeys.environments(id) });
       void navigate(PROJECTS_PATH);
     },
   });
