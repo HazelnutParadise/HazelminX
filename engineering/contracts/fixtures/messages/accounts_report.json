@@ -1,0 +1,82 @@
+{
+  "type": "accounts_report",
+  "requestId": "acr_1b4d6f8a0c2e3f57",
+  "report": {
+    "collectedAt": "2026-11-14T03:05:12Z",
+    "accounts": [
+      {
+        "name": "ann",
+        "uid": 1000,
+        "gid": 1000,
+        "fullName": "Ann Lee",
+        "groups": [
+          "ann",
+          "sudo"
+        ],
+        "home": "/home/ann",
+        "shell": "/bin/bash",
+        "loginShell": true,
+        "password": "set",
+        "expired": false,
+        "sshKeys": 2,
+        "sudo": [
+          {
+            "file": "/etc/sudoers",
+            "all": true,
+            "noPassword": false
+          }
+        ],
+        "reachesRoot": true,
+        "lastLogin": "2026-11-13T21:40:00Z",
+        "protection": null
+      },
+      {
+        "name": "www-data",
+        "uid": 33,
+        "gid": 33,
+        "fullName": "",
+        "groups": [
+          "www-data"
+        ],
+        "home": "/var/www",
+        "shell": "/usr/sbin/nologin",
+        "loginShell": false,
+        "password": "none",
+        "expired": false,
+        "sshKeys": null,
+        "sudo": [],
+        "reachesRoot": false,
+        "lastLogin": null,
+        "protection": "system"
+      }
+    ],
+    "groups": [
+      {
+        "name": "ann",
+        "gid": 1000,
+        "members": [],
+        "givesRoot": false
+      },
+      {
+        "name": "sudo",
+        "gid": 27,
+        "members": [
+          "ann"
+        ],
+        "givesRoot": true
+      },
+      {
+        "name": "www-data",
+        "gid": 33,
+        "members": [],
+        "givesRoot": false
+      }
+    ],
+    "shells": [
+      "/bin/bash",
+      "/bin/sh"
+    ],
+    "sudoUnavailable": null,
+    "lastLoginUnavailable": null
+  }
+}

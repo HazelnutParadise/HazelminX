@@ -408,6 +408,36 @@ func (s *Service) Delete(ctx context.Context, id, actor string) error {
 	return s.update(ctx, id, actor, "deleted", `UPDATE secrets SET deleted_at=?, updated_at=? WHERE id=?`, nil)
 }
 
+// Erase deletes a secret and its stored values: for one that is used once,
+// such as a password on its way to a host. The change record remains.
+func (s *Service) Erase(ctx context.Context, id, actor string) error {
+	if actor == "" {
+		return errActorRequired
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	now := s.timestamp()
+	tx, err := s.st.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	sec, err := scanSecret(tx.QueryRowContext(ctx, selectSecret+` WHERE s.id=? AND s.deleted_at IS NULL`, id))
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM secret_versions WHERE secret_id=?`, sec.ID); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE secrets SET deleted_at=?, updated_at=? WHERE id=?`, now, now, sec.ID); err != nil {
+		return err
+	}
+	if err := recordChange(ctx, tx, Change{SecretID: sec.ID, SecretName: sec.Name, Action: "deleted", KeyID: sec.KeyID, Actor: actor}, now); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 // update runs one metadata statement of the form (value, now, id) and records
 // the change. For Delete the value slot is the timestamp itself.
 func (s *Service) update(ctx context.Context, id, actor, action, stmt string, value any) error {

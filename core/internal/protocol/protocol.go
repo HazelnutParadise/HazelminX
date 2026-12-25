@@ -75,6 +75,10 @@ const (
 	// CapHostProcesses: processes_request / processes_report /
 	// processes_unavailable, the host's processes (ticket 023.1).
 	CapHostProcesses = "host.processes"
+	// CapHostAccounts: accounts_request / accounts_report /
+	// account_use_report / accounts_unavailable, the host's users and groups
+	// (ticket 023.3).
+	CapHostAccounts = "host.accounts"
 )
 
 // certificate_refused codes.
@@ -172,6 +176,10 @@ const (
 	TypeProcessesRequest     = "processes_request"
 	TypeProcessesReport      = "processes_report"
 	TypeProcessesUnavailable = "processes_unavailable"
+	TypeAccountsRequest      = "accounts_request"
+	TypeAccountsReport       = "accounts_report"
+	TypeAccountUseReport     = "account_use_report"
+	TypeAccountsUnavailable  = "accounts_unavailable"
 	TypePackagesRequest      = "packages_request"
 	TypePackagesReport       = "packages_report"
 	TypePackagesUnavailable  = "packages_unavailable"
@@ -514,6 +522,10 @@ var sessionTypes = map[string]func() any{
 	TypeProcessesRequest:     func() any { return &ProcessesRequest{} },
 	TypeProcessesReport:      func() any { return &ProcessesReport{} },
 	TypeProcessesUnavailable: func() any { return &ProcessesUnavailable{} },
+	TypeAccountsRequest:      func() any { return &AccountsRequest{} },
+	TypeAccountsReport:       func() any { return &AccountsReport{} },
+	TypeAccountUseReport:     func() any { return &AccountUseReport{} },
+	TypeAccountsUnavailable:  func() any { return &AccountsUnavailable{} },
 	TypePackagesRequest:      func() any { return &PackagesRequest{} },
 	TypePackagesReport:       func() any { return &PackagesReport{} },
 	TypePackagesUnavailable:  func() any { return &PackagesUnavailable{} },
