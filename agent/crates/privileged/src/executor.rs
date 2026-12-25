@@ -110,6 +110,17 @@ impl Executor for HostExecutor {
                 Action::PackageApply { change, plan } => {
                     handlers::packages::apply::apply(runner, &sysroot, sink, change, plan).await
                 }
+                Action::PackageSourceAdd { source } => {
+                    handlers::packages::source::add(runner, &sysroot, source).await
+                }
+                Action::PackageSourceRemove {
+                    manager,
+                    name,
+                    digest,
+                } => {
+                    handlers::packages::source::remove(&sysroot, manager, name, digest.as_str())
+                        .await
+                }
                 // The same checks as `unit_control`: a name can be an alias of
                 // a unit that powers the host off.
                 Action::RestartService { unit } => {

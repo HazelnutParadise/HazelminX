@@ -16,6 +16,7 @@ pub mod apply;
 pub mod apt;
 pub mod dnf;
 mod locks;
+pub mod source;
 pub mod usage;
 
 use crate::command::{CommandOutput, CommandRunner, CommandSpec, OutputSink};

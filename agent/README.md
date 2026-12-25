@@ -110,6 +110,8 @@ ledger_dir = "/var/lib/hazelminx/ledger"                    # 主機變更帳本
 | `package_simulate` | `change`：`op` 是 `install`、`upgrade`、`remove`（加 `names`）或 `upgrade_all` | `host.packages.read` | 由套件工具自己算出會安裝、更新、移除什麼與大小，並列出用到這些檔案的服務（`services`）與要重新開機才生效的套件（`reboot`），主機不變 |
 | `package_state` | `names` | `host.packages.read` | 這些套件現在的版本、沒設定完成的、HazelminX 的變更是否還在跑，以及還在用舊檔案的服務 |
 | `package_apply` | `change` 同上，加 `plan`：批准的 `install`、`upgrade`、`remove` 清單（名稱與版本） | `host.packages.manage`，授權綁定動作與整份清單 | 先重算一次，和 `plan` 完全相同才執行；做完再讀一次套件資料庫，實際變動也要完全相同才算成功 |
+| `package_source_add` | `source`：`name`、`url`（https）、`key`（PGP 公鑰），apt 另有 `suite` 與 `components` | `host.packages.sources`，授權綁定名稱、網址與整把金鑰 | 寫入來源與它自己的金鑰，再用這把金鑰實際讀一次套件清單。清單沒有簽章、簽章不符或讀不到，就把寫入的檔案全部移除 |
+| `package_source_remove` | `manager`、`name`、`digest`（設定檔與金鑰的雜湊） | `host.packages.sources`，授權綁定同樣三項 | 只移除 HazelminX 加的來源，內容和 `digest` 不同就拒絕。已安裝的套件留著 |
 | `restart_service` | `unit`（systemd 單元名；拒絕所有 `.target` 與會改變電源或執行狀態的單元，例如 `systemd-reboot.service`） | `host.services.manage` | 等於 `unit_control` 的 `restart`，檢查相同 |
 | `unit_list` | 無 | `host.services.read` | 服務與計時器：狀態、開機啟用、支援哪些動作、計時器下次與上次執行（UTC）。別名算在本名那一筆，範本不列；最多 2000 個，超過的數量寫在 `skipped` |
 | `unit_inspect` | `unit` | `host.services.read` | 一個單元的狀態、設定檔位置與相依。`also_stops` 是停掉它時會一起停的執行中單元，包含間接的 |
@@ -130,6 +132,13 @@ ledger_dir = "/var/lib/hazelminx/ledger"                    # 主機變更帳本
 - **一定拒絕：** HazelminX 自己的套件；移除 systemd、執行中的核心，或發行版標為必要的套件。
 - **設定檔：** 管理員改過的版本繼續使用，新版放在旁邊（`.dpkg-dist`、`.rpmnew`），路徑列在結果的 `settings`。
 - **失敗時：** 回報已經變動的套件、還沒設定完的套件，與輸出的最後一段。超過 60 分鐘就停止等待，但不會中斷套件工具。
+
+`package_source_add` 的行為：
+
+- **金鑰只給這個來源用：** apt 用 `Signed-By` 指向 `/etc/apt/keyrings/hazelminx-<名稱>.asc`。dnf 匯入的套件金鑰整台主機共用，所以改驗來源清單的簽章（`repo_gpgcheck`），金鑰不進 rpm 的共用金鑰。
+- **dnf 來源的清單沒有簽章時拒絕：** 這種來源只有單一套件的簽章，要用就得把金鑰加進全主機共用的金鑰。
+- **回報的原因是固定句子：** 不抄伺服器的回應，來源網址不能拿來讀內部網路的內容。
+- **執行器在途中被強制關掉：** 檔案可能留下。Core 會重讀，沒驗過簽章就算失敗，並提示移除後重新新增。
 
 沒有 shell、腳本或任意命令動作；將來若加終端機動作，必須另要 `host.shell` 權限。新增動作的步驟：在 `src/action.rs` 加變體（參數用 `src/params.rs` 的驗證型別）、權限名稱，以及 `Action::ledger_decl` 的一個分支（只讀，或會改哪些對象、改法是什麼），在 `src/handlers/` 加處理器，在 `src/executor.rs` 的 `HostExecutor` 加一個分支。動作改到的對象若是 `src/ledger/entry.rs` 的 `Target` 還沒有的種類（例如防火牆、容器、sysctl），同一張票要加 `Target` 變體與 `src/ledger/probe.rs` 的讀取方式。
 

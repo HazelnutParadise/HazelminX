@@ -7,6 +7,7 @@ package hostpackages
 // tested in the executor (agent/crates/privileged/tests/package_managers.rs).
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
@@ -17,15 +18,21 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/ProtonMail/go-crypto/openpgp"
+	"github.com/ProtonMail/go-crypto/openpgp/clearsign"
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/grants"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostunits"
@@ -219,10 +226,11 @@ func TestInteropPackagesOnARealHost(t *testing.T) {
 	runner := nodes.NewStepRunner(hub)
 	svc := &Service{Hub: hub, Grants: issuer, Steps: runner, Poll: 200 * time.Millisecond, Node: func(context.Context, string) (hostunits.Node, error) {
 		return hostunits.Node{ID: "nod_1", Name: "host", Fingerprint: fp, State: "active"}, nil
-	}}
+	}, Resolve: func(context.Context, string) ([]netip.Addr, error) { return nil, nil }}
 	core := func() *jobs.Engine {
 		e := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{PollInterval: 10 * time.Millisecond})
 		must(e.Register(Handler{svc}))
+		must(e.Register(SourceHandler{svc}))
 		_, err := e.Recover(ctx)
 		must(err)
 		e.Start(ctx)
@@ -368,5 +376,73 @@ func TestInteropPackagesOnARealHost(t *testing.T) {
 	}
 	if j, text := ended(id); j.State != jobs.StateSucceeded || installed("hzx-i-slow") != "2.0 ii" || sh("cat "+marks) != "start-1\nend-1\nstart-2\nend-2" {
 		t.Fatalf("Core restarted: %s\n%s\n%s", text, sh("cat "+marks), logs.tail())
+	}
+
+	// A source with its own key (ticket 021.6), served from here over https.
+	good, other := newKey(t, "Good", nil), newKey(t, "Other", nil)
+	const packages = "Package: hzx-i-src\nVersion: 1.0\nArchitecture: all\nMaintainer: t <t@example.com>\nFilename: x.deb\nSize: 1\nSHA256: 0000000000000000000000000000000000000000000000000000000000000000\nDescription: x\n\n"
+	release := "Origin: hzx\nSuite: stable\nCodename: stable\nArchitectures: amd64 arm64\nComponents: main\nDate: " + time.Now().UTC().Format(time.RFC1123) + "\nSHA256:\n"
+	for _, a := range []string{"amd64", "arm64"} {
+		release += fmt.Sprintf(" %x %d main/binary-%s/Packages\n", sha256.Sum256([]byte(packages)), len(packages), a)
+	}
+	var signed bytes.Buffer
+	w, err := clearsign.Encode(&signed, good.PrivateKey, nil)
+	must(err)
+	_, err = io.WriteString(w, release)
+	must(err)
+	must(w.Close())
+	web := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/InRelease"):
+			_, _ = w.Write(signed.Bytes())
+		case strings.HasSuffix(r.URL.Path, "/Packages"):
+			_, _ = io.WriteString(w, packages)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	web.StartTLS()
+	t.Cleanup(web.Close)
+	// httptest's certificate is for example.com; apt is told to trust it for
+	// that name only, and the name leads here while the test runs.
+	hosts, err := os.ReadFile("/etc/hosts")
+	must(err)
+	const aptConf = "/etc/apt/apt.conf.d/99hzx-interop"
+	t.Cleanup(func() { _ = os.WriteFile("/etc/hosts", hosts, 0o644); _ = os.Remove(aptConf) })
+	must(os.WriteFile("/etc/hosts", append(slices.Clone(hosts), "\n127.0.0.1 example.com\n"...), 0o644))
+	must(os.WriteFile(repo+"/ca.pem", pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: web.Certificate().Raw}), 0o644))
+	must(os.WriteFile(aptConf, []byte("Acquire::https::example.com::CaInfo \""+repo+"/ca.pem\";\n"), 0o644))
+	_, webPort, _ := net.SplitHostPort(web.Listener.Addr().String())
+
+	files := func() string { return sh("find /etc/apt /usr/share/keyrings -type f | sort | xargs sha256sum") }
+	clean := files()
+	source := func(raw json.RawMessage) (*jobs.Job, string) {
+		t.Helper()
+		d, err := SourcePlanKind{svc}.Draft(ctx, raw)
+		must(err)
+		r, err := SourcePlanKind{svc}.Job(&plans.Plan{Params: raw, Targets: d.Targets, Changes: d.Changes, Checks: d.Checks})
+		must(err)
+		n++
+		r.RequestID, r.Requester = fmt.Sprintf("r%d", n), "user-interop"
+		j, _, err := engine.Submit(ctx, r)
+		must(err)
+		return ended(j.ID)
+	}
+	add := func(by *openpgp.Entity) json.RawMessage {
+		k, err := ParseKey(public(t, by))
+		must(err)
+		return addDocker(k.Key, map[string]any{"name": "hzx-i", "url": "https://example.com:" + webPort + "/debian", "suite": "stable", "components": []string{"main"}})
+	}
+	if j, text := source(add(other)); j.State != jobs.StateFailed || !strings.Contains(text, "not signed with this key") || files() != clean {
+		t.Fatalf("another key: %s\n%s", text, logs.tail())
+	}
+	if j, text := source(add(good)); j.State != jobs.StateSucceeded {
+		t.Fatalf("add: %s\n%s", text, logs.tail())
+	}
+	if f := view(protocol.PackageQuestion{Kind: protocol.PackageQuestionSearch, Query: "hzx-i-src"}).Search; len(f.Packages) != 1 {
+		t.Fatalf("the source offers nothing: %+v", f)
+	}
+	if j, text := source(json.RawMessage(`{"nodeId":"nod_1","op":"remove","name":"hzx-i"}`)); j.State != jobs.StateSucceeded || files() != clean {
+		t.Fatalf("remove: %s\n%s", text, logs.tail())
 	}
 }

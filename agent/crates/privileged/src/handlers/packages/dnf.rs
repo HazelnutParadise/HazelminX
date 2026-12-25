@@ -198,6 +198,8 @@ struct Repo {
     mirrorlist: String,
     gpg_key: Vec<String>,
     pkg_gpgcheck: bool,
+    #[serde(default)]
+    repo_gpgcheck: bool,
 }
 
 pub async fn sources(
@@ -212,8 +214,9 @@ pub async fn sources(
             .map(|r| PackageSource {
                 url: address(r.base_url.first(), &r.metalink, &r.mirrorlist),
                 name: r.name,
-                trust: trust(r.pkg_gpgcheck),
+                trust: trust(r.pkg_gpgcheck || r.repo_gpgcheck),
                 keys: r.gpg_key.iter().map(|k| public_url(k)).collect(),
+                own: source::own(sysroot, MANAGER, &r.repo_file_path),
                 file: r.repo_file_path,
             })
             .take(MAX_LISTED)
@@ -226,7 +229,8 @@ pub async fn sources(
     })
 }
 
-/// dnf checks the packages of a source on every install, or never.
+/// dnf checks the packages of a source, or its index, which holds their
+/// digests; or neither.
 fn trust(checked: bool) -> SourceTrust {
     if checked {
         SourceTrust::Verified
@@ -248,11 +252,13 @@ fn address(base: Option<&String>, metalink: &str, mirrors: &str) -> String {
 fn from_files(sysroot: &Path) -> Result<Vec<PackageSource>, ActionError> {
     let main = std::fs::read_to_string(sysroot.join("etc/dnf/dnf.conf")).unwrap_or_default();
     // dnf 4's own default is not to check.
-    let checked = ini(&main)
-        .iter()
-        .find(|(s, _)| s == "main")
-        .and_then(|(_, f)| f.get("gpgcheck"))
-        .is_some_and(|v| on(v));
+    let main = ini(&main);
+    let by_default = |k: &str| {
+        main.iter()
+            .find(|(s, _)| s == "main")
+            .and_then(|(_, f)| f.get(k))
+            .is_some_and(|v| on(v))
+    };
     let dir = "etc/yum.repos.d";
     let mut files: Vec<_> = std::fs::read_dir(sysroot.join(dir))
         .map_err(|e| ActionError::new(format!("read /{dir}: {e}")))?
@@ -295,7 +301,11 @@ fn from_files(sysroot: &Path) -> Result<Vec<PackageSource>, ActionError> {
                     get("metalink"),
                     get("mirrorlist"),
                 )),
-                trust: trust(f.get("gpgcheck").map_or(checked, |v| on(v))),
+                trust: trust(
+                    ["gpgcheck", "repo_gpgcheck"]
+                        .iter()
+                        .any(|k| f.get(*k).map_or_else(|| by_default(k), |v| on(v))),
+                ),
                 keys: get("gpgkey")
                     .split([' ', ','])
                     .filter(|k| !k.is_empty())
@@ -305,6 +315,7 @@ fn from_files(sysroot: &Path) -> Result<Vec<PackageSource>, ActionError> {
                     "" => id,
                     n => filled(n),
                 },
+                own: source::own(sysroot, MANAGER, &file),
                 file: file.clone(),
             });
         }
@@ -359,6 +370,23 @@ fn verb_and_names(change: &PackageChange) -> (&'static str, Option<&PackageNames
         PackageChange::UpgradeAll {} => ("upgrade", None),
         PackageChange::Remove { names } => ("remove", Some(names)),
     }
+}
+
+/// Reads the index of this one source afresh, and fails when it cannot.
+pub fn fetch_only(id: &str) -> CommandSpec {
+    [
+        "-y".to_string(),
+        "--refresh".into(),
+        "--disablerepo=*".into(),
+        format!("--enablerepo={id}"),
+        format!("--setopt={id}.skip_if_unavailable=0"),
+        "--setopt=exit_on_lock=1".into(),
+        "--setopt=retries=2".into(),
+        "--setopt=timeout=30".into(),
+        "makecache".into(),
+    ]
+    .iter()
+    .fold(CommandSpec::new(DNF), |s, a| s.arg(a))
 }
 
 /// The real run (ticket 021.2). It keeps to the package lists the

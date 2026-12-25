@@ -9,7 +9,9 @@ use hazelminx_privileged::client::{Client, ClientError};
 use hazelminx_privileged::command::StreamKind;
 use hazelminx_privileged::grant::Grant;
 use hazelminx_privileged::protocol::ErrorCode;
-use hazelminx_protocol::packages::{PackageAnswer, PackageQuestion, PackagesApplied};
+use hazelminx_protocol::packages::{
+    PackageAnswer, PackageQuestion, PackageSourceChanged, PackagesApplied,
+};
 use hazelminx_protocol::{
     ExecutorGrant, Message, Resource, StepFailure, storage_usage_unavailable_code as code,
 };
@@ -17,6 +19,8 @@ use serde_json::{Map, Value, json};
 use time::OffsetDateTime;
 
 pub const NAME: &str = "host.packages";
+/// Adds or removes one package source (ticket 021.6).
+pub const SOURCE: &str = "host.package-source";
 /// The one resource a change touches: a host has one package database.
 pub const RESOURCE_KIND: &str = "host-packages";
 pub const RESOURCE_ID: &str = "all";
@@ -97,6 +101,38 @@ pub fn validate(p: &Map<String, Value>) -> Result<(), String> {
     parse(p).map(|_| ())
 }
 
+/// `source` adds one, `remove` takes one away.
+fn parse_source(p: &Map<String, Value>) -> Result<(Grant, Action), String> {
+    if let Some(k) = p
+        .keys()
+        .find(|k| !matches!(k.as_str(), "grant" | "source" | "remove"))
+    {
+        return Err(format!("unknown param {k:?}"));
+    }
+    let grant = crate::units::grant_of(p.get("grant").cloned().ok_or("grant is missing")?)?;
+    let action = match (p.get("source"), p.get("remove")) {
+        (Some(s), None) => json!({"kind": "package_source_add", "source": s}),
+        (None, Some(Value::Object(o))) => {
+            if let Some(k) = o
+                .keys()
+                .find(|k| !matches!(k.as_str(), "manager" | "name" | "digest"))
+            {
+                return Err(format!("unknown field {k:?} in remove"));
+            }
+            let mut o = o.clone();
+            o.insert("kind".into(), "package_source_remove".into());
+            Value::Object(o)
+        }
+        _ => return Err("params hold either source or remove".into()),
+    };
+    let action = serde_json::from_value(action).map_err(|e| e.to_string())?;
+    Ok((grant, action))
+}
+
+pub fn validate_source(p: &Map<String, Value>) -> Result<(), String> {
+    parse_source(p).map(|_| ())
+}
+
 pub fn touches(_: &Map<String, Value>) -> Vec<Resource> {
     vec![Resource {
         kind: RESOURCE_KIND.into(),
@@ -104,12 +140,13 @@ pub fn touches(_: &Map<String, Value>) -> Vec<Resource> {
     }]
 }
 
-/// Carries out one change. `log` receives the package manager's own output
+/// Carries out one package change or source change. `log` receives the package manager's own output
 /// line by line.
 pub async fn run(
     client: &Client,
     request_id: &str,
     job_id: &str,
+    name: &str,
     params: &Map<String, Value>,
     mut log: impl FnMut(Vec<String>),
 ) -> Result<Value, StepFailure> {
@@ -118,7 +155,13 @@ pub async fn run(
         summary,
         retryable: false,
     };
-    let (grant, action) = parse(params).map_err(|e| fail("INVALID_PARAMS", e))?;
+    let source = name == SOURCE;
+    let (grant, action) = if source {
+        parse_source(params)
+    } else {
+        parse(params)
+    }
+    .map_err(|e| fail("INVALID_PARAMS", e))?;
     let mut lines = Lines::default();
     let result = client
         .execute_for_job(request_id, Some(job_id), &grant, &action, |stream, data| {
@@ -134,9 +177,17 @@ pub async fn run(
         log(vec![l]);
     }
     match result {
+        Ok(v) if source => serde_json::from_value::<PackageSourceChanged>(v.clone())
+            .map(|_| v)
+            .map_err(|e| fail("EXECUTOR_WENT_AWAY", format!("unreadable result: {e}"))),
         Ok(v) => summary(v).map_err(|e| fail("EXECUTOR_WENT_AWAY", e)),
         Err(ClientError::Rejected(b)) if b.code == ErrorCode::ActionFailed => {
-            Err(fail("PACKAGE_CHANGE_FAILED", b.message))
+            let code = if source {
+                "PACKAGE_SOURCE_FAILED"
+            } else {
+                "PACKAGE_CHANGE_FAILED"
+            };
+            Err(fail(code, b.message))
         }
         Err(ClientError::Rejected(b)) => Err(fail(
             "EXECUTOR_REFUSED",
@@ -178,6 +229,15 @@ pub fn sample_params() -> Map<String, Value> {
 }
 
 #[cfg(test)]
+pub fn sample_source_params() -> Map<String, Value> {
+    json!({"grant": crate::compose::sample_params()["grant"].clone(),
+        "remove": {"manager": "apt", "name": "docker", "digest": "0".repeat(64)}})
+    .as_object()
+    .cloned()
+    .unwrap()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -198,6 +258,38 @@ mod tests {
             let mut p = sample_params();
             p.remove(k);
             assert!(validate(&p).is_err(), "without {k}");
+        }
+    }
+
+    #[test]
+    fn a_source_step_adds_or_removes_and_nothing_else() {
+        let grant = sample_params()["grant"].clone();
+        let ok = |v: Value| validate_source(v.as_object().unwrap());
+        let key =
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nxsBN\n-----END PGP PUBLIC KEY BLOCK-----\n";
+        let source = json!({"name": "docker", "url": "https://download.docker.com/linux/debian",
+            "suite": "trixie", "components": ["stable"], "key": key});
+        let remove = sample_source_params()["remove"].clone();
+        ok(json!({"grant": grant, "source": source})).unwrap();
+        ok(json!({"grant": grant, "remove": remove})).unwrap();
+        let with = |v: &Value, k: &str, x: Value| {
+            let mut v = v.clone();
+            v[k] = x;
+            v
+        };
+        for bad in [
+            json!({"grant": grant}),
+            json!({"grant": grant, "source": source, "remove": remove}),
+            json!({"source": source}),
+            json!({"grant": grant, "source": with(&source, "url", json!("http://a.example/x"))}),
+            json!({"grant": grant, "source": with(&source, "suite", json!("trixie\nTrusted: yes"))}),
+            json!({"grant": grant, "source": with(&source, "trusted", json!(true))}),
+            json!({"grant": grant, "source": with(&source, "key", json!(""))}),
+            json!({"grant": grant, "remove": with(&remove, "name", json!("../debian"))}),
+            // `remove` must not turn into another action.
+            json!({"grant": grant, "remove": with(&remove, "kind", json!("package_sources"))}),
+        ] {
+            assert!(ok(bad.clone()).is_err(), "{bad}");
         }
     }
 
@@ -263,9 +355,9 @@ mod tests {
                 other => panic!("{other:?}"),
             }
         }
-        let e = run(&client, "r", "j", &sample_params(), |_| {})
-            .await
-            .unwrap_err();
-        assert_eq!(e.code, "EXECUTOR_UNREACHABLE");
+        for (name, p) in [(NAME, sample_params()), (SOURCE, sample_source_params())] {
+            let e = run(&client, "r", "j", name, &p, |_| {}).await.unwrap_err();
+            assert_eq!(e.code, "EXECUTOR_UNREACHABLE");
+        }
     }
 }

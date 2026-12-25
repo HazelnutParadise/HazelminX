@@ -335,6 +335,7 @@ pub async fn sources(
                 _ => SourceTrust::Unverified,
             },
             keys: written.map(|w| w.keys).unwrap_or_default(),
+            own: source::own(sysroot, MANAGER, file),
             file: file.to_string(),
         };
         // One line per architecture.
@@ -444,6 +445,27 @@ fn stanzas(text: &str) -> Vec<Vec<&str>> {
     }
     out.retain(|s| !s.is_empty());
     out
+}
+
+/// Fetches the index of the one source set up in `entry`. Without
+/// `List-Cleanup=0` apt would throw away the indexes of all others.
+pub fn fetch_only(entry: &str) -> CommandSpec {
+    [
+        "quiet=1".to_string(),
+        format!("Dir::Etc::sourcelist={entry}"),
+        "Dir::Etc::sourceparts=/dev/null".into(),
+        "APT::Get::List-Cleanup=0".into(),
+        "APT::Update::Error-Mode=any".into(),
+        "Acquire::AllowInsecureRepositories=false".into(),
+        "Acquire::AllowWeakRepositories=false".into(),
+        "Acquire::AllowDowngradeToInsecureRepositories=false".into(),
+        "Acquire::Retries=1".into(),
+        "Acquire::https::Timeout=30".into(),
+    ]
+    .iter()
+    .fold(CommandSpec::new(APT_GET).arg("update"), |s, o| {
+        s.arg("-o").arg(o)
+    })
 }
 
 /// The real run (ticket 021.2). What the host's own settings may allow

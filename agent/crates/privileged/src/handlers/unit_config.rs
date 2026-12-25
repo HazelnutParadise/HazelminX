@@ -273,7 +273,7 @@ impl Drop for Trial {
 }
 
 /// Creates `full` with 0644 whatever the umask, and flushes it.
-fn create(full: &Path, bytes: &[u8]) -> Result<(), ActionError> {
+pub(crate) fn create(full: &Path, bytes: &[u8]) -> Result<(), ActionError> {
     let mut f = OpenOptions::new()
         .write(true)
         .create_new(true)

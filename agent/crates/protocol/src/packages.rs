@@ -102,6 +102,29 @@ pub struct PackageSource {
     pub keys: Vec<String>,
     /// The file that sets the source up.
     pub file: String,
+    /// Set when HazelminX added it and can remove it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own: Option<OwnSource>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OwnSource {
+    pub name: String,
+    /// Over its settings and its key; a removal names it.
+    pub digest: String,
+}
+
+/// What adding or removing a source did.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageSourceChanged {
+    pub manager: PackageManager,
+    pub name: String,
+    pub file: String,
+    pub key_file: String,
+    /// `None` after a removal.
+    pub digest: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

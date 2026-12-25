@@ -499,9 +499,9 @@ async fn wait_for_locks(
     Ok(())
 }
 
-struct End {
-    code: Option<i32>,
-    text: String,
+pub(super) struct End {
+    pub(super) code: Option<i32>,
+    pub(super) text: String,
 }
 
 impl End {
@@ -521,7 +521,7 @@ impl End {
 
     /// The package manager gave up because of a lock, and for no other
     /// reason: a package script that fails must not be run again.
-    fn locked(&self, manager: PackageManager, sysroot: &Path) -> bool {
+    pub(super) fn locked(&self, manager: PackageManager, sysroot: &Path) -> bool {
         match manager {
             PackageManager::Apt => self.text.contains("Could not get lock"),
             // 200 is dnf 4's code with `exit_on_lock`. dnf 5 does not say
@@ -537,7 +537,7 @@ impl End {
     }
 }
 
-async fn carry_out(
+pub(super) async fn carry_out(
     runner: Arc<dyn CommandRunner>,
     sysroot: &Path,
     sink: &OutputSink,

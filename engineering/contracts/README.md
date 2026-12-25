@@ -181,6 +181,7 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `host.unit` | 1 | 步驟動作：對一個 systemd 單元做一個動作，交給執行器的 `unit_control`。參數只有 `grant`、`unit` 與 `verb`（`start`、`stop`、`restart`、`reload`、`enable`、`disable`）；步驟資源是 `{kind: "systemd-unit", id: <單元名>}`；授權要列 `host.services.manage` 並綁定單元與動作。結果是動作後的 `activeState`、`subState`、`unitFileState` |
 | `host.unit-config` | 1 | 步驟動作：寫入或移除 HazelminX 為一個單元加的設定檔，交給執行器的 `unit_config_write`。參數是 `grant`、`unit`、`expected`（原檔的 SHA-256，原本沒有檔案就是 `null`）與 `content`（整份新內容，移除就是 `null`），四個都要有。步驟資源和 `host.unit` 相同，所以同一個單元不會同時跑兩種工作。授權要列 `host.services.configure`，並綁定單元、原檔雜湊與新內容雜湊。結果有 `path`、`sha256`、`previousSha256`、`backupPath`、`activeState` |
 | `host.packages` | 1 | `packages_request`、`packages_report`、`packages_unavailable`。Agent 宣告時 Core 才送 `packages_request`。同名的步驟動作執行一次批准過的套件變更，交給執行器的 `package_apply`：參數是 `grant`、`change` 與 `plan`（批准的 `install`、`upgrade`、`remove` 清單），步驟資源是 `{kind: "host-packages", id: "all"}`，所以一台主機同時只跑一個。授權要列 `host.packages.manage`，並綁定動作與整份清單。執行器沒說結果就斷線時，步驟以 `EXECUTOR_WENT_AWAY` 失敗，Core 不重送，改讀套件資料庫判斷結果 |
+| `host.package-source` | 1 | 步驟動作：新增或移除一個套件來源。參數是 `grant`，加上 `source`（交給 `package_source_add`）或 `remove`（交給 `package_source_remove`）其中一個。步驟資源和 `host.packages` 相同，所以不會和套件變更同時跑。授權要列 `host.packages.sources`；新增時綁定名稱、網址、發行版與元件、金鑰的雜湊，移除時綁定工具、名稱與內容雜湊。失敗代碼是 `PACKAGE_SOURCE_FAILED`，此時主機已回到原樣；執行器沒說結果就斷線時，Core 不重送，改讀來源清單判斷 |
 
 Core 派送前先比對能力；Agent 沒宣告或版本較低的動作，Core 不送出，直接讓步驟失敗為 `CAPABILITY_UNSUPPORTED`。Agent 收到未宣告的動作、多餘參數欄位、別的節點、已過期、控制世代倒退或碰到工作沒保留的資源的步驟，一律回 `step_rejected`，不執行。
 

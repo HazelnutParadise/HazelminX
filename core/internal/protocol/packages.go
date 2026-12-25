@@ -71,6 +71,15 @@ type PackageSource struct {
 	// trusts.
 	Keys []string `json:"keys"`
 	File string   `json:"file"`
+	// Own is set when HazelminX added the source and can remove it.
+	Own *OwnPackageSource `json:"own,omitempty"`
+}
+
+// OwnPackageSource names a source HazelminX added; Digest is over its
+// settings and its key.
+type OwnPackageSource struct {
+	Name   string `json:"name"`
+	Digest string `json:"digest"`
 }
 
 // PackageSources is every source the host is set up with.

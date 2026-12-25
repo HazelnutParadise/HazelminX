@@ -1409,6 +1409,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management/v1/nodes/{id}/packages/source-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** read a package source's signing key, from url (https, public addresses only) or as key (PGP public key, armored), to show its fingerprints before trusting it; nothing is kept and the host is not asked; adding and removing a source go through a change plan of kind host.package-source with params nodeId, op (add or remove) and name, and to add also url, key as answered here and for apt suite and components */
+        post: operations["readNodePackageSourceKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/management/v1/nodes/{id}/packages/sources": {
         parameters: {
             query?: never;
@@ -2989,6 +3006,10 @@ export interface components {
             error: components["schemas"]["hostunits.Failure"];
             report: components["schemas"]["PackageDetail"];
         };
+        hostPackageKeyRequest: {
+            key?: string;
+            url?: string;
+        };
         hostPackageSearchResponse: {
             /** Format: date-time */
             collectedAt: string;
@@ -3175,6 +3196,15 @@ export interface components {
         };
         jobResponse: {
             job: components["schemas"]["Job"];
+        };
+        KeyInfo: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            fingerprint: string;
+            revoked: boolean;
+            users: string[];
         };
         latestMetricsResponse: {
             /** Format: date-time */
@@ -3524,6 +3554,10 @@ export interface components {
             operations: components["schemas"]["overviewOperation"][];
             version: string;
         };
+        OwnPackageSource: {
+            digest: string;
+            name: string;
+        };
         PackageDetail: {
             depends: string[];
             /** Format: int64 */
@@ -3541,6 +3575,7 @@ export interface components {
             file: string;
             keys: string[];
             name: string;
+            own?: components["schemas"]["OwnPackageSource"];
             trust: string;
             url: string;
         };
@@ -4060,6 +4095,10 @@ export interface components {
         };
         setupStatusResponse: {
             needsSetup: boolean;
+        };
+        SigningKey: {
+            key: string;
+            keys: components["schemas"]["KeyInfo"][];
         };
         Source: {
             auth: string;
@@ -12173,6 +12212,98 @@ export interface operations {
             };
             /** @description Not Found: NOT_FOUND */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    readNodePackageSourceKey: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["hostPackageKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SigningKey"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Too Many Requests: TOO_MANY_ATTEMPTS */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

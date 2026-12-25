@@ -73,6 +73,12 @@ func TestHostPackagesAreScopedToTheNode(t *testing.T) {
 	if err := ph.plans.Register(hostpackages.PlanKind{S: svc}); err != nil {
 		t.Fatal(err)
 	}
+	if err := ph.plans.Register(hostpackages.SourcePlanKind{S: svc}); err != nil {
+		t.Fatal(err)
+	}
+	if err := ph.engine.Register(hostpackages.SourceHandler{S: svc}); err != nil {
+		t.Fatal(err)
+	}
 	if err := ph.engine.Register(hostpackages.Handler{S: svc}); err != nil {
 		t.Fatal(err)
 	}
@@ -105,6 +111,28 @@ func TestHostPackagesAreScopedToTheNode(t *testing.T) {
 			t.Fatalf("%s: %d %s", bad, r.Code, r.Raw)
 		}
 	}
+	key := map[string]any{"url": "https://127.0.0.1:1/k"}
+	source := func(node string) map[string]any {
+		return map[string]any{"kind": hostpackages.SourceKind, "params": map[string]any{"nodeId": node, "op": "remove", "name": "docker"}}
+	}
+	other, missing = opB.do(http.MethodPost, path(a, "source-key"), key, nil), opB.do(http.MethodPost, path("nod_zzz", "source-key"), key, nil)
+	if other.Code != missing.Code || other.Body["code"] != missing.Body["code"] || other.Code/100 == 2 {
+		t.Fatalf("key for another node %d %s, no node %d %s", other.Code, other.Raw, missing.Code, missing.Raw)
+	}
+	other, missing = opB.do(http.MethodPost, plansPath, source(a), nil), opB.do(http.MethodPost, plansPath, source("nod_zzz"), nil)
+	if other.Code != missing.Code || other.Body["code"] != missing.Body["code"] || other.Code/100 == 2 {
+		t.Fatalf("source of another node %d %s, no node %d %s", other.Code, other.Raw, missing.Code, missing.Raw)
+	}
+	for _, r := range []resp{viewB.do(http.MethodPost, path(b, "source-key"), key, nil), viewB.do(http.MethodPost, plansPath, source(b), nil)} {
+		if r.Code != http.StatusForbidden && r.Code != http.StatusNotFound {
+			t.Fatalf("a viewer: %d %s", r.Code, r.Raw)
+		}
+	}
+	for _, bad := range []map[string]any{{}, key, {"key": "SECRET"}, {"url": "https://a.example/k", "key": "x"}, {"url": "http://a.example/k"}} {
+		if r := opB.do(http.MethodPost, path(b, "source-key"), bad, nil); r.Code != http.StatusBadRequest && r.Code != http.StatusUnprocessableEntity || r.Body["code"] != CodeValidationFailed {
+			t.Fatalf("%v: %d %s", bad, r.Code, r.Raw)
+		}
+	}
 	if n := hub.asked.Load(); n != 0 {
 		t.Fatalf("the server asked the host %d times for callers without permission or for bad words", n)
 	}
@@ -132,6 +160,11 @@ func TestHostPackagesAreScopedToTheNode(t *testing.T) {
 			"steps": hostpackages.Steps{Install: []protocol.PackageStep{{Name: "jq", To: &one}}}}}, nil)
 	if direct.Code != http.StatusConflict || direct.Body["code"] != CodeChangePlanRequired || len(sent) != 0 {
 		t.Fatalf("direct job: %d %s", direct.Code, direct.Raw)
+	}
+	direct = ph.owner.do(http.MethodPost, "/management/v1/jobs", map[string]any{"requestId": "d2", "kind": hostpackages.SourceKind, "node": "fp",
+		"params": map[string]any{"nodeId": b, "fingerprint": "fp", "op": "remove", "name": "docker", "manager": "apt", "digest": strings.Repeat("a", 64)}}, nil)
+	if direct.Code != http.StatusConflict || direct.Body["code"] != CodeChangePlanRequired || len(sent) != 0 {
+		t.Fatalf("direct source job: %d %s", direct.Code, direct.Raw)
 	}
 	id, digest := p["id"].(string), p["digest"].(string)
 	if r := opB.do(http.MethodPost, plansPath+"/"+id+"/approve", map[string]any{"digest": digest}, nil); r.Code != 200 {
