@@ -4,7 +4,7 @@ import type { ApiError } from "../api/client";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
 import { ApiErrorMessage } from "../components/RawMessage";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { Coded } from "../projects/parts";
 import { useNow } from "../shell/useNow";
 import { GH_CODE, type Connection, type GitHubApp } from "./api";
@@ -16,7 +16,7 @@ export function ConnectionPill({ connection }: { connection: Connection }) {
   const { t } = useTranslation();
   const now = useNow(60_000);
   const s = connectionStatus(connection, now);
-  return <StatusPill tone={STATUS_TONE[s]}>{t(`github.status.${s}`)}</StatusPill>;
+  return <StatusLabel tone={STATUS_TONE[s]}>{t(`github.status.${s}`)}</StatusLabel>;
 }
 
 /** Why a connection stopped working, in the interface language with Core's sentence underneath. */

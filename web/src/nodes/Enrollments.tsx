@@ -2,7 +2,7 @@ import { Table } from "@cloudflare/kumo/components/table";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { ENROLLMENT, nodeKeys, nodesApi, type Enrollment } from "./api";
 import { REFRESH_MS, usePermission } from "./hooks";
 import { ADD_NODE_PATH } from "./paths";
@@ -60,9 +60,9 @@ export function Enrollments() {
                     <div className="hx-sub">{t("nodes.enrollments.codeId", { codeId: e.codeId })}</div>
                   </Table.Cell>
                   <Table.Cell>
-                    <StatusPill tone={isPending ? "warn" : "info"}>
+                    <StatusLabel tone={isPending ? "warn" : "info"}>
                       {isPending ? t("nodes.enrollments.pending") : t("nodes.enrollments.waiting")}
-                    </StatusPill>
+                    </StatusLabel>
                   </Table.Cell>
                   <Table.Cell className="hx-nowrap hx-enr-deadline">
                     {at(isPending ? e.host?.claimExpiresAt : e.expiresAt) ?? "—"}

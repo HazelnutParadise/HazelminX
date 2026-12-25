@@ -1,3 +1,4 @@
+import { stateTone } from "../jobs/model";
 import { PowerDialog } from "./PowerDialog";
 import { AppDialog } from "../components/AppDialog";
 import { ConfirmDetails, ConfirmFacts } from "../components/ConfirmFacts";
@@ -11,7 +12,7 @@ import { isApiError } from "../auth/api";
 import type { ApiError } from "../api/client";
 import { PurposeSelect } from "../components/Purpose";
 import { VersionConflict } from "../components/VersionConflict";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { nodeKeys, nodesApi, NODE_STATE, REMOVAL_MODES, type AffectedJob, type Node, type RemovalMode } from "./api";
 import { NodeError } from "./parts";
 import { at, parseTags, type NodeAction } from "./status";
@@ -188,7 +189,9 @@ function JobList({ jobs }: { jobs: AffectedJob[] }) {
           <Link to={`/jobs/${encodeURIComponent(j.id)}`} className="hx-mono">
             {j.kind}
           </Link>
-          <StatusPill tone="info">{t(`nodes.jobState.${j.state}`, { defaultValue: j.state })}</StatusPill>
+          <StatusLabel tone={stateTone(j.state)}>
+            {t(`nodes.jobState.${j.state}`, { defaultValue: j.state })}
+          </StatusLabel>
           <span className="hx-sub hx-mono">{j.id}</span>
         </li>
       ))}

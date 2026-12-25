@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { encode } from "uqr";
 import type { ApiError } from "../api/client";
 import { ApiErrorMessage } from "../components/RawMessage";
-import { StatusPill, type StatusTone } from "../components/StatusPill";
+import { StatusLabel, type StatusTone } from "../components/StatusLabel";
 import { isApiError } from "./api";
 import { formatWait, OTP_LENGTH, useCopy } from "./hooks";
 import "./auth.css";
@@ -156,7 +156,7 @@ export function AuthError({
           {t("auth.errors.tooManyAttemptsSr", { wait: formatWait(error.retryAfterSeconds ?? 60) })}
         </span>
         <span aria-hidden="true">
-          <StatusPill tone="danger">{t("auth.errors.tooManyAttempts", { wait: formatWait(wait) })}</StatusPill>
+          <StatusLabel tone="danger">{t("auth.errors.tooManyAttempts", { wait: formatWait(wait) })}</StatusLabel>
         </span>
       </div>
     );
@@ -177,7 +177,7 @@ export function AuthError({
 export function Notice({ tone, children }: { tone: StatusTone; children: ReactNode }) {
   return (
     <div className="hx-notice" role={tone === "danger" ? "alert" : "status"}>
-      <StatusPill tone={tone}>{children}</StatusPill>
+      <StatusLabel tone={tone}>{children}</StatusLabel>
     </div>
   );
 }

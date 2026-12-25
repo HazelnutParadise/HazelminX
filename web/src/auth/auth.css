@@ -367,19 +367,6 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
-.hx-check-shape {
-  font-size: 14px;
-  line-height: 18px;
-}
-.hx-check--ok .hx-check-shape {
-  color: var(--text-color-kumo-success);
-}
-.hx-check--warn .hx-check-shape {
-  color: var(--text-color-kumo-warning);
-}
-.hx-check--danger .hx-check-shape {
-  color: var(--text-color-kumo-danger);
-}
 .hx-check-note {
   font-size: 12px;
   color: var(--text-color-kumo-subtle);

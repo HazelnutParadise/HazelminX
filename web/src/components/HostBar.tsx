@@ -2,7 +2,7 @@ import { LinkButton } from "@cloudflare/kumo/components/button";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { StatusPill } from "./StatusPill";
+import { StatusLabel } from "./StatusLabel";
 import "./system.css";
 
 /**
@@ -29,7 +29,7 @@ export function HostBar({ hosts, allHref, hostHref }: HostBarProps) {
 
   return (
     <div className="hx-hostbar" role="status" aria-label={t("hostBar.label")}>
-      <StatusPill tone="danger">{t("hostBar.unreachable", { count: hosts.length })}</StatusPill>
+      <StatusLabel tone="danger">{t("hostBar.unreachable", { count: hosts.length })}</StatusLabel>
 
       {visibleHosts.map((host) => (
         <Link key={host.id} to={hostHref(host.id)} className="hx-hostbar-host">

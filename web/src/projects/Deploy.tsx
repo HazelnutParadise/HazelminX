@@ -43,7 +43,7 @@ import {
 } from "./parts";
 import { findingKeys } from "./format";
 import { UntrustedName } from "../components/UntrustedText";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 
 const PLAN_PARAM = "plan";
 const CHECK_PARAM = "check";
@@ -802,7 +802,7 @@ export function DeploymentsPanel({ project: p, env }: { project: Project; env: E
                       {running === d.revision && d.state === "succeeded" && d.id === currentRow(rows)?.id && (
                         <>
                           {" "}
-                          <StatusPill tone="info">{t("projects.deployments.current")}</StatusPill>
+                          <StatusLabel tone="info">{t("projects.deployments.current")}</StatusLabel>
                         </>
                       )}
                       <div className="hx-sub">

@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
 import { KeepFocusInside } from "../components/KeepFocusInside";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { activeLocale } from "../i18n";
 import { formatRelative } from "../lib/time";
 import { When } from "../projects/parts";
@@ -320,7 +320,7 @@ function SyncLine({ connection: c, sync, error }: { connection: Connection; sync
       <strong>
         <UntrustedName value={c.name} />
       </strong>
-      <StatusPill tone={SYNC_TONE[view]}>{t(`github.sync.${view}`)}</StatusPill>
+      <StatusLabel tone={SYNC_TONE[view]}>{t(`github.sync.${view}`)}</StatusLabel>
       {sync && <span className="hx-gh-sub">{t("github.sync.loaded", { count: sync.repositories })}</span>}
       {view === "rateLimited" && retryAt && (
         <span className="hx-gh-sub">

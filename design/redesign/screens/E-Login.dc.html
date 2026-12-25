@@ -34,7 +34,8 @@ body{margin:0}
 .term:hover>span,.term:focus>span{display:block}
 
 /* 側欄：和頁面同一層底，不畫框，用間距分組 */
-.side{padding:12px 10px 14px 12px;display:flex;flex-direction:column;gap:1px}
+.side{padding:12px 10px 14px 12px;display:flex;flex-direction:column;gap:1px;position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;scrollbar-width:none}
+.side>*{flex-shrink:0}
 .brand{display:flex;align-items:center;gap:9px;padding:6px 10px 16px;font-weight:600;font-size:15px;letter-spacing:-.01em}
 .brand i{width:20px;height:20px;border-radius:6px;background:var(--accbg);display:block}
 .nav{display:flex;align-items:center;gap:10px;min-height:32px;padding:4px 10px;border-radius:8px;color:var(--muted);font-weight:500;cursor:pointer}
@@ -45,6 +46,21 @@ body{margin:0}
 .nav.sub{padding-left:36px;font-weight:400;font-size:13.5px;min-height:28px}
 .nav.first{margin-top:14px}
 .side .gap{flex:1;min-height:20px}
+/* 側欄收合：只剩圖示，名稱改成滑過或停在上面時出現。手機沒有側欄，所以只在寬螢幕生效。 */
+.navc{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.nav .shut{display:none}
+@media (min-width:901px){
+ .hb:has(>.navc:checked){grid-template-columns:56px minmax(0,1fr)}
+ .navc:checked~.side{padding:12px 8px 14px;overflow:visible;z-index:10}
+ .navc:checked~.side .brand{padding:6px 0 16px;justify-content:center;font-size:0;gap:0}
+ .navc:checked~.side .nav{position:relative;justify-content:center;gap:0;padding:4px;font-size:0}
+ .navc:checked~.side .nav.sub{display:none}
+ .navc:checked~.side .nav .cnt{position:absolute;top:0;right:0;min-width:16px;padding:0 4px;border-radius:999px;background:var(--dngbg);color:#fff;font-size:10px;line-height:16px;text-align:center}
+ .navc:checked~.side .nav[data-n]:is(:hover,:focus-visible)::after{content:attr(data-n);position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);z-index:30;padding:5px 10px;border-radius:7px;background:var(--ink);color:var(--bg);font:500 12.5px/1.5 "HX Punct","Geist","Noto Sans TC",sans-serif;white-space:nowrap}
+ .navc:checked~.side .open{display:none}
+ .navc:checked~.side .shut{display:inline}
+ .navc:focus-visible~.side .fold{outline:2px solid var(--acc);outline-offset:2px}
+}
 
 /* 頂列 */
 .col{display:flex;flex-direction:column;min-width:0}

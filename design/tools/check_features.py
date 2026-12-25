@@ -20,6 +20,7 @@ FEATURES = {
     "Job": "取消部署;完整輸出;在背景繼續;第 3 步",
     "Confirm": "會改什麼;不受影響;反悔的話;前後差異",
     "ConfirmDanger": "會刪掉;輸入 wiki 確認;先備份一份",
+    "NavFolded": "4 件事等你處理",
     "Home": "4 件事等你處理;建議;主機;專案;備份;更新;最近的活動;語言;切換深淺色;登出",
     "HomeEmpty": "加一台主機;部署第一個專案;開始備份;1Panel",
     "Projects": "有問題;已停止;依主機分組;依環境分組;選取多個;新增專案;重啟;停止;複製到新環境;移除",
@@ -33,7 +34,7 @@ FEATURES = {
     "Deploy": "步驟;程式差異;完整輸出;更新並重試;只重試",
     "ProjectVars": "新增變數;上傳 .env;共用;機密;輪替|換一組;套用",
     "ProjectLogs": "搜尋日誌;worker;只看錯誤;最近 1 小時;下載;暫停",
-    "ProjectSettings": "一般;來源;自動部署;部署方式;Compose 檔;移除專案;健康檢查;批准;不中斷|滾動",
+    "ProjectSettings": "用途;一般;來源;自動部署;部署方式;Compose 檔;移除專案;健康檢查;批准;不中斷|滾動",
     "Service": "日誌;終端機;檔案;設定;Port;資料位置;完整設定;資源上限;健康檢查",
     "Sites": "新增網站;憑證;執行環境;流量;全部主機;防護",
     "StateEmpty": "還沒有網站入口;裝在",
@@ -54,7 +55,7 @@ FEATURES = {
     "DbSettings": "所有人;指定的 IP;升級;記憶體",
     "Hosts": "新增主機;選取多個;群組;加標籤;進入維護;重新開機;關機;移除",
     "HostNew": "複製;離線安裝包;代理;憑證;取個名字;重新產生代碼",
-    "Host": "CPU;記憶體;磁碟;網路;24 小時;7 天;30 天;GPU;最吃資源的程序;這台上的專案;重新開機;關機",
+    "Host": "改看表格;CPU;記憶體;磁碟;網路;24 小時;7 天;30 天;GPU;最吃資源的程序;這台上的專案;重新開機;關機",
     "HostOffline": "重新連線;重新註冊;受影響的;最後收到的狀態",
     "HostContainers": "映像;網路;儲存卷;重啟;停止",
     "HostFiles": "上傳;新增;權限;擁有者;壓縮;解壓縮;分享;回收桶;歷史版本;複製到",
@@ -64,7 +65,7 @@ FEATURES = {
     "HostDisks": "網路磁碟 SMB;網路磁碟 NFS;搬移資料;快照;RAID;LVM;加密;預設;被什麼用掉",
     "DiskWizard": "RAID;加密;LVM;格式",
     "HostNetwork": "新增規則;封鎖;網卡;IP;DNS;路由",
-    "HostSettings": "名稱;標籤;維護;容器引擎;Podman;重新註冊;變更紀錄;移除主機;只移除|不再管理;還原",
+    "HostSettings": "用途;換一張;停用憑證;名稱;標籤;維護;容器引擎;Podman;重新註冊;變更紀錄;移除主機;只移除|不再管理;還原",
     "Containers": "新增容器;接管;映像;啟動;停止;重啟",
     "Images": "映像;網路;儲存卷;清理;拉取;刪除",
     "Container": "日誌;終端機;檔案;設定;打開 shop;Port",
@@ -101,7 +102,7 @@ FEATURES = {
     "Platform": "語言;時區;管理入口;更新;備份與復原;診斷包;關於;移除;保留",
     "Developer": "API Token;Webhook;AI 工具;匯出設定",
     "Migrate": "1Panel;OpenResty;接管現有的容器;預覽;掃描;挑要搬的;執行",
-    "Account": "個人資料;密碼;二次驗證;Passkey;復原碼;登入中的裝置;外觀",
+    "Account": "多久沒動作;保留我的 API Token;時區;個人資料;密碼;二次驗證;Passkey;復原碼;登入中的裝置;外觀",
     "Help": "想做什麼;帶我做;這些字是什麼意思;鍵盤;使用手冊;回報問題",
     "JobShop": "取消部署;完整輸出;在背景繼續", "JobBackup": "取消備份;完整輸出;在背景繼續", "JobGateway": "取消安裝;完整輸出;在背景繼續", "JobCron": "停止;完整輸出;在背景繼續", "JobRestore": "取消還原;完整輸出;在背景繼續",
     "StateLoading": "讀取中", "StateError": "現在再試;原始錯誤訊息", "StateStopped": "重新啟動;日誌",
@@ -134,6 +135,11 @@ def main() -> int:
             if not any(w in body for w in item.split("|")):
                 bad.append("%s：找不到「%s」" % (name, item))
     for name, page in raw.items():
+        side = re.search(r'<aside class="side".*?</aside>', page, flags=re.S)
+        if side:
+            count += 1
+            if "收合側欄" not in side.group(0) or 'id="navc"' not in page:
+                bad.append("%s：側欄不能收合" % name)
         for target in set(re.findall(r'href="E-([\w-]+)\.dc\.html"', page)) - set(raw):
             bad.append("%s：連到不存在的 %s" % (name, target))
         for tgt in re.findall(r'<a [^>]*href="#"[^>]*>', page):

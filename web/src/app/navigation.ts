@@ -67,14 +67,17 @@ export const PAGES: Record<PageKey, PageDef> = {
   accountSecurity: { key: "accountSecurity", path: "/account/security", icon: LockKeyIcon },
 };
 
-/** The nine sidebar entries in order; only 主機 has children (容器、排程、更新), drawn indented without icons. */
-export const NAV_MAIN: { page: PageKey; children?: PageKey[] }[] = [
+/**
+ * The nine sidebar entries in order; only 主機 has children (容器、排程、更新), drawn indented without icons.
+ * `first` starts a group, set off by a gap: 首頁, what I put here, the machines it runs on, what keeps it safe.
+ */
+export const NAV_MAIN: { page: PageKey; first?: boolean; children?: PageKey[] }[] = [
   { page: "home" },
-  { page: "projects" },
+  { page: "projects", first: true },
   { page: "websites" },
   { page: "databases" },
-  { page: "nodes", children: ["containers", "cron", "updates"] },
-  { page: "backups" },
+  { page: "nodes", first: true, children: ["containers", "cron", "updates"] },
+  { page: "backups", first: true },
   { page: "monitoring" },
   { page: "security" },
   { page: "activity" },

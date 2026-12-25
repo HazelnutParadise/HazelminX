@@ -15,7 +15,7 @@ import os
 import redesign_confirm as confirm_pages
 import redesign_finish as finish_pages
 import redesign_more as more_pages
-from redesign_ui import (a, adv, btn, chart, chip, choices, dc_wrap, field, fix, fixes, head, ic, kv, li, link, meter, mini, modal, more, nm, no,
+from redesign_ui import (a, adv, btn, chart, chip, choices, dc_wrap, field, fix, fixes, folded, head, ic, kv, li, link, meter, mini, modal, more, nm, no,
                          note, onoff, over, panel, pick, plain_html, reset_ids, savebar, segments, select, shell, st, stats, stepbar, switch, table,
                          tabs, tag, term, toast)
 
@@ -279,7 +279,8 @@ def project_settings():
         choices([("推送時*", "main 有新的 commit 就部署"), ("定時檢查", "每 15 分鐘看一次有沒有新版"), ("手動", "按下「部署」才部署")]),
         select("連續推送時", "只部署最新的一版", "還沒開始的會跳過"),
         select("正式環境", "要先有人批准", "原本是「直接部署」")))
-    general = panel("一般", '<div class="form">%s<div class="frow">%s%s</div></div>' % (field("名稱", "shop"), select("主機", "hazel-tw-01", "換主機會先搬資料，再切換網址"), select("預設環境", "正式環境")))
+    general = panel("一般", '<div class="form">%s<div class="frow">%s%s%s</div></div>' % (field("名稱", "shop"), select("主機", "hazel-tw-01", "換主機會先搬資料，再切換網址"), select("預設環境", "正式環境"),
+        select("正式環境的用途", "正式", "只影響標示，還有動手前的提醒會寫得更清楚")))
     src = panel("來源", '<div class="form">%s<div class="frow">%s%s</div></div>' % (
         field("倉庫", '%shazelnut/shop<span class="sp"></span>%s' % (ic("git"), a("換一個", "E-RepoPicker"))), select("分支", "main"), field("Compose 檔", "compose.yml", mono=True)))
     how = panel("怎麼換成新版", '<div class="form">%s%s</div>' % (
@@ -342,7 +343,8 @@ def host():
         panel("CPU 走勢", switch([
             ("1 小時", chart(c, 100, "%", x, 90)), ("24 小時", chart([22, 20, 18, 25, 41, 52, 48, 55, 60, 58, 66, 71], 100, "%", ["昨天 14:00", "20:00", "02:00", "08:00", "現在"], 90)),
             ("7 天", chart([38, 41, 36, 44, 39, 47, 52, 49, 58, 61, 63, 66], 100, "%", ["11/22", "11/24", "11/26", "11/28", "現在"], 90)),
-            ("30 天", chart([31, 33, 30, 35, 34, 38, 40, 39, 44, 48, 52, 58], 100, "%", ["10/30", "11/06", "11/13", "11/21", "現在"], 90))], label="時間範圍")) + \
+            ("30 天", chart([31, 33, 30, 35, 34, 38, 40, 39, 44, 48, 52, 58], 100, "%", ["10/30", "11/06", "11/13", "11/21", "現在"], 90))], label="時間範圍") +
+            adv("最近 1 小時，每 5 分鐘一筆", table([("時間", ""), ("CPU", "r")], [["13:%02d" % (46 + i * 5) if i < 3 else "14:%02d" % (i * 5 - 14), N("%d%%" % v)] for i, v in enumerate(c)]), "改看表格")) + \
         panel("最吃資源的程序", table([("程序", ""), ("CPU", "r"), ("記憶體", "r hm"), ("屬於", "hm"), ("", "act")], [
             [M("node server.js"), N("38%"), N("1.6 GB"), a("shop", "E-Project"), more(["看日誌", "結束程序"])],
             [M("postgres"), N("9%"), N("3.1 GB"), a("shop", "E-Project"), more(["看日誌"])],
@@ -715,6 +717,9 @@ for _name, _title, _fn, _row, _hh in finish_pages.FINISH:
     if _hh:
         _fn = (lambda f: lambda: f(host_head))(_fn)
     SCREENS.append((_name, _title, _fn, _row))
+
+# 側欄收合：和首頁是同一頁，只差側欄。
+SCREENS.append(("E-NavFolded", "側欄收合", lambda: folded(home()), "登入與狀態"))
 
 # 第四批：每個動作自己的確認框與進度面板。
 SCREENS += confirm_pages.boards({_n: _f for _n, _t, _f, _r in SCREENS})

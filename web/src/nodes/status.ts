@@ -2,7 +2,7 @@
  * How a host's API record reads on screen: the status pill, the certificate pill, what has not reached the host,
  * the list filters and who may change hosts. Pure functions, unit-tested in status.test.ts.
  */
-import type { StatusTone } from "../components/StatusPill";
+import type { StatusTone } from "../components/StatusLabel";
 import { activeLocale } from "../i18n";
 import { displayTimeZone, formatDateTime } from "../lib/time";
 import { CONNECTION, NODE_STATE, type Node, type RoleInfo } from "./api";
@@ -26,7 +26,7 @@ export interface StatusSource {
  * wins over the channel. Offline and stale only describe the channel; nothing here says the host is off.
  */
 export function hostStatus(n: StatusSource): HostStatus {
-  if (n.state === NODE_STATE.removed) return { key: "removed", tone: "info" };
+  if (n.state === NODE_STATE.removed) return { key: "removed", tone: "off" };
   if (n.state === NODE_STATE.revoked)
     return { key: n.revocation?.pending ? "revokedPending" : "revoked", tone: "danger" };
   if (n.state === NODE_STATE.conflict) return { key: "conflict", tone: "danger" };

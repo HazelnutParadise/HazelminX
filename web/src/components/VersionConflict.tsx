@@ -1,7 +1,7 @@
 import { Button } from "@cloudflare/kumo/components/button";
 import { useTranslation } from "react-i18next";
 import type { ApiError } from "../api/client";
-import { StatusPill } from "./StatusPill";
+import { StatusLabel } from "./StatusLabel";
 import { UntrustedName } from "./UntrustedText";
 import "./system.css";
 
@@ -52,7 +52,7 @@ export function VersionConflict({
   );
   return (
     <div className="hx-conflict" role="alert">
-      <StatusPill tone="warn">{t("conflict.title")}</StatusPill>
+      <StatusLabel tone="warn">{t("conflict.title")}</StatusLabel>
       <p className="hx-note">
         {typeof d.currentVersion === "number" && d.currentVersion > 0
           ? t("conflict.detailVersion", { version: d.currentVersion })

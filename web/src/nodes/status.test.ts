@@ -32,7 +32,7 @@ describe("host status", () => {
     [{ state: "revoked", revocation: { pending: false } }, "revoked", "danger"],
     [{ state: "revoked", revocation: { pending: true } }, "revokedPending", "danger"],
     [{ state: "identity_conflict" }, "conflict", "danger"],
-    [{ state: "removed" }, "removed", "info"],
+    [{ state: "removed" }, "removed", "off"],
   ])("%j reads as %s", (over, key, tone) => {
     expect(hostStatus(node({ id: "a", ...(over as object) }))).toEqual({ key, tone });
   });

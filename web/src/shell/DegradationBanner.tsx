@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { PLATFORM_MODE, usePlatformState } from "./platform";
 
 /**
@@ -20,7 +20,7 @@ export function DegradationBanner() {
         : "other";
   return (
     <div className="hx-degraded" role="status">
-      <StatusPill tone={state.writable ? "warn" : "danger"}>{t(`platform.${key}.title`)}</StatusPill>
+      <StatusLabel tone={state.writable ? "warn" : "danger"}>{t(`platform.${key}.title`)}</StatusLabel>
       <span className="hx-note">{t(`platform.${key}.detail`, { mode: state.mode })}</span>
     </div>
   );

@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { StatusTone } from "../components/StatusPill";
+import type { StatusTone } from "../components/StatusLabel";
 import { groupOf, type Job, type Step } from "./api";
 
 /** What the job does, in the user's words; a kind without a name is shown as it is. */
@@ -8,13 +8,16 @@ export function kindLabel(kind: string, t: TFunction): string {
 }
 
 export function stateTone(state: string): StatusTone {
+  // Waiting is not running: only a job that is doing something gets the turning mark.
+  if (state === "awaiting_approval") return "warn";
+  if (state === "created" || state === "queued") return "off";
   switch (groupOf(state)) {
     case "active":
-      return "info";
+      return "run";
     case "done":
       return "ok";
     case "cancelled":
-      return "warn";
+      return "off";
     default:
       return "danger";
   }
@@ -77,10 +80,10 @@ export function stepTone(status: string): StatusTone {
     case "done":
       return "ok";
     case "running":
-      return "info";
+      return "run";
     case "pending":
     case "skipped":
-      return "warn";
+      return "off";
     default:
       return "danger";
   }

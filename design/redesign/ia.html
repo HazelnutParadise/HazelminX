@@ -117,7 +117,7 @@ td:first-child{white-space:nowrap;font-weight:600}
 <section>
 <h1>HazelminX 新介面：每一頁放什麼</h1>
 <p class="lead">這份清單先決定有哪些頁、每頁第一眼放什麼、哪些東西收起來、頁面之間怎麼走。已確認採用，畫面照它畫完了。</p>
-<div class="stats"><div><strong>9</strong><span>側欄入口（原本 19）</span></div><div><strong>69</strong><span>頁</span></div><div><strong>3～5</strong><span>每頁第一層放幾件事</span></div><div><strong>1</strong><span>每頁主按鈕數</span></div></div>
+<div class="stats"><div><strong>9</strong><span>側欄入口（原本 19）</span></div><div><strong>70</strong><span>頁</span></div><div><strong>3～5</strong><span>每頁第一層放幾件事</span></div><div><strong>1</strong><span>每頁主按鈕數</span></div></div>
 </section>
 <section id="decide"><h2>已確認的改變</h2><p>這四件事和方向 B 的設計不一樣，已在 2026-11-28 確認採用。</p><div class="decide">
 <article><h3>側欄從 19 項縮成 9 項</h3><p>規格第 7.1 節原本列了 19 個導覽項目。新架構把它們收成 9 個入口加擴充功能，功能都還在。規格 7.1 和 DESIGN.md 的資訊架構已經同步修改。</p></article>
@@ -164,7 +164,7 @@ td:first-child{white-space:nowrap;font-weight:600}
 <div class="it">說明</div>
 </div>
 <div class="tree">
-<article><h3>全站共用</h3><ul><li>登入</li><li>首次設定</li><li>頂列</li><li>搜尋</li><li>工作面板</li><li>變更確認</li><li>狀態畫面</li></ul></article>
+<article><h3>全站共用</h3><ul><li>登入</li><li>首次設定</li><li>頂列</li><li>側欄</li><li>搜尋</li><li>工作面板</li><li>變更確認</li><li>狀態畫面</li></ul></article>
 <article><h3>首頁</h3><ul><li>首頁</li></ul></article>
 <article><h3>專案</h3><ul><li>專案清單</li><li>新增專案</li><li>挑選 GitHub 倉庫</li><li>範本目錄</li><li>專案詳細 › 概況</li><li>專案詳細 › 部署</li><li>專案詳細 › 變數</li><li>專案詳細 › 日誌</li><li>專案詳細 › 設定</li><li>服務詳細</li></ul></article>
 <article><h3>網站</h3><ul><li>網站清單</li><li>新增網站</li><li>網站詳細</li><li>憑證（分頁）</li><li>執行環境（分頁）</li><li>流量（分頁）</li></ul></article>
@@ -238,6 +238,12 @@ td:first-child{white-space:nowrap;font-weight:600}
 <div><div class="lbl">打開就看到</div><ul><li>搜尋（⌘K）</li><li>進行中的工作數</li><li>告警鈴鐺</li><li>帳號選單</li></ul></div>
 <div class="tk"><div class="lbl">收起來的</div><ul><li>語言、深淺色（帳號選單內）</li></ul></div>
 <div class="route"><span><b>從哪進來</b>　每一頁</span><span><b>會連到</b>　搜尋、工作面板、監控 › 問題、我的帳號</span></div>
+</article>
+<article class="pg">
+<div><h3>側欄</h3><div class="why">九個入口，每一頁左邊固定的一排。</div></div>
+<div><div class="lbl">打開就看到</div><ul><li>九個入口，主機底下有三個子項</li><li>要處理的件數</li><li>擴充功能、設定、說明</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>收合側欄：只剩圖示，滑過會出現名稱，下次打開還是收著</li></ul></div>
+<div class="route"><span><b>從哪進來</b>　每一頁</span><span><b>會連到</b>　每個入口的第一頁</span></div>
 </article>
 <article class="pg">
 <div><h3>搜尋</h3><div class="why">用名字找到任何主機、專案、網站、容器或設定頁。</div></div>
@@ -470,8 +476,8 @@ td:first-child{white-space:nowrap;font-weight:600}
 </article>
 <article class="pg">
 <div><h3>主機詳細 › 設定</h3><div class="why">這台主機在 HazelminX 裡的設定。</div></div>
-<div><div class="lbl">打開就看到</div><ul><li>名稱與標籤</li><li>維護模式</li><li>容器引擎（Docker／Podman）</li><li>移除主機</li></ul></div>
-<div class="tk"><div class="lbl">收起來的</div><ul><li>引擎設定與資料位置</li><li>重新註冊、換憑證</li><li>這台被改過什麼（變更紀錄）</li><li>移除時三選一：只移除管理、連同安裝的東西、完全還原</li></ul></div>
+<div><div class="lbl">打開就看到</div><ul><li>名稱、標籤與用途（正式、測試、實驗）</li><li>維護模式</li><li>容器引擎（Docker／Podman）</li><li>移除主機</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>引擎設定與資料位置</li><li>重新註冊、換憑證、停用憑證</li><li>這台被改過什麼（變更紀錄）</li><li>移除時三選一：只移除管理、連同安裝的東西、完全還原</li></ul></div>
 <div class="route"><span><b>從哪進來</b>　主機詳細分頁</span><span><b>會連到</b>　變更確認</span></div>
 </article>
 <article class="pg">
@@ -687,7 +693,7 @@ td:first-child{white-space:nowrap;font-weight:600}
 <article class="pg">
 <div><h3>我的帳號</h3><div class="why">自己的登入與外觀。</div></div>
 <div><div class="lbl">打開就看到</div><ul><li>個人資料</li><li>密碼</li><li>二次驗證與 Passkey</li><li>登入中的裝置</li><li>外觀（語言、深淺色）</li></ul></div>
-<div class="tk"><div class="lbl">收起來的</div><ul><li>復原碼（二次驗證內）</li></ul></div>
+<div class="tk"><div class="lbl">收起來的</div><ul><li>復原碼（二次驗證內）</li><li>多久沒動作就登出（登入中的裝置內）</li><li>換密碼時保留 API Token</li><li>時區（外觀內）</li></ul></div>
 <div class="route"><span><b>從哪進來</b>　頂列帳號選單</span><span><b>會連到</b>　無</span></div>
 </article>
 </div></section>

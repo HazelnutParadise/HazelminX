@@ -115,7 +115,9 @@ test("invite, accept in another browser, change roles, disable", async ({ page, 
   );
 
   // Roles: add one limited to nothing in particular (global), then remove it.
-  await row.getByRole("button", { name: `${username} 的角色` }).click();
+  await row.getByRole("button", { name: `${username} 的更多操作` }).click();
+  await scanAt(page, "row menu");
+  await page.getByRole("menuitem", { name: "改角色" }).click();
   const roles = page.getByRole("dialog", { name: `${username} 的角色` });
   await expect(roles.getByRole("list", { name: "目前的角色" }).getByRole("listitem")).toHaveCount(1);
   await roles.getByRole("combobox", { name: "角色" }).click();
@@ -128,7 +130,8 @@ test("invite, accept in another browser, change roles, disable", async ({ page, 
   await roles.getByRole("button", { name: "關閉" }).click();
 
   // Disable: the dialog says what it ends, then what Core reports it did.
-  await row.getByRole("button", { name: `停用 ${username}` }).click();
+  await row.getByRole("button", { name: `${username} 的更多操作` }).click();
+  await page.getByRole("menuitem", { name: "停用" }).click();
   const disable = page.getByRole("dialog", { name: `停用 ${username}` });
   await expect(disable.getByText(/所有登入中的裝置會立刻被登出/)).toBeVisible();
   await scanAt(page, "disable dialog");
@@ -142,7 +145,8 @@ test("invite, accept in another browser, change roles, disable", async ({ page, 
   await guest.reload();
   await expect(guest).toHaveURL(/\/login/);
   // Enabled again, the account can sign in once more.
-  await row.getByRole("button", { name: `啟用 ${username}` }).click();
+  await row.getByRole("button", { name: `${username} 的更多操作` }).click();
+  await page.getByRole("menuitem", { name: "啟用" }).click();
   await page
     .getByRole("dialog", { name: `啟用 ${username}` })
     .getByRole("button", { name: `啟用 ${username}` })
@@ -178,7 +182,8 @@ test("an invitation can be sent again and withdrawn; the old link stops working"
   await expect(guest.getByRole("heading", { level: 1 })).toHaveText("加入 HazelminX");
   await expect(guest.getByText("這個帳號建立後還沒有任何角色，要等擁有者指派。")).toBeVisible();
 
-  await page.getByRole("button", { name: `撤回給 ${label} 的邀請` }).click();
+  await page.getByRole("button", { name: `${label} 的更多操作` }).click();
+  await page.getByRole("menuitem", { name: "撤回邀請" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "撤回邀請" }).click();
   await expect(page.getByRole("table").getByText(label)).toHaveCount(0);
   await guest.reload();

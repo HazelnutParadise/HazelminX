@@ -176,7 +176,7 @@
 }
 
 .hx-side {
-  --sidebar-width: 220px;
+  --sidebar-width: 228px;
   --sidebar-width-icon: 56px;
   --sidebar-bg: var(--color-kumo-canvas);
   --sidebar-active-bg: var(--color-kumo-elevated);
@@ -252,6 +252,10 @@
 }
 .hx-side [data-sidebar="footer"] [data-sidebar="menu"] {
   width: 100%;
+}
+/* A group starts here (NAV_MAIN `first`), collapsed or not: the space above is the only divider. */
+.hx-side .hx-nav-first {
+  margin-top: 14px;
 }
 /* 主機's children (容器、排程、更新): indented under the parent's label, no icon (DESIGN.md 資訊架構). */
 .hx-side .hx-nav-child [data-sidebar="menu-button"] {
@@ -485,6 +489,9 @@
   border-radius: 8px;
   color: var(--text-color-kumo-default);
   text-decoration: none;
+}
+.hx-mnav-item--first {
+  margin-top: 6px;
 }
 .hx-mnav-item--child {
   padding-left: 36px;
