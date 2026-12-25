@@ -347,6 +347,7 @@ impl Change<'_> {
         // userdel deletes an account that is in use, and the next one gets
         // its uid together with what still runs.
         let running: Vec<String> = processes::of_uid(self.sysroot, a.uid)?
+            .0
             .into_iter()
             .filter(|p| p.container_id.is_none())
             .take(5)

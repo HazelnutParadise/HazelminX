@@ -446,7 +446,8 @@ fn collect(
 }
 
 /// The processes that run as `uid`, by any of the ids a process has.
-pub(super) fn of_uid(sysroot: &Path, uid: u32) -> Result<Vec<Process>, ActionError> {
+/// And how many more there are than the list holds.
+pub(super) fn of_uid(sysroot: &Path, uid: u32) -> Result<(Vec<Process>, u64), ActionError> {
     let has = |pid: &u32| {
         std::fs::read(sysroot.join(format!("proc/{pid}/status"))).is_ok_and(|s| {
             String::from_utf8_lossy(&s)
@@ -457,7 +458,7 @@ pub(super) fn of_uid(sysroot: &Path, uid: u32) -> Result<Vec<Process>, ActionErr
     };
     let own: HashSet<u32> = pids(sysroot)?.into_iter().filter(has).collect();
     if own.is_empty() {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), 0));
     }
     let r = collect(
         sysroot,
@@ -467,7 +468,7 @@ pub(super) fn of_uid(sysroot: &Path, uid: u32) -> Result<Vec<Process>, ActionErr
         Scale::host(),
         std::process::id(),
     )?;
-    Ok(r.processes)
+    Ok((r.processes, r.skipped))
 }
 
 pub async fn list(sysroot: &Path, only: Option<u32>) -> ActionResult {

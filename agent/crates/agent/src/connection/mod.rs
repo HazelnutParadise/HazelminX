@@ -956,6 +956,24 @@ fn handle(shared: &Arc<Shared>, msg: Message) -> Vec<Message> {
             });
             vec![]
         }
+        Message::AccountsRequest {
+            request_id,
+            grant,
+            name,
+        } => {
+            let shared = shared.clone();
+            let (request_id, grant, name) = (request_id.clone(), grant.clone(), name.clone());
+            tokio::spawn(async move {
+                let answer =
+                    crate::accounts::answer(&shared.privileged, request_id, grant, name).await;
+                if let Message::AccountsUnavailable { code, message, .. } = &answer {
+                    warn!(%code, %message, "cannot read accounts for the core");
+                }
+                shared.outbox.lock().unwrap().push(answer);
+                shared.changed.notify_one();
+            });
+            vec![]
+        }
         Message::PackagesRequest {
             request_id,
             grant,
@@ -1089,6 +1107,14 @@ fn spawn_action(shared: Arc<Shared>, ticket: RunTicket) {
             .await
         } else if ticket.action == crate::processes::NAME {
             crate::processes::run(
+                &shared.privileged,
+                &ticket.request_id,
+                &ticket.job_id,
+                &ticket.params,
+            )
+            .await
+        } else if ticket.action == crate::accounts::NAME {
+            crate::accounts::run(
                 &shared.privileged,
                 &ticket.request_id,
                 &ticket.job_id,

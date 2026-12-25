@@ -111,6 +111,8 @@ pub struct AccountUse {
     pub collected_at: OffsetDateTime,
     pub account: Account,
     pub processes: Vec<Process>,
+    /// Left out of `processes` because there are too many.
+    pub skipped_processes: u64,
     /// systemd services that are set to run as it.
     pub services: Vec<String>,
     /// Files with scheduled commands that run as it.

@@ -3,6 +3,7 @@
 //! certificates plus a signed handshake) and runs authorized job steps,
 //! journaling each one before reporting it.
 
+mod accounts;
 mod actions;
 mod compose;
 mod config;

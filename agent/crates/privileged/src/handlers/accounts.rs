@@ -797,14 +797,15 @@ pub async fn inspect(
         .clone();
     let services = services_of(&runner, sysroot, &a).await?;
     let (root, uid, home) = (sysroot.to_path_buf(), a.uid, a.home.clone());
-    let (processes, (files, files_complete)) = tokio::task::spawn_blocking(move || {
-        Ok::<_, ActionError>((
-            processes::of_uid(&root, uid)?,
-            files_of(&host_view(&root).0, uid, &home, WALK),
-        ))
-    })
-    .await
-    .map_err(|e| ActionError::new(format!("account task: {e}")))??;
+    let ((processes, skipped_processes), (files, files_complete)) =
+        tokio::task::spawn_blocking(move || {
+            Ok::<_, ActionError>((
+                processes::of_uid(&root, uid)?,
+                files_of(&host_view(&root).0, uid, &home, WALK),
+            ))
+        })
+        .await
+        .map_err(|e| ActionError::new(format!("account task: {e}")))??;
     let r = AccountUse {
         collected_at: OffsetDateTime::now_utc(),
         schedules: schedules_of(sysroot, &a),
@@ -812,6 +813,7 @@ pub async fn inspect(
         others_reach_root: others_reach_root(&report.accounts, &a.name),
         account: a,
         processes,
+        skipped_processes,
         services,
         files,
         files_complete,
