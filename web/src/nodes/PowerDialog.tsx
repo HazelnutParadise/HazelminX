@@ -1,10 +1,11 @@
 import { Button } from "@cloudflare/kumo/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Notice } from "../auth/parts";
 import { AppDialog } from "../components/AppDialog";
+import { ConfirmDetails, ConfirmFacts } from "../components/ConfirmFacts";
 import { StatusPill } from "../components/StatusPill";
 import { UntrustedName } from "../components/UntrustedText";
 import { APPROVALS_PATH } from "../jobs/paths";
@@ -25,8 +26,6 @@ function ImpactLists({ impact }: { impact: PowerImpact }) {
   const apps = impact.applications ?? [];
   return (
     <>
-      {impact.hostsPlatform === "yes" && <Notice tone="danger">{t("nodes.power.hostsPlatform")}</Notice>}
-      {impact.hostsPlatform === "unknown" && <Notice tone="warn">{t("nodes.power.hostsPlatformUnknown")}</Notice>}
       <h3 className="hx-dialog-h3">{t("nodes.power.jobsCount", { count: jobs.length })}</h3>
       {jobs.length === 0 ? (
         <p className="hx-muted">{t("nodes.power.noJobs")}</p>
@@ -60,6 +59,38 @@ function ImpactLists({ impact }: { impact: PowerImpact }) {
   );
 }
 
+/** What is cut off, by name. What cannot be read is said to be unknown, never left out. */
+function Interrupted({ mode, impact, failed }: { mode: PowerMode; impact?: PowerImpact; failed: boolean }) {
+  const { t } = useTranslation();
+  if (failed) return <>{t("nodes.power.interruptUnknown")}</>;
+  if (!impact) return <>{t("nodes.power.reading")}</>;
+  const jobs = impact.unfinishedJobs ?? [];
+  const apps = impact.applications ?? [];
+  const [before = "", after = ""] = t(`nodes.power.interruptApps.${mode}`, { apps: "\u0000" }).split("\u0000");
+  return (
+    <>
+      <div>
+        {apps.length === 0 ? (
+          t("nodes.power.noApps")
+        ) : (
+          <>
+            {before}
+            {apps.map((a, i) => (
+              <Fragment key={a.unitId}>
+                {i > 0 && t("nodes.listSeparator")}
+                <UntrustedName value={a.composeProject} />
+              </Fragment>
+            ))}
+            {after}
+          </>
+        )}
+      </div>
+      <div>{jobs.length === 0 ? t("nodes.power.noJobs") : t("nodes.power.interruptJobs", { count: jobs.length })}</div>
+      <div>{t("nodes.power.interruptOther")}</div>
+    </>
+  );
+}
+
 /**
  * Restart or power off one host (SYS-010). Three screens in one dialog: what the host is running, the plan
  * Core made from it with its checks, and where to follow the job. Nothing is sent to the host before the
@@ -69,12 +100,15 @@ export function PowerDialog({
   node,
   mode,
   initialPlan,
+  onReboot,
   onClose,
 }: {
   node: Node;
   mode: PowerMode;
   /** A plan someone already made, opened from the approvals list: the dialog starts at its review. */
   initialPlan?: PowerPlan;
+  /** Offers a restart instead of powering off, before a plan is made. */
+  onReboot?: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -82,7 +116,6 @@ export function PowerDialog({
   const impact = useQuery({
     queryKey: nodeKeys.powerImpact(node.id),
     queryFn: () => nodesApi.powerImpact(node.id),
-    enabled: !initialPlan,
   });
   const [plan, setPlan] = useState<PowerPlan | null>(initialPlan ?? null);
   const [jobId, setJobId] = useState<string | null>(null);
@@ -139,6 +172,11 @@ export function PowerDialog({
         <Button variant="secondary" onClick={onClose} disabled={busy}>
           {t("nodes.cancel")}
         </Button>
+        {mode === "poweroff" && step === "impact" && onReboot && (
+          <Button variant="secondary" onClick={onReboot} disabled={busy}>
+            {t("nodes.power.rebootInstead")}
+          </Button>
+        )}
         {step === "plan" ? (
           <Button
             variant="destructive"
@@ -146,7 +184,7 @@ export function PowerDialog({
             disabled={failed || run.isPending}
             loading={run.isPending}
           >
-            {t("nodes.power.approveRun")}
+            {verb}
           </Button>
         ) : (
           <Button
@@ -160,6 +198,22 @@ export function PowerDialog({
         )}
       </>
     );
+
+  const facts = (
+    <>
+      <ConfirmFacts
+        changes={t(`nodes.power.effect.${mode}`)}
+        interrupts={<Interrupted mode={mode} impact={impact.data} failed={impact.isError} />}
+        untouched={t("nodes.power.untouched")}
+        undo={t(`nodes.power.undo.${mode}`)}
+      />
+      {impact.data && (
+        <ConfirmDetails hint={t("nodes.power.detailsHint")}>
+          <ImpactLists impact={impact.data} />
+        </ConfirmDetails>
+      )}
+    </>
+  );
 
   return (
     <AppDialog title={title} onClose={onClose} busy={busy} actions={actions}>
@@ -177,6 +231,7 @@ export function PowerDialog({
         {step === "plan" && (
           <>
             <p>{t(failed ? "nodes.power.planBlocked" : "nodes.power.planReady", { verb })}</p>
+            {facts}
             {checks.length > 0 && (
               <ul className="hx-job-list" aria-label={t("nodes.power.checks")}>
                 {checks.map((c) => (
@@ -204,19 +259,19 @@ export function PowerDialog({
         )}
         {step === "impact" && (
           <>
-            <ul className="hx-consequences">
-              <li>{t(`nodes.power.effect.${mode}`)}</li>
-              <li>{t("nodes.power.effectJobs")}</li>
-              <li>{t("nodes.power.effectPlan")}</li>
-            </ul>
-            {impact.isPending && <p className="hx-muted">{t("nodes.power.reading")}</p>}
+            {mode === "poweroff" && <Notice tone="warn">{t("nodes.power.noRemoteOn")}</Notice>}
+            {impact.data?.hostsPlatform === "yes" && <Notice tone="danger">{t("nodes.power.hostsPlatform")}</Notice>}
+            {impact.data?.hostsPlatform === "unknown" && (
+              <Notice tone="warn">{t("nodes.power.hostsPlatformUnknown")}</Notice>
+            )}
+            {facts}
             {impact.error ? (
               <>
                 <Notice tone="danger">{t("nodes.power.impactUnreadable")}</Notice>
                 <NodeError error={impact.error} />
               </>
             ) : null}
-            {impact.data && <ImpactLists impact={impact.data} />}
+            <p className="hx-muted">{t("nodes.power.effectPlan")}</p>
             <NodeError error={create.error} />
           </>
         )}

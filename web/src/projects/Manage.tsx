@@ -3,17 +3,18 @@ import { Input } from "@cloudflare/kumo/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
 import { ActionMenu } from "../components/ActionMenu";
 import { AppDialog } from "../components/AppDialog";
+import { ConfirmFacts } from "../components/ConfirmFacts";
 import { VersionConflict } from "../components/VersionConflict";
 import { usePlatformBlock } from "../shell/platform";
 import { projectKeys, projectsApi, type Environment, type Project, type Unit } from "./api";
 import { NAME_PATTERN } from "./names";
 import { ProjectError } from "./parts";
-import { PROJECTS_PATH, projectHref } from "./paths";
+import { PROJECTS_PATH, editHref, projectHref } from "./paths";
 
 export type ManageAction = "edit" | "delete" | "removeUnit";
 
@@ -211,13 +212,15 @@ export function EditEnvironmentDialog({
 }
 
 /**
- * A delete confirmed by typing the name of what is deleted (UI-006). `blocker` is why it cannot be deleted
- * yet, known before asking Core; when Core still refuses (something was added meanwhile) its reason is shown.
+ * Deletes an empty project or environment. Nothing is typed: only what holds nothing can be deleted, and it can
+ * be made again (DESIGN.md 確認框的內容). `blocker` is why it cannot be deleted yet, known before asking Core;
+ * when Core still refuses (something was added meanwhile) its reason is shown.
  */
 function DeleteDialog({
   title,
   what,
-  name,
+  untouched,
+  undo,
   blocker,
   busy,
   error,
@@ -228,7 +231,8 @@ function DeleteDialog({
 }: {
   title: string;
   what: string;
-  name: string;
+  untouched: string;
+  undo: string;
   blocker?: string;
   busy: boolean;
   error: unknown;
@@ -239,39 +243,30 @@ function DeleteDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [typed, setTyped] = useState("");
-  const ok = !blocker && typed === name;
   return (
     <AppDialog
       title={title}
-      dirty={typed !== ""}
       busy={busy}
       onClose={onClose}
-      onSubmit={() => ok && !busy && onDelete()}
+      onSubmit={() => !blocker && !busy && onDelete()}
       actions={
         <>
           <Button variant="secondary" onClick={onClose} disabled={busy}>
             {t("projects.cancel")}
           </Button>
-          <Button variant="destructive" type="submit" disabled={!ok} loading={busy}>
+          <Button variant="destructive" type="submit" disabled={!!blocker} loading={busy}>
             {submitLabel}
           </Button>
         </>
       }
     >
-      <p>{what}</p>
-      {blocker ? (
-        <Notice tone="warn">{blocker}</Notice>
-      ) : (
-        <Input
-          label={t("projects.manage.typeName", { name })}
-          value={typed}
-          autoComplete="off"
-          spellCheck={false}
-          className="hx-mono"
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTyped(e.target.value)}
-        />
-      )}
+      {blocker && <Notice tone="warn">{blocker}</Notice>}
+      <ConfirmFacts
+        changes={what}
+        interrupts={t(blocker ? "projects.manage.deleteBlockedInterrupts" : "projects.manage.deleteInterrupts")}
+        untouched={untouched}
+        undo={undo}
+      />
       {isApiError(error, "RESOURCE_REFERENCED") ? (
         <Notice tone="danger">{refusedText}</Notice>
       ) : (
@@ -310,7 +305,8 @@ export function DeleteProjectDialog({
     <DeleteDialog
       title={t("projects.manage.deleteProject", { name: p.name })}
       what={t("projects.manage.deleteProjectWhat")}
-      name={p.name ?? ""}
+      untouched={t("projects.manage.deleteProjectUntouched")}
+      undo={t("projects.manage.deleteProjectUndo")}
       blocker={environments > 0 ? t("projects.manage.hasEnvironments", { count: environments }) : undefined}
       busy={del.isPending}
       error={del.error}
@@ -348,7 +344,8 @@ export function DeleteEnvironmentDialog({
     <DeleteDialog
       title={t("projects.manage.deleteEnv", { name: env.name })}
       what={t("projects.manage.deleteEnvWhat")}
-      name={env.name ?? ""}
+      untouched={t("projects.manage.deleteEnvUntouched")}
+      undo={t("projects.manage.deleteEnvUndo")}
       blocker={hasUnit ? t("projects.manage.hasUnit") : undefined}
       busy={del.isPending}
       error={del.error}
@@ -384,33 +381,66 @@ export function RemoveUnitDialog({
       void navigate(projectHref(p.id ?? "") + "/" + encodeURIComponent(env.id ?? ""));
     },
   });
+  const [typed, setTyped] = useState("");
+  const ok = typed === unit.composeProject;
+  // Core refuses while a job of the environment is unfinished, and names the jobs.
+  const refused = isApiError(del.error, "RESOURCE_REFERENCED") ? del.error.details.ids : undefined;
+  const busyJobs = Array.isArray(refused) ? refused.filter((id): id is string => typeof id === "string") : undefined;
   return (
     <AppDialog
       title={t("projects.manage.removeUnit", { name: unit.composeProject })}
+      dirty={typed !== ""}
       busy={del.isPending}
       onClose={onClose}
-      onSubmit={() => !del.isPending && del.mutate()}
+      onSubmit={() => ok && !del.isPending && del.mutate()}
       actions={
         <>
+          <Link className="hx-btn-link" to={editHref(p.id ?? "", env.id ?? "")} onClick={onClose}>
+            {t("projects.manage.viewCompose")}
+          </Link>
           <Button variant="secondary" onClick={onClose} disabled={del.isPending}>
             {t("projects.cancel")}
           </Button>
-          <Button variant="destructive" type="submit" loading={del.isPending}>
+          <Button variant="destructive" type="submit" disabled={!ok} loading={del.isPending}>
             {t("projects.manage.removeUnitSubmit")}
           </Button>
         </>
       }
     >
-      <p>{t("projects.manage.removeUnitWhat")}</p>
-      <Notice tone="info">{t("projects.manage.removeUnitKeeps")}</Notice>
-      <SaveError
-        error={del.error}
-        onDiscard={onClose}
-        onReload={() => {
-          void qc.invalidateQueries({ queryKey: projectKeys.unit(p.id ?? "", env.id ?? "") });
-          onClose();
-        }}
+      <Notice tone="danger">{t("projects.manage.removeUnitWarn")}</Notice>
+      <ConfirmFacts
+        changes={t("projects.manage.removeUnitWhat")}
+        interrupts={t("projects.manage.removeUnitInterrupts")}
+        untouched={t("projects.manage.removeUnitKeeps")}
+        undo={t("projects.manage.removeUnitUndo")}
       />
+      <Input
+        label={t("projects.manage.typeName", { name: unit.composeProject })}
+        value={typed}
+        autoComplete="off"
+        spellCheck={false}
+        className="hx-mono"
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTyped(e.target.value)}
+      />
+      {busyJobs ? (
+        <Notice tone="danger">
+          {t("projects.manage.refusedJobs")}{" "}
+          {busyJobs.map((id) => (
+            <Link key={id} className="hx-text-link" to={`/jobs/${encodeURIComponent(id)}`}>
+              {t("projects.manage.refusedJobsSee")}
+            </Link>
+          ))}
+        </Notice>
+      ) : (
+        <SaveError
+          error={del.error}
+          onDiscard={onClose}
+          onReload={() => {
+            void qc.invalidateQueries({ queryKey: projectKeys.unit(p.id ?? "", env.id ?? "") });
+            onClose();
+          }}
+        />
+      )}
     </AppDialog>
   );
 }

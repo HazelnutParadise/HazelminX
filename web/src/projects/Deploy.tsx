@@ -1,9 +1,9 @@
 import { AppDialog } from "../components/AppDialog";
+import { ConfirmDetails, ConfirmFacts } from "../components/ConfirmFacts";
 import { Button } from "@cloudflare/kumo/components/button";
-import { Input } from "@cloudflare/kumo/components/input";
 import { Table } from "@cloudflare/kumo/components/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { isApiError } from "../auth/api";
@@ -42,6 +42,7 @@ import {
   Coded,
 } from "./parts";
 import { findingKeys } from "./format";
+import { UntrustedName } from "../components/UntrustedText";
 import { StatusPill } from "../components/StatusPill";
 
 const PLAN_PARAM = "plan";
@@ -447,24 +448,7 @@ function PlanPanel({
             ))}
           </ul>
           <h3 className="hx-h3">{t("projects.plan.changes", { count: (pl.changes ?? []).length })}</h3>
-          <ul className="hx-plain-list">
-            {(pl.changes ?? []).map((c, i) => (
-              <li key={`${c.path}-${i}`}>
-                {t(`projects.code.op.${c.op}`, { defaultValue: c.op ?? "" })}{" "}
-                {c.path === "revision"
-                  ? t("projects.code.changePath.revision", {
-                      from: typeof c.before === "string" ? c.before : t("projects.code.changePath.unknownRevision"),
-                      to: typeof c.after === "string" ? c.after : "",
-                    })
-                  : c.path === "compose"
-                    ? t("projects.code.changePath.compose")
-                    : (c.path ?? "").startsWith("files/")
-                      ? t("projects.code.changePath.file", { path: (c.path ?? "").slice(6) })
-                      : c.path}
-                {c.secret ? ` (${t("projects.files.secret")})` : ""}
-              </li>
-            ))}
-          </ul>
+          <PlanChanges plan={pl} />
           <ProjectError error={execute.error ?? reject.error} />
         </div>
       </Panel>
@@ -492,9 +476,34 @@ function PlanPanel({
   );
 }
 
+/** The plan's changes, one per line; a secret's is only marked. */
+function PlanChanges({ plan: pl }: { plan: Plan }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="hx-plain-list">
+      {(pl.changes ?? []).map((c, i) => (
+        <li key={`${c.path}-${i}`}>
+          {t(`projects.code.op.${c.op}`, { defaultValue: c.op ?? "" })}{" "}
+          {c.path === "revision"
+            ? t("projects.code.changePath.revision", {
+                from: typeof c.before === "string" ? c.before : t("projects.code.changePath.unknownRevision"),
+                to: typeof c.after === "string" ? c.after : "",
+              })
+            : c.path === "compose"
+              ? t("projects.code.changePath.compose")
+              : (c.path ?? "").startsWith("files/")
+                ? t("projects.code.changePath.file", { path: (c.path ?? "").slice(6) })
+                : c.path}
+          {c.secret ? ` (${t("projects.files.secret")})` : ""}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
- * Approval (board DeployConfirm): names the real target, lists every high-risk check and warning, and asks for
- * the environment name typed in, so an approval is never a bare「確定嗎」(UI-006).
+ * Approval (board ConfirmDeploy): names the real target, answers the four questions and lists every high-risk
+ * check and warning (UI-006). Nothing is typed: a deployment can be brought back (DESIGN.md 確認框的內容).
  */
 function ApproveDialog({
   plan: pl,
@@ -510,39 +519,30 @@ function ApproveDialog({
   onDone: (r: { plan: Plan }) => void;
 }) {
   const { t } = useTranslation();
-  const [typed, setTyped] = useState("");
   const approve = useMutation({ mutationFn: () => plansApi.approve(pl.id ?? "", pl.digest ?? ""), onSuccess: onDone });
   const target = (pl.targets ?? [])[0];
   const restoring = pl.kind === RESTORE_KIND;
+  const services = (pl.affected ?? []).map((a) => a.name ?? "").filter(Boolean);
   return (
     <AppDialog
       title={t(restoring ? "projects.approve.titleRestore" : "projects.approve.title", {
         name: target?.name ?? "",
         host: target?.nodeName || target?.node || "—",
       })}
-      // An approval is never dismissed by a stray click, typed in or not.
-      noBackdropClose
-      dirty={typed !== ""}
       busy={approve.isPending}
       onClose={onClose}
-      onSubmit={() => typed === env.name && !approve.isPending && approve.mutate()}
+      onSubmit={() => !approve.isPending && approve.mutate()}
       actions={
         <>
           <Button variant="secondary" onClick={onClose} disabled={approve.isPending}>
             {t("projects.cancel")}
           </Button>
-          <Button variant="primary" type="submit" disabled={typed !== env.name} loading={approve.isPending}>
+          <Button variant="primary" type="submit" loading={approve.isPending}>
             {t("projects.approve.submit", { env: env.name })}
           </Button>
         </>
       }
     >
-      <p>
-        {t(restoring ? "projects.approve.whatRestore" : "projects.approve.what", {
-          env: env.name,
-          host: target?.nodeName || target?.node || "—",
-        })}
-      </p>
       {/* A production target is named as such, with the environment and the host (ROB-005, T-161). */}
       {target?.purpose === PURPOSE.production && (
         <p className="hx-approve-purpose">
@@ -563,15 +563,37 @@ function ApproveDialog({
           ))}
         </ul>
       )}
-      <Notice tone="warn">{t(restoring ? "projects.approve.noRollbackRestore" : "projects.approve.noRollback")}</Notice>
-      <Input
-        label={t("projects.approve.typeEnv", { env: env.name })}
-        value={typed}
-        autoComplete="off"
-        spellCheck={false}
-        className="hx-mono"
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTyped(e.target.value)}
+      <ConfirmFacts
+        changes={t(restoring ? "projects.approve.whatRestore" : "projects.approve.what", {
+          env: env.name,
+          host: target?.nodeName || target?.node || "—",
+        })}
+        interrupts={
+          services.length > 0 ? (
+            <>
+              <div>{t("projects.approve.interrupts")}</div>
+              <div>
+                {services.map((name, i) => (
+                  <Fragment key={name}>
+                    {i > 0 && t("nodes.listSeparator")}
+                    <UntrustedName value={name} />
+                  </Fragment>
+                ))}
+              </div>
+            </>
+          ) : (
+            t("projects.approve.interruptsUnknown")
+          )
+        }
+        untouched={t(restoring ? "projects.approve.untouchedRestore" : "projects.approve.untouched")}
+        undo={t(restoring ? "projects.approve.noRollbackRestore" : "projects.approve.noRollback")}
       />
+      <ConfirmDetails hint={t("projects.approve.detailsHint")}>
+        <code className="hx-mono" translate="no">
+          docker compose up --detach --build --remove-orphans --wait
+        </code>
+        <PlanChanges plan={pl} />
+      </ConfirmDetails>
       <ProjectError error={approve.error} />
     </AppDialog>
   );
