@@ -9,5 +9,4 @@ pub mod packages;
 pub mod power;
 pub mod storage_usage;
 pub mod system_info;
-pub mod systemd;
 pub mod units;

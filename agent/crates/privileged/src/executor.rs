@@ -94,8 +94,17 @@ impl Executor for HostExecutor {
                 Action::ListPackageUpdates {} => {
                     handlers::packages::run(runner, &sysroot, sink).await
                 }
+                // The same checks as `unit_control`: a name can be an alias of
+                // a unit that powers the host off.
                 Action::RestartService { unit } => {
-                    handlers::systemd::restart(runner, sink, unit.into_unit()).await
+                    handlers::units::control(
+                        runner,
+                        &sysroot,
+                        sink,
+                        unit,
+                        handlers::units::UnitVerb::Restart,
+                    )
+                    .await
                 }
                 Action::UnitList {} => handlers::units::list(runner).await,
                 Action::UnitInspect { unit } => handlers::units::inspect(runner, unit).await,

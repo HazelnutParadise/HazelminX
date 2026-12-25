@@ -107,20 +107,37 @@ async fn lists_each_unit_once_with_what_it_can_do() {
 
 #[tokio::test]
 async fn inspect_reads_dependencies_both_ways() {
-    let runner = Arc::new(RecordingRunner::with_replies([output(
-        0,
-        &block(
-            "docker.service",
-            &[
-                ("Requires", "docker.socket sysinit.target"),
-                ("BindsTo", "containerd.service"),
-                ("RequiredBy", "shop.service"),
-                ("ConsistsOf", "part.service"),
-                ("TriggeredBy", "docker.socket"),
-                ("FragmentPath", "/usr/lib/systemd/system/docker.service"),
-            ],
+    let runner = Arc::new(RecordingRunner::with_replies([
+        output(
+            0,
+            &block(
+                "docker.service",
+                &[
+                    ("Requires", "docker.socket sysinit.target"),
+                    ("BindsTo", "containerd.service"),
+                    ("RequiredBy", "shop.service"),
+                    ("ConsistsOf", "part.service"),
+                    ("TriggeredBy", "docker.socket"),
+                    ("FragmentPath", "/usr/lib/systemd/system/docker.service"),
+                ],
+            ),
         ),
-    )]));
+        output(
+            0,
+            &[
+                block(
+                    "part.service",
+                    &[("RequiredBy", "far.service docker.service")],
+                ),
+                block(
+                    "shop.service",
+                    &[("ActiveState", "inactive"), ("RequiredBy", "x.service")],
+                ),
+            ]
+            .join("\n"),
+        ),
+        output(0, &block("far.service", &[])),
+    ]));
     let v = inspect(
         runner,
         UnitName::try_from("docker.service".to_string()).unwrap(),
@@ -137,6 +154,41 @@ async fn inspect_reads_dependencies_both_ways() {
         serde_json::json!(["part.service", "shop.service"])
     );
     assert_eq!(v["triggered_by"], serde_json::json!(["docker.socket"]));
+    // Through part to far; shop is not running, so nothing stops with it.
+    assert_eq!(
+        v["also_stops"],
+        serde_json::json!(["far.service", "part.service"])
+    );
+}
+
+#[tokio::test]
+async fn an_action_that_takes_the_platform_down_indirectly_is_refused() {
+    for (verb, props) in [
+        (UnitVerb::Stop, ("RequiredBy", "middle.service")),
+        (UnitVerb::Restart, ("BoundBy", "middle.service")),
+        (UnitVerb::Start, ("Conflicts", "hazelminx-agent.service")),
+        (UnitVerb::Restart, ("ConflictedBy", "my-executor.service")),
+    ] {
+        let (r, calls) = act(
+            vec![
+                output(0, &block("dep.service", &[props])),
+                output(
+                    0,
+                    &block(
+                        "middle.service",
+                        &[("RequiredBy", "hazelminx-agent.service")],
+                    ),
+                ),
+                output(0, &block("hazelminx-agent.service", &[])),
+            ],
+            "dep.service",
+            verb,
+        )
+        .await;
+        let err = r.unwrap_err().message;
+        assert!(err.contains("would also stop"), "{verb:?} {props:?}: {err}");
+        assert!(calls.iter().all(|c| c[0] == "show"), "{calls:?}");
+    }
 }
 
 #[tokio::test]
@@ -168,7 +220,8 @@ async fn each_verb_is_one_fixed_word_on_systemds_own_name_for_the_unit() {
 #[tokio::test]
 async fn what_the_unit_does_not_support_is_refused_and_nothing_is_sent() {
     let static_unit = [("UnitFileState", "static")];
-    let cases: &[(UnitVerb, &str, &[(&str, &str)], &str)] = &[
+    type Case<'a> = (UnitVerb, &'a str, &'a [(&'a str, &'a str)], &'a str);
+    let cases: &[Case] = &[
         (
             UnitVerb::Reload,
             "a.service",
@@ -210,6 +263,12 @@ async fn what_the_unit_does_not_support_is_refused_and_nothing_is_sent() {
             "a.service",
             &[("LoadState", "not-found")],
             "no unit",
+        ),
+        (
+            UnitVerb::Stop,
+            "system.slice",
+            &[],
+            "not a service, timer or socket",
         ),
         // An alias of something that powers the host off.
         (UnitVerb::Start, "poweroff.target", &[], "target"),

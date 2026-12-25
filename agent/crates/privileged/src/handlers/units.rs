@@ -6,13 +6,16 @@
 //! `unit_control` first asks systemd for the unit's own name and checks that
 //! one, and every command after it uses it.
 //!
+//! Stopping a unit also stops every unit that requires it. That set is
+//! followed to its end before a stop or a restart: if HazelminX's own
+//! services are in it, nothing is sent.
+//!
 //! What systemd cannot do for a unit is refused before anything is sent:
 //! `systemctl reload` of a unit without a reload, and `systemctl enable` of
 //! a static unit (which exits 0 and changes nothing).
 
 use crate::command::{CommandRunner, CommandSpec, OutputSink};
 use crate::executor::{ActionError, ActionResult};
-use crate::handlers::systemd::SYSTEMCTL;
 use crate::params::{RestartableUnit, UnitName};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -20,10 +23,16 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+pub const SYSTEMCTL: &str = "/usr/bin/systemctl";
 /// More units than this are not listed; the answer says how many were left.
 pub const MAX_UNITS: usize = 2000;
 /// Longest description kept, in characters.
 pub const MAX_DESCRIPTION: usize = 200;
+/// Unit types `unit_control` acts on. A socket is here because stopping a
+/// service its socket can start again takes stopping both.
+const CONTROLLED: &[&str] = &[".service", ".timer", ".socket"];
+/// More dependent units than this are not followed; a stop is refused then.
+const MAX_DEPENDENTS: usize = 1000;
 /// How long `systemctl` may wait for a unit. The unit's own job goes on in
 /// systemd after that; the answer says so instead of holding the executor.
 pub const CONTROL_WAIT: Duration = Duration::from_secs(120);
@@ -111,9 +120,10 @@ pub struct UnitDetail {
     pub drop_in_paths: Vec<String>,
     pub requires: Vec<String>,
     pub wants: Vec<String>,
-    /// Units that stop when this one stops.
     pub required_by: Vec<String>,
     pub wanted_by: Vec<String>,
+    /// Every running unit that stops when this one stops, direct or not.
+    pub also_stops: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -129,7 +139,18 @@ pub struct ControlResult {
 }
 
 const LIST_PROPERTIES: &str = "Id,Description,LoadState,ActiveState,SubState,UnitFileState,CanStart,CanStop,CanReload,NextElapseUSecRealtime,LastTriggerUSec,Triggers,TriggeredBy";
-const DETAIL_PROPERTIES: &str = "Id,Description,LoadState,ActiveState,SubState,UnitFileState,CanStart,CanStop,CanReload,NextElapseUSecRealtime,LastTriggerUSec,Triggers,TriggeredBy,FragmentPath,DropInPaths,Requires,Requisite,BindsTo,Wants,RequiredBy,RequisiteOf,BoundBy,ConsistsOf,WantedBy";
+/// Reverse dependencies through which a stop spreads.
+const STOPS_TOO: &[&str] = &[
+    "RequiredBy",
+    "RequisiteOf",
+    "BoundBy",
+    "ConsistsOf",
+    "PropagatesStopTo",
+];
+const DEPENDENT_PROPERTIES: &str =
+    "Id,ActiveState,RequiredBy,RequisiteOf,BoundBy,ConsistsOf,PropagatesStopTo";
+const CONTROL_PROPERTIES: &str = "Id,Description,LoadState,ActiveState,SubState,UnitFileState,CanStart,CanStop,CanReload,Triggers,TriggeredBy,RequiredBy,RequisiteOf,BoundBy,ConsistsOf,PropagatesStopTo,Conflicts,ConflictedBy";
+const DETAIL_PROPERTIES: &str = "Id,Description,LoadState,ActiveState,SubState,UnitFileState,CanStart,CanStop,CanReload,NextElapseUSecRealtime,LastTriggerUSec,Triggers,TriggeredBy,FragmentPath,DropInPaths,Requires,Requisite,BindsTo,Wants,RequiredBy,RequisiteOf,BoundBy,ConsistsOf,PropagatesStopTo,WantedBy";
 
 type Properties = HashMap<String, String>;
 
@@ -299,8 +320,49 @@ pub async fn inspect(runner: Arc<dyn CommandRunner>, unit: UnitName) -> ActionRe
         wants: words(&p, &["Wants"]),
         required_by: words(&p, &["RequiredBy", "RequisiteOf", "BoundBy", "ConsistsOf"]),
         wanted_by: words(&p, &["WantedBy"]),
+        also_stops: dependents(&runner, &p).await?,
     };
     Ok(serde_json::to_value(detail).expect("UnitDetail serializes"))
+}
+
+/// The running units that stop when `p`'s unit stops, followed to the end.
+async fn dependents(
+    runner: &Arc<dyn CommandRunner>,
+    p: &Properties,
+) -> Result<Vec<String>, ActionError> {
+    let own = text(p, "Id");
+    let mut seen = BTreeSet::from([own.clone()]);
+    let mut running = BTreeSet::new();
+    let mut next = words(p, STOPS_TOO);
+    loop {
+        next.retain(|n| UnitName::try_from(n.clone()).is_ok() && seen.insert(n.clone()));
+        if next.is_empty() {
+            break;
+        }
+        if seen.len() > MAX_DEPENDENTS {
+            return Err(ActionError::new(format!(
+                "more than {MAX_DEPENDENTS} units depend on {own}; what stops with it cannot be told"
+            )));
+        }
+        let asked: Vec<&str> = next.iter().map(String::as_str).collect();
+        let mut found = Vec::new();
+        for d in show(runner, DEPENDENT_PROPERTIES, &asked).await? {
+            // A unit that is not running stops nothing further.
+            if matches!(text(&d, "ActiveState").as_str(), "inactive" | "failed") {
+                continue;
+            }
+            running.insert(text(&d, "Id"));
+            found.extend(words(&d, STOPS_TOO));
+        }
+        next = found;
+    }
+    running.remove(&own);
+    Ok(running.into_iter().collect())
+}
+
+/// Whether `unit` is one HazelminX reaches this host through.
+fn is_platform(unit: &str, own: Option<&str>) -> bool {
+    PLATFORM_UNITS.contains(&unit) || own == Some(unit)
 }
 
 /// The unit this process runs in, from its cgroup.
@@ -320,7 +382,12 @@ fn refusal(u: &Unit, verb: UnitVerb, own: Option<&str>) -> Option<String> {
     if let Err(e) = RestartableUnit::try_from(name.clone()) {
         return Some(format!("{name}: {e}"));
     }
-    let platform = PLATFORM_UNITS.contains(&name.as_str()) || own == Some(name.as_str());
+    if !CONTROLLED.iter().any(|s| name.ends_with(s)) {
+        return Some(format!(
+            "{name} is not a service, timer or socket; other units are not controlled from here"
+        ));
+    }
+    let platform = is_platform(name, own);
     let takes_it_down = matches!(verb, UnitVerb::Stop | UnitVerb::Restart | UnitVerb::Disable);
     if platform && takes_it_down {
         return Some(format!(
@@ -379,9 +446,27 @@ async fn control_within(
     verb: UnitVerb,
     wait: Duration,
 ) -> ActionResult {
-    let before = unit_of(&one(&runner, LIST_PROPERTIES, unit.as_str()).await?);
-    if let Some(why) = refusal(&before, verb, own_unit(sysroot).as_deref()) {
+    let found = one(&runner, CONTROL_PROPERTIES, unit.as_str()).await?;
+    let before = unit_of(&found);
+    let own = own_unit(sysroot);
+    let own = own.as_deref();
+    if let Some(why) = refusal(&before, verb, own) {
         return Err(ActionError::new(why));
+    }
+    // What the action stops besides the unit itself.
+    let mut stopped = Vec::new();
+    if matches!(verb, UnitVerb::Stop | UnitVerb::Restart) {
+        stopped = dependents(&runner, &found).await?;
+    }
+    if matches!(verb, UnitVerb::Start | UnitVerb::Restart) {
+        stopped.extend(words(&found, &["Conflicts", "ConflictedBy"]));
+    }
+    if let Some(p) = stopped.iter().find(|u| is_platform(u, own)) {
+        return Err(ActionError::new(format!(
+            "systemctl {} {} would also stop {p}, which is how HazelminX reaches this host; nothing was sent",
+            verb.verb(),
+            before.name
+        )));
     }
     let name = before.name;
     let spec = CommandSpec::new(SYSTEMCTL)

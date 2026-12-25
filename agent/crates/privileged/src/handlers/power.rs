@@ -9,7 +9,7 @@
 use crate::action::PowerMode;
 use crate::command::{CommandRunner, CommandSpec, OutputSink};
 use crate::executor::{ActionError, ActionResult};
-use crate::handlers::systemd::SYSTEMCTL;
+use crate::handlers::units::SYSTEMCTL;
 use serde::Serialize;
 use std::sync::Arc;
 
