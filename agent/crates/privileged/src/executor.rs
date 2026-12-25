@@ -97,6 +97,11 @@ impl Executor for HostExecutor {
                 Action::RestartService { unit } => {
                     handlers::systemd::restart(runner, sink, unit.into_unit()).await
                 }
+                Action::UnitList {} => handlers::units::list(runner).await,
+                Action::UnitInspect { unit } => handlers::units::inspect(runner, unit).await,
+                Action::UnitControl { unit, verb } => {
+                    handlers::units::control(runner, &sysroot, sink, unit, verb).await
+                }
                 Action::HostPower { mode } => handlers::power::run(runner, sink, mode).await,
                 Action::EngineInspect {} => handlers::engines::run(runner, &sysroot).await,
                 Action::StorageUsage {} => handlers::storage_usage::run(&sysroot).await,
