@@ -31,20 +31,23 @@ interface Case {
   width: number;
   mode: Mode;
   lang: Lang;
+  sidebar: "open" | "collapsed";
 }
 
 const cases: Case[] = [];
 for (const path of PAGES) {
-  for (const width of WIDTHS) cases.push({ path, width, mode: "dark", lang: "zh-TW" });
+  for (const width of WIDTHS) cases.push({ path, width, mode: "dark", lang: "zh-TW", sidebar: "open" });
   for (const width of [360, 1440]) {
-    cases.push({ path, width, mode: "light", lang: "zh-TW" });
-    cases.push({ path, width, mode: "dark", lang: "en" });
-    cases.push({ path, width, mode: "light", lang: "en" });
+    cases.push({ path, width, mode: "light", lang: "zh-TW", sidebar: "open" });
+    cases.push({ path, width, mode: "dark", lang: "en", sidebar: "open" });
+    cases.push({ path, width, mode: "light", lang: "en", sidebar: "open" });
   }
+  for (const mode of ["dark", "light"] as const)
+    cases.push({ path, width: 1440, mode, lang: "zh-TW", sidebar: "collapsed" });
 }
 
 for (const c of cases) {
-  test(`scan ${c.path} @${c.width} ${c.mode} ${c.lang}`, async ({ page }) => {
+  test(`scan ${c.path} @${c.width} ${c.mode} ${c.lang} ${c.sidebar}`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => {
       if (!isCancelledFetchNoise(e.message, page.url())) errors.push(e.message);
@@ -54,7 +57,7 @@ for (const c of cases) {
       if (m.type() === "error" && !isCancelledFetchNoise(m.text(), page.url())) errors.push(m.text());
     });
     await page.setViewportSize({ width: c.width, height: 900 });
-    await seedPrefs(page, { mode: c.mode, lang: c.lang });
+    await seedPrefs(page, { mode: c.mode, lang: c.lang, sidebar: c.sidebar });
     await page.goto(c.path);
     await page.locator("main h1").first().waitFor();
     await page.evaluate(() => document.fonts.ready);

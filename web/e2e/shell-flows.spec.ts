@@ -89,6 +89,21 @@ test.describe("navigation", () => {
     await expect(current).toHaveText("主機");
   });
 
+  test("sidebar collapses to icons with names and remembers it", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    const nav = page.getByRole("navigation", { name: "主導覽" });
+    const before = (await nav.boundingBox())!.width;
+    await page.getByRole("button", { name: "收合側欄" }).click();
+    await expect(page.getByRole("button", { name: "展開側欄" })).toBeVisible();
+    await expect.poll(async () => (await nav.boundingBox())!.width).toBeLessThan(80);
+    expect(before).toBeGreaterThan(200);
+    await expect(nav.getByRole("link", { name: "主機" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "展開側欄" })).toBeVisible();
+  });
+
   test("the entries stand in four groups set off by a gap, in the sidebar and in the phone's panel", async ({
     page,
   }) => {
@@ -107,10 +122,9 @@ test.describe("navigation", () => {
     await page.goto("/");
     await page.getByRole("heading", { level: 1 }).waitFor();
     expect(await starts()).toEqual(["專案", "主機", "備份", "擴充功能"]);
-    // The boards have no collapsed sidebar; a choice an older version stored changes nothing.
-    await page.evaluate(() => localStorage.setItem("hx.sidebar", "collapsed"));
-    await page.reload();
-    await page.getByRole("heading", { level: 1 }).waitFor();
+    // Collapsed to icons, the groups stay.
+    await page.getByRole("button", { name: "收合側欄" }).click();
+    await expect(page.getByRole("button", { name: "展開側欄" })).toBeVisible();
     expect(await starts()).toEqual(["專案", "主機", "備份", "擴充功能"]);
 
     await page.setViewportSize({ width: 360, height: 800 });
@@ -215,7 +229,7 @@ test.describe("keyboard", () => {
     await expect(page.locator("main#main")).toBeFocused();
   });
 
-  test("Tab walks every sidebar entry in order, then the page", async ({ page, browserName }) => {
+  test("Tab walks every sidebar entry in order, then the collapse button", async ({ page, browserName }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "主導覽" });
@@ -226,7 +240,7 @@ test.describe("keyboard", () => {
       await expect(page.locator(":focus")).toHaveText(name);
       await page.keyboard.press(tabKey(browserName));
     }
-    await expect(nav.locator(":focus")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "收合側欄" })).toBeFocused();
   });
 
   test("Ctrl/⌘K opens search; Enter goes to the page", async ({ page }) => {
@@ -259,7 +273,7 @@ test("crossing the phone breakpoint keeps the page mounted (no lost input)", asy
   await page.setViewportSize({ width: 600, height: 800 });
   await expect(page.getByRole("button", { name: "主導覽" })).toBeVisible();
   await page.setViewportSize({ width: 1024, height: 800 });
-  await expect(page.getByRole("button", { name: "主導覽" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "收合側欄" })).toBeVisible();
   expect(await page.evaluate(() => (document.querySelector("main h1") as HTMLElement & { _mark?: number })._mark)).toBe(
     1,
   );

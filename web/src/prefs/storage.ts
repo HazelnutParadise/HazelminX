@@ -5,6 +5,7 @@
 export const PREF_KEYS = {
   mode: "hx.mode",
   lang: "hx.lang",
+  sidebar: "hx.sidebar",
 } as const;
 
 export function readPref(key: string): string | null {

@@ -5,12 +5,13 @@ export type Mode = "dark" | "light";
 export type Lang = "zh-TW" | "en";
 
 /** Seeds the same localStorage keys public/boot.js reads, before any page script runs. */
-export async function seedPrefs(page: Page, prefs: { mode?: Mode; lang?: Lang }) {
+export async function seedPrefs(page: Page, prefs: { mode?: Mode; lang?: Lang; sidebar?: "open" | "collapsed" }) {
   await page.addInitScript((p) => {
     if (sessionStorage.getItem("hx.e2e.seeded")) return;
     sessionStorage.setItem("hx.e2e.seeded", "1");
     if (p.mode) localStorage.setItem("hx.mode", p.mode);
     if (p.lang) localStorage.setItem("hx.lang", p.lang);
+    if (p.sidebar) localStorage.setItem("hx.sidebar", p.sidebar);
   }, prefs);
 }
 

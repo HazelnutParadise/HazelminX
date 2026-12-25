@@ -60,7 +60,7 @@ vp build              # 產出 dist/
 ## 深淺色與語言
 
 - `<html data-theme="hazelminx" data-mode="dark|light">`。Kumo 依 `data-mode` 設 `color-scheme`，主題 token 用 `light-dark()` 取值。預設深色。
-- 語言預設台灣繁體中文（`zh-TW`，`<html lang="zh-Hant-TW">`）。偏好存在 `localStorage` 的 `hx.mode`、`hx.lang`。
+- 語言預設台灣繁體中文（`zh-TW`，`<html lang="zh-Hant-TW">`）。偏好存在 `localStorage` 的 `hx.mode`、`hx.lang`、`hx.sidebar`。
 - 新增語言：在 `src/i18n/locales/` 加一個和 `zh-TW.json` 同鍵的檔案，並在 `src/i18n/index.ts` 的 `LANGUAGES` 加一筆；`locales.test.ts` 會檢查鍵與插值變數是否一致。英文等有複數變化的語言用 i18next 的 `_one`／`_other` 尾碼。
 - 時間一律以 UTC RFC 3339 傳遞與儲存，畫面用 `formatDateTime()` 依使用者時區顯示。
 
@@ -110,5 +110,6 @@ const { data, error } = await api.GET("/management/v1/auth/session");
 | 平台設定                       | `/settings`         | `GearSix`        |
 | 終端機（頂列；手機在帳號選單） | `/terminal`         | `TerminalWindow` |
 | 帳號安全（帳號選單）           | `/account/security` | `LockKey`        |
+| 收合側欄                       | —                   | `SidebarSimple`  |
 
 頂列其他圖示：搜尋 `MagnifyingGlass`、需要處理 `Bell`、切換深淺色 `Sun`／`Moon`、帳號 `UserCircle`、未登入時的語言 `Globe`。進行中的工作只在側欄「工作中心」計數，頂列不重複放。帳號選單另有登出 `SignOut`。
