@@ -15,6 +15,7 @@ pub mod engines;
 pub mod enroll;
 pub mod metrics;
 pub mod storage;
+pub mod units;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -56,6 +57,9 @@ pub const CAP_HOST_STORAGE: &str = "host.storage";
 /// `engines_probe` / `engines_report` / `engines_unavailable`: the container
 /// engines on the host (ticket 039.1), read by the privileged executor.
 pub const CAP_HOST_ENGINES: &str = "host.engines";
+/// `units_request` / `units_report` / `units_unavailable`: systemd services
+/// and timers (ticket 022), read by the privileged executor.
+pub const CAP_HOST_UNITS: &str = "host.units";
 
 /// `certificate_refused` codes.
 pub mod certificate_refused_code {
@@ -451,6 +455,28 @@ pub enum Message {
         code: String,
         message: String,
     },
+    /// Core asks for the host's systemd services and timers, or for `unit`
+    /// alone with its dependencies; the agent passes `grant` to the
+    /// privileged executor's `unit_list` or `unit_inspect`.
+    UnitsRequest {
+        request_id: String,
+        grant: ExecutorGrant,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        unit: Option<String>,
+    },
+    /// The executor's reading, unchanged except that a list too long for one
+    /// message is cut and says so in `skipped`.
+    UnitsReport {
+        request_id: String,
+        report: Box<units::UnitReport>,
+    },
+    /// The agent could not get a reading. Codes are those of
+    /// `storage_usage_unavailable`.
+    UnitsUnavailable {
+        request_id: String,
+        code: String,
+        message: String,
+    },
 }
 
 /// Why a message could not be decoded. `UnknownType` lets the receiver answer
@@ -566,6 +592,9 @@ const SESSION_TYPES: &[&str] = &[
     "engines_probe",
     "engines_report",
     "engines_unavailable",
+    "units_request",
+    "units_report",
+    "units_unavailable",
 ];
 
 /// The string `type` of a JSON object, or `Malformed`.

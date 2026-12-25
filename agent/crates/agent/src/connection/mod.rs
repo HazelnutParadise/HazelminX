@@ -902,6 +902,24 @@ fn handle(shared: &Arc<Shared>, msg: Message) -> Vec<Message> {
             });
             vec![]
         }
+        Message::UnitsRequest {
+            request_id,
+            grant,
+            unit,
+        } => {
+            let shared = shared.clone();
+            let (request_id, grant, unit) = (request_id.clone(), grant.clone(), unit.clone());
+            tokio::spawn(async move {
+                let answer =
+                    crate::units::answer(&shared.privileged, request_id, grant, unit).await;
+                if let Message::UnitsUnavailable { code, message, .. } = &answer {
+                    warn!(%code, %message, "cannot read systemd units for the core");
+                }
+                shared.outbox.lock().unwrap().push(answer);
+                shared.changed.notify_one();
+            });
+            vec![]
+        }
         Message::CertificateRenew {
             request_id,
             certificate,
@@ -998,6 +1016,14 @@ fn spawn_action(shared: Arc<Shared>, ticket: RunTicket) {
                 &ticket.job_id,
                 &ticket.params,
                 |_| {},
+            )
+            .await
+        } else if ticket.action == crate::units::NAME {
+            crate::units::run(
+                &shared.privileged,
+                &ticket.request_id,
+                &ticket.job_id,
+                &ticket.params,
             )
             .await
         } else {

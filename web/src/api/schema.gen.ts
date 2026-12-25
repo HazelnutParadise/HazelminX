@@ -1460,6 +1460,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management/v1/nodes/{id}/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** systemd services and timers on the host, read now by the privileged executor: state, start at boot (unitFileState), which actions the unit supports and, for timers, the next and last run as systemd writes them in UTC; an alias is listed under the unit's own name; skipped counts units left out because the list would be too long; report is null and error says why and when if the host could not be read */
+        get: operations["listNodeUnits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/nodes/{id}/units/{unit}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** one unit with its dependencies: alsoStops is every running unit that stops when this one stops, direct or not; carriesPlatform means HazelminX reaches the host through it, so it cannot be stopped or restarted from here; start, stop, restart, reload, enable and disable go through a change plan of kind host.unit with params nodeId, unit and verb */
+        get: operations["getNodeUnit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/management/v1/openapi.json": {
         parameters: {
             query?: never;
@@ -2830,6 +2864,31 @@ export interface components {
             receivedAt: string;
             reported: boolean;
         };
+        HostUnit: {
+            activeState: string;
+            canReload: boolean;
+            canStart: boolean;
+            canStop: boolean;
+            description: string;
+            lastRun: string;
+            loadState: string;
+            name: string;
+            nextRun: string;
+            subState: string;
+            triggeredBy: string[];
+            triggers: string[];
+            unitFileState: string;
+        };
+        "hostunits.Failure": {
+            /** Format: date-time */
+            at: string;
+            code: string;
+            message: string;
+        };
+        hostUnitsResponse: {
+            error: components["schemas"]["hostunits.Failure"];
+            report: components["schemas"]["UnitReport"];
+        };
         Impact: {
             direct: components["schemas"]["ImpactItem"][];
             indirect: components["schemas"]["ImpactItem"][];
@@ -4030,6 +4089,16 @@ export interface components {
             subState: string;
             unitFileState: string;
         };
+        UnitDependencies: {
+            alsoStops: string[];
+            carriesPlatform: boolean;
+            dropInPaths: string[];
+            fragmentPath: string;
+            requiredBy: string[];
+            requires: string[];
+            wantedBy: string[];
+            wants: string[];
+        };
         UnitInput: {
             extraFiles: string[];
             files: components["schemas"]["FileInput"][];
@@ -4039,6 +4108,14 @@ export interface components {
             source: string;
             target: components["schemas"]["projects.Target"];
             workingDir?: string;
+        };
+        UnitReport: {
+            /** Format: date-time */
+            collectedAt: string;
+            dependencies: components["schemas"]["UnitDependencies"];
+            /** Format: int64 */
+            skipped: number;
+            units: components["schemas"]["HostUnit"][];
         };
         UpdateUserInput: {
             displayName?: string;
@@ -12061,6 +12138,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["View"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    listNodeUnits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hostUnitsResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    getNodeUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                unit: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hostUnitsResponse"];
                 };
             };
             /** @description Bad Request: VALIDATION_FAILED */

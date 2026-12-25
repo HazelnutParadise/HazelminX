@@ -129,6 +129,15 @@ type Kind interface {
 	Job(p *Plan) (jobs.SubmitRequest, error)
 }
 
+// Locator is a Kind whose Draft asks something outside Core's own database,
+// such as a host. Create checks the caller's permission on the targets Locate
+// names before Draft runs, so nobody can make Core ask a host they may not
+// see. Locate uses only what Core already knows and follows Draft's rules for
+// errors.
+type Locator interface {
+	Locate(ctx context.Context, params json.RawMessage) ([]Target, error)
+}
+
 // Draft is what a Kind computes.
 type Draft struct {
 	// Summary is one line naming what changes where, with real names

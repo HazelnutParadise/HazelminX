@@ -107,7 +107,9 @@ impl Executor for HostExecutor {
                     .await
                 }
                 Action::UnitList {} => handlers::units::list(runner).await,
-                Action::UnitInspect { unit } => handlers::units::inspect(runner, unit).await,
+                Action::UnitInspect { unit } => {
+                    handlers::units::inspect(runner, &sysroot, unit).await
+                }
                 Action::UnitControl { unit, verb } => {
                     handlers::units::control(runner, &sysroot, sink, unit, verb).await
                 }
