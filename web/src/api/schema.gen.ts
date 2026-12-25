@@ -1358,6 +1358,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management/v1/nodes/{id}/packages/by-name/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** one package: installed version, the versions the sources offer and what it depends on; report is null and error says why and when if the host could not be read */
+        get: operations["getNodePackage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/nodes/{id}/packages/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** packages whose name or summary matches every word, installed or not; more means the list was cut; report is null and error says why and when if the host could not be read */
+        get: operations["searchNodePackages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/nodes/{id}/packages/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** where the host's packages come from and whether each source's signature is checked; user names and passwords are left out of addresses; report is null and error says why and when if the host could not be read */
+        get: operations["listNodePackageSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/nodes/{id}/packages/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** packages with a newer version, from the package lists the host fetched last (listsRefreshedAt; null: never, or the manager does not say); security is what the source says, never guessed from a name; installing, updating and removing go through a change plan of kind host.packages with params nodeId and change (op install, upgrade or remove with names, or upgrade_all); report is null and error says why and when if the host could not be read */
+        get: operations["listNodePackageUpdates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/management/v1/nodes/{id}/power-impact": {
         parameters: {
             query?: never;
@@ -2898,6 +2966,30 @@ export interface components {
             receivedAt: string;
             reported: boolean;
         };
+        hostPackageDetailResponse: {
+            /** Format: date-time */
+            collectedAt: string;
+            error: components["schemas"]["hostunits.Failure"];
+            report: components["schemas"]["PackageDetail"];
+        };
+        hostPackageSearchResponse: {
+            /** Format: date-time */
+            collectedAt: string;
+            error: components["schemas"]["hostunits.Failure"];
+            report: components["schemas"]["PackageSearch"];
+        };
+        hostPackageSourcesResponse: {
+            /** Format: date-time */
+            collectedAt: string;
+            error: components["schemas"]["hostunits.Failure"];
+            report: components["schemas"]["PackageSources"];
+        };
+        hostPackageUpdatesResponse: {
+            /** Format: date-time */
+            collectedAt: string;
+            error: components["schemas"]["hostunits.Failure"];
+            report: components["schemas"]["PackageUpdates"];
+        };
         HostUnit: {
             activeState: string;
             canReload: boolean;
@@ -3405,6 +3497,53 @@ export interface components {
             name: string;
             openapi: string;
             operations: components["schemas"]["overviewOperation"][];
+            version: string;
+        };
+        PackageDetail: {
+            depends: string[];
+            /** Format: int64 */
+            installedBytes: number;
+            manager: string;
+            package: components["schemas"]["PackageSummary"];
+            versions: components["schemas"]["PackageVersion"][];
+        };
+        PackageSearch: {
+            manager: string;
+            more: boolean;
+            packages: components["schemas"]["PackageSummary"][];
+        };
+        PackageSource: {
+            file: string;
+            keys: string[];
+            name: string;
+            trust: string;
+            url: string;
+        };
+        PackageSources: {
+            manager: string;
+            sources: components["schemas"]["PackageSource"][];
+        };
+        PackageSummary: {
+            candidate: string;
+            installed: string;
+            name: string;
+            summary: string;
+        };
+        PackageUpdate: {
+            candidate: string;
+            current: string;
+            name: string;
+            security: boolean;
+            sources: string[];
+        };
+        PackageUpdates: {
+            /** Format: date-time */
+            listsRefreshedAt: string;
+            manager: string;
+            updates: components["schemas"]["PackageUpdate"][];
+        };
+        PackageVersion: {
+            source: string;
             version: string;
         };
         PageMeta: {
@@ -11722,6 +11861,278 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["latestMetricsResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    getNodePackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hostPackageDetailResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    searchNodePackages: {
+        parameters: {
+            query: {
+                /** @description 1 to 5 words */
+                q: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hostPackageSearchResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    listNodePackageSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hostPackageSourcesResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    listNodePackageUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hostPackageUpdatesResponse"];
                 };
             };
             /** @description Bad Request: VALIDATION_FAILED */

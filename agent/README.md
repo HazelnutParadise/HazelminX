@@ -107,7 +107,8 @@ ledger_dir = "/var/lib/hazelminx/ledger"                    # 主機變更帳本
 | `package_search` | `query`（1 到 5 個詞） | `host.packages.read` | 符合的套件與已安裝、可安裝的版本，同名的排第一，最多 100 個 |
 | `package_show` | `name` | `host.packages.read` | 一個套件的各版本與來源、相依、安裝後大小 |
 | `package_sources` | 無 | `host.packages.read` | 套件來源、金鑰檔與 `trust`：`verified`、`unverified`、`check_off`（設定成不檢查）、`not_fetched`（還沒有清單）。網址裡的帳號、密碼與參數會拿掉 |
-| `package_simulate` | `change`：`op` 是 `install`、`upgrade`、`remove`（加 `names`）或 `upgrade_all` | `host.packages.read` | 由套件工具自己算出會安裝、更新、移除什麼與大小，主機不變 |
+| `package_simulate` | `change`：`op` 是 `install`、`upgrade`、`remove`（加 `names`）或 `upgrade_all` | `host.packages.read` | 由套件工具自己算出會安裝、更新、移除什麼與大小，並列出用到這些檔案的服務（`services`）與要重新開機才生效的套件（`reboot`），主機不變 |
+| `package_state` | `names` | `host.packages.read` | 這些套件現在的版本、沒設定完成的、HazelminX 的變更是否還在跑，以及還在用舊檔案的服務 |
 | `package_apply` | `change` 同上，加 `plan`：批准的 `install`、`upgrade`、`remove` 清單（名稱與版本） | `host.packages.manage`，授權綁定動作與整份清單 | 先重算一次，和 `plan` 完全相同才執行；做完再讀一次套件資料庫，實際變動也要完全相同才算成功 |
 | `restart_service` | `unit`（systemd 單元名；拒絕所有 `.target` 與會改變電源或執行狀態的單元，例如 `systemd-reboot.service`） | `host.services.manage` | 等於 `unit_control` 的 `restart`，檢查相同 |
 | `unit_list` | 無 | `host.services.read` | 服務與計時器：狀態、開機啟用、支援哪些動作、計時器下次與上次執行（UTC）。別名算在本名那一筆，範本不列；最多 2000 個，超過的數量寫在 `skipped` |
