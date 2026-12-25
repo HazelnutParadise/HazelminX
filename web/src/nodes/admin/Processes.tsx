@@ -139,13 +139,13 @@ function List({
                         </div>
                       )}
                     </Table.Cell>
-                    <Table.Cell data-label={t("nodes.processes.col.cpu")} className="hx-mono">
+                    <Table.Cell data-label={t("nodes.processes.col.cpu")} className="hx-mono hx-admin-figure">
                       {percent(p.cpuPercent) ?? t("nodes.processes.notYet")}
                     </Table.Cell>
-                    <Table.Cell data-label={t("nodes.processes.col.memory")} className="hx-mono">
+                    <Table.Cell data-label={t("nodes.processes.col.memory")} className="hx-mono hx-admin-figure">
                       {bytes(p.memoryBytes)}
                     </Table.Cell>
-                    <Table.Cell data-label={t("nodes.processes.col.user")}>
+                    <Table.Cell data-label={t("nodes.processes.col.user")} className="hx-admin-user">
                       {user === null ? t("nodes.admin.unknown") : <UntrustedName value={user} />}
                     </Table.Cell>
                     <Table.Cell className="hx-acts">

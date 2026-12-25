@@ -1,5 +1,6 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { visibleText } from "../lib/untrusted";
 import { PREF_KEYS, readPref, writePref } from "../prefs/storage";
 import en from "./locales/en.json";
 import zhTW from "./locales/zh-TW.json";
@@ -35,7 +36,9 @@ export function initI18n(lng: LanguageCode = savedLanguage()) {
     resources: Object.fromEntries(LANGUAGES.map((l) => [l.code, { translation: l.resources }])),
     lng,
     fallbackLng: DEFAULT_LANGUAGE,
-    interpolation: { escapeValue: false },
+    // React escapes HTML. What it does not do is show hidden and reordering characters, and names from hosts and
+    // other people end up in titles and confirmations, so every value put into a sentence has them marked.
+    interpolation: { escapeValue: true, escape: visibleText },
     returnNull: false,
   });
   document.documentElement.setAttribute("lang", htmlLang(lng));

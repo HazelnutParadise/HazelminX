@@ -115,6 +115,13 @@ export function visibleParts(value: string, keepLines = false): TextPart[] {
   return out;
 }
 
+/** The same marks as `visibleParts`, as one string: for a title, a label or a sentence. Line feeds stay. */
+export function visibleText(value: string): string {
+  return visibleParts(value, true)
+    .map((p) => p.text)
+    .join("");
+}
+
 /** Whether a name has anything a reader could not see. */
 export function hasHidden(value: string): boolean {
   return visibleParts(value).some((p) => p.mark);

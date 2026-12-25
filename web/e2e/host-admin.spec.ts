@@ -18,6 +18,8 @@ const MACHINE = process.env.HAZELMINX_E2E_UNITS_MACHINE;
 const SHOTS = join(E2E_DIR, "shots");
 const NOW = new Date().toISOString();
 const BOOT = "11111111-2222-3333-4444-555555555555";
+/** Anybody with an account on the host can call a program this. */
+const HOSTILE = '<img src=x onerror="window.pwned=91234"> \u202Etxt';
 const LONG = "a-very-long-program-name-without-any-break-that-somebody-could-run-0123456789-0123456789";
 
 async function scanScreen(page: Page, errors: string[], label: string) {
@@ -153,6 +155,7 @@ test("processes on the host page: the list, a locked menu, ending one and its pr
             proc(4120, "node server.js", { cpuPercent: 38, memoryBytes: 1.7e9, unit: "shop.service" }),
             proc(911, "postgres", { cpuPercent: 9, memoryBytes: 3.3e9, user: "postgres", nice: 5 }),
             proc(7001, LONG, { containerId: "0123456789abcdef0123" }),
+            proc(6666, HOSTILE),
             proc(1, "systemd", { protection: "init", user: "root" }),
             proc(9000, "just-started", { cpuPercent: null, user: null, uid: null }),
           ],
@@ -207,6 +210,17 @@ test("processes on the host page: the list, a locked menu, ending one and its pr
   await page.getByRole("spinbutton").fill("40");
   await expect(page.getByText("請填 -20 到 19 的整數")).toBeVisible();
   await scanScreen(page, errors, "process-priority");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "不儲存，關閉" }).click();
+
+  // The confirmation shows the same name as the list: as text, with the character that would reorder it marked.
+  await page.getByRole("button", { name: /<img src=x .*的更多操作/ }).click();
+  await page.getByRole("menuitem", { name: "結束程序" }).click();
+  const hostile = page.getByRole("dialog", { name: /結束 <img src=x .*⟨U\+202E⟩txt \(PID 6666\)/ });
+  await expect(hostile.getByText(/請 <img src=x .*⟨U\+202E⟩txt/)).toBeVisible();
+  expect(await page.evaluate(() => document.body.innerText.includes("\u202e"))).toBe(false);
+  expect(await page.evaluate(() => (window as { pwned?: number }).pwned)).toBeUndefined();
+  await scanScreen(page, errors, "process-hostile");
 });
 
 test("users on the host page: the list, a new one, a password, groups and deleting", async ({ page }) => {

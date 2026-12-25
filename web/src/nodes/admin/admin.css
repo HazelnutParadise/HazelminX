@@ -24,3 +24,22 @@
   border: 1px solid var(--color-kumo-line);
   border-radius: 8px;
 }
+/* Figures stay on one line, and an account name is not cut in the middle, however narrow the column. */
+.hx-table td.hx-admin-figure {
+  white-space: nowrap;
+}
+.hx-table td.hx-admin-user {
+  overflow-wrap: break-word;
+}
+/* What to look out for: the mark stays beside its sentence, also when the sentence takes several lines. */
+.hx-job-list.hx-unit-checks li {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.hx-unit-checks li > :first-child {
+  flex: none;
+}
+.hx-unit-checks li > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

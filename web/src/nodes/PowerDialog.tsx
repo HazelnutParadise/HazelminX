@@ -62,6 +62,9 @@ function ImpactLists({ impact }: { impact: PowerImpact }) {
   );
 }
 
+/** Stands for the names while the sentence is taken apart; visible, because hidden characters are marked. */
+const APPS = "{apps}";
+
 /** What is cut off, by name. What cannot be read is said to be unknown, never left out. */
 function Interrupted({ mode, impact, failed }: { mode: PowerMode; impact?: PowerImpact; failed: boolean }) {
   const { t } = useTranslation();
@@ -69,7 +72,7 @@ function Interrupted({ mode, impact, failed }: { mode: PowerMode; impact?: Power
   if (!impact) return <>{t("nodes.power.reading")}</>;
   const jobs = impact.unfinishedJobs ?? [];
   const apps = impact.applications ?? [];
-  const [before = "", after = ""] = t(`nodes.power.interruptApps.${mode}`, { apps: "\u0000" }).split("\u0000");
+  const [before = "", after = ""] = t(`nodes.power.interruptApps.${mode}`, { apps: APPS }).split(APPS);
   return (
     <>
       <div>
