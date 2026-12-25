@@ -461,6 +461,7 @@ pub enum Message {
     UnitsRequest {
         request_id: String,
         grant: ExecutorGrant,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         unit: Option<String>,
     },
     /// The executor's reading, unchanged except that a list too long for one

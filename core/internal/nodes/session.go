@@ -350,6 +350,14 @@ func (s *Session) handle(msg any) {
 		if p := s.lookup(m.RequestID); p != nil {
 			s.deliver(m.RequestID, p, m)
 		}
+	case *protocol.UnitsReport:
+		if p := s.lookup(m.RequestID); p != nil {
+			s.deliver(m.RequestID, p, m)
+		}
+	case *protocol.UnitsUnavailable:
+		if p := s.lookup(m.RequestID); p != nil {
+			s.deliver(m.RequestID, p, m)
+		}
 	case *protocol.DiskHealthUnavailable:
 		if p := s.lookup(m.RequestID); p != nil {
 			s.deliver(m.RequestID, p, m)

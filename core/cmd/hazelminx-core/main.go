@@ -31,6 +31,7 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostmetrics"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostpower"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hoststorage"
+	"github.com/HazelnutParadise/hazelminx/core/internal/hostunits"
 	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
 	"github.com/HazelnutParadise/hazelminx/core/internal/jobs"
 	"github.com/HazelnutParadise/hazelminx/core/internal/nodereg"
@@ -254,6 +255,11 @@ func run(args []string) error {
 	if err := engine.Register(hostpower.Handler{S: power}); err != nil {
 		return err
 	}
+	// systemd services and timers (ticket 022.2).
+	units := &hostunits.Service{Node: unitNode(registry.GetNode), Hub: hub, Grants: issuer, Steps: runner}
+	if err := engine.Register(hostunits.Handler{S: units}); err != nil {
+		return err
+	}
 	if err := engine.Register(composedeploy.RestoreHandler{D: deployer}); err != nil {
 		return err
 	}
@@ -285,6 +291,7 @@ func run(args []string) error {
 	router.RegisterHostMetrics(registry, hostMetrics)
 	router.RegisterHostStorage(registry, hostStorage, hostMetrics)
 	router.RegisterHostEngines(registry, engineStore, engineProber)
+	router.RegisterHostUnits(registry, units)
 	router.MountListQueries(listQueries)
 	go listQueries.RunPurger(ctx, time.Hour)
 	router.MountConfirmations(confirm.New(st.DB, nil))
@@ -296,6 +303,9 @@ func run(args []string) error {
 	}
 	// Bringing back an earlier revision on purpose (ticket 046.2).
 	if err := changePlans.Register(hostpower.PlanKind{S: power}); err != nil {
+		return err
+	}
+	if err := changePlans.Register(hostunits.PlanKind{S: units}); err != nil {
 		return err
 	}
 	if err := changePlans.Register(composedeploy.RestoreKind{D: deployer}); err != nil {

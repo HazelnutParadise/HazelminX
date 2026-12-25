@@ -155,6 +155,15 @@ func (s *Service) Create(ctx context.Context, p *iam.Principal, kind string, par
 	if !json.Valid(params) {
 		return nil, fmt.Errorf("%w: params must be JSON", ErrInvalid)
 	}
+	if l, ok := k.(Locator); ok {
+		ts, err := l.Locate(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.authorize(ctx, p, &Plan{Kind: kind, Targets: ts}, k.Action(), src); err != nil {
+			return nil, err
+		}
+	}
 	d, err := k.Draft(ctx, params)
 	if err != nil {
 		return nil, err
