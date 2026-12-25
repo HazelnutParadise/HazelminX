@@ -267,6 +267,16 @@ jobs:
         env:
           RUSTFLAGS: -C target-feature=+crt-static
           CARGO_TARGET_DIR: ${{ runner.temp }}/target-static
+      - name: SSH keys against each distribution's own sshd
+        run: |
+          target="$(uname -m)-unknown-linux-gnu"
+          bin=$(cargo test --locked --no-run --message-format=json --target "$target" \
+            -p hazelminx-privileged --test ssh_host \
+            | jq -r 'select(.reason == "compiler-artifact" and .target.name == "ssh_host") | .executable')
+          sh crates/privileged/tests/accounts_host.sh "$bin" "$RUNNER_TEMP" ssh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+          CARGO_TARGET_DIR: ${{ runner.temp }}/target-static
       - run: cargo build --workspace --release --locked
       - name: Smoke test the binaries on this OS
         run: |

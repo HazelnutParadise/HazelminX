@@ -272,6 +272,41 @@ printf 'ann ALL=(ALL) NOPASSWD: ALL\\n' > /etc/sudoers.d/95-ann; chmod 440 /etc/
     );
     sh(&format!("rm -rf {ssh} {ssh}.link {ssh}.away"));
 
+    // A directory of root's in the home, which its owner may rename: put where
+    // the new `.ssh` was just made, it must not be handed over.
+    use std::os::unix::fs::MetadataExt;
+    let held = format!("{home}/bob/held");
+    let (mut swaps, mut got) = (0, 0);
+    for _ in 0..300 {
+        std::fs::create_dir(&held).unwrap();
+        std::fs::write(format!("{held}/secret"), "root's").unwrap();
+        let ino = std::fs::metadata(&held).unwrap().ino();
+        let stop = Arc::new(AtomicBool::new(false));
+        let (halt, dir, from) = (stop.clone(), ssh.clone(), held.clone());
+        let thief = std::thread::spawn(move || {
+            while !halt.load(Ordering::Relaxed) {
+                if std::fs::rename(&dir, format!("{dir}.away")).is_ok() {
+                    return std::fs::rename(&from, &dir).is_ok();
+                }
+            }
+            false
+        });
+        let _ = change_from(&bob, None, add.clone()).await;
+        stop.store(true, Ordering::Relaxed);
+        swaps += u32::from(thief.join().unwrap());
+        let of_root = [&held, &ssh]
+            .into_iter()
+            .filter_map(|d| std::fs::metadata(d).ok())
+            .find(|m| m.ino() == ino)
+            .unwrap();
+        got += u32::from(of_root.uid() != 0);
+        for d in [&held, &ssh, &format!("{ssh}.away")] {
+            let _ = std::fs::remove_dir_all(d);
+        }
+    }
+    println!("THIEF swapped {swaps}, got {got}");
+    assert!(swaps > 100 && got == 0, "swapped {swaps}, got {got}");
+
     // Another place for one account only, made by root and read by eve.
     sh(
         "mkdir -m 755 /etc/ssh/keys; printf '\\nMatch User eve\\n AuthorizedKeysFile /etc/ssh/keys/%%u\\n PasswordAuthentication no\\n' >> /etc/ssh/sshd_config",
@@ -290,5 +325,6 @@ printf 'ann ALL=(ALL) NOPASSWD: ALL\\n' > /etc/sudoers.d/95-ann; chmod 440 /etc/
     assert!(r.problem.unwrap().contains("sshd_config"));
     let e = change_from(&eve, None, add).await.unwrap_err();
     assert!(e.contains("not known where"), "{e}");
+    sh("kill $(cat /run/k/pid)");
     println!("SSH ok: {}", sh("ssh -V 2>&1"));
 }

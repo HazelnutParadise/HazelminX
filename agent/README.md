@@ -123,6 +123,8 @@ ledger_dir = "/var/lib/hazelminx/ledger"                    # 主機變更帳本
 | `account_list` | 無 | `host.accounts.read` | 主機自己的使用者與群組：密碼狀態、是否停用、SSH 金鑰數、sudo 規則與來源檔案、上次登入，以及能不能用它登入並取得 root。密碼雜湊不離開執行器；讀不到的值是 `null` |
 | `account_inspect` | `name` | `host.accounts.read` | 還在用這個帳號的程序、服務、排程與檔案，以及沒有它之後還有沒有別人能取得 root |
 | `account_apply` | `name`、`uid`（新增時省略）、`act`：`create`、`disable`、`enable`、`delete`、`groups`、`password`、`sudo` | `host.accounts.manage` | 名稱與 uid 都要對得上才動手。會讓主機沒有任何人能登入並取得 root 的變更、系統帳號與 HazelminX 自己的帳號都拒絕，root 只能換密碼。還有程序在跑的帳號不刪除。密碼只走 `chpasswd` 的標準輸入。sudo 只寫 `/etc/sudoers.d/90-hazelminx-<帳號>`，前後都用 `visudo -c` 檢查，沒通過就還原。授權綁定整個變更 |
+| `ssh_read` | 選填的 `name`（只問這個帳號） | `host.ssh.read` | sshd 實際生效的設定（`sshd -T`）、主機金鑰的種類與 SHA256 指紋、每個帳號的公鑰檔與裡面的公鑰。只讀公鑰檔，私鑰不打開。sshd 沒裝或設定壞掉時寫在 `problem`，不當成預設值 |
+| `ssh_key_apply` | `name`、`uid`、`file`、`expected`（讀到時的 SHA-256，原本沒有檔案就省略）、`act`：`add`、`label`、`disable`、`enable`、`remove` | `host.ssh.keys.manage` | `file` 必須是 sshd 會替這個帳號讀的檔案，內容和 `expected` 不同就不寫。只動指定的那把金鑰，其他行逐位元組保留。路徑上有帳號自己能換掉的符號連結、檔案或資料夾屬於別人、或別人也能寫時拒絕。會讓主機沒有任何人能登入並取得 root 的停用與移除也拒絕。授權綁定帳號、檔案、原內容與動作 |
 | `host_power` | `mode`：`reboot` 或 `poweroff`，沒有其他參數 | `host.power` | `systemctl reboot` 或 `systemctl poweroff`。systemd 只是接受要求就回覆，回答的 `requested: true` 不代表主機已經重啟；帳本記在 `reboot.target`／`poweroff.target` 上 |
 | `ledger_export` | `after_seq`、`limit`（選填，上限 500）、`max_bytes`（選填） | `host.ledger.read` | 回傳 `after_seq` 之後的帳本原始行，給 Core 保存副本；有 `max_bytes` 時，行加起來超過就提早停（至少一行） |
 

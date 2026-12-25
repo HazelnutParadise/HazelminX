@@ -11,7 +11,7 @@ use std::collections::VecDeque;
 use std::ffi::{CString, OsStr, OsString};
 use std::fs::File;
 use std::io::{self, Read, Write};
-use std::os::fd::{AsRawFd, FromRawFd};
+use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Component, Path, PathBuf};
@@ -92,6 +92,29 @@ fn read_link_at(dir: &File, name: &OsStr) -> Option<PathBuf> {
     Some(PathBuf::from(OsString::from_vec(buf)))
 }
 
+fn is_empty(dir: &File) -> io::Result<bool> {
+    let own = open_at(dir, OsStr::new("."), libc::O_RDONLY | libc::O_DIRECTORY, 0)?;
+    // SAFETY: `fdopendir` takes the descriptor over and `closedir` closes it;
+    // an entry is read only before the next call.
+    unsafe {
+        let d = libc::fdopendir(own.into_raw_fd());
+        if d.is_null() {
+            return Err(io::Error::last_os_error());
+        }
+        let mut empty = true;
+        while empty {
+            let e = libc::readdir(d);
+            if e.is_null() {
+                break;
+            }
+            let name = std::ffi::CStr::from_ptr((*e).d_name.as_ptr()).to_bytes();
+            empty = name == b"." || name == b"..";
+        }
+        libc::closedir(d);
+        Ok(empty)
+    }
+}
+
 /// Hands a file over. Only root can, and only root needs to.
 fn give(f: &File, uid: u32, gid: u32) -> io::Result<()> {
     // SAFETY: the descriptor is open.
@@ -158,6 +181,11 @@ fn open_dir(root: &File, path: &Path, who: &Owner, make: bool) -> Result<Dir, St
                 let d = open_at(at, &name, libc::O_RDONLY | libc::O_DIRECTORY, 0).map_err(say)?;
                 let md = d.metadata().map_err(say)?;
                 if md.uid() != who.uid {
+                    // The owner of the home can have put another of root's
+                    // directories in its place; the one just made is empty.
+                    if !is_empty(&d).map_err(say)? {
+                        return Err(format!("{} was swapped just now", here.display()));
+                    }
                     give(&d, who.uid, who.gid).map_err(say)?;
                 }
                 at.sync_all().map_err(say)?;
@@ -330,5 +358,20 @@ impl Found {
             return Err(e.to_string());
         }
         dir.sync_all().map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_an_empty_directory_passes_for_a_new_one() {
+        let t = tempfile::tempdir().unwrap();
+        let open = || File::open(t.path()).unwrap();
+        assert!(is_empty(&open()).unwrap());
+        std::fs::write(t.path().join(".x"), "").unwrap();
+        let d = open();
+        assert!(!is_empty(&d).unwrap() && !is_empty(&d).unwrap());
     }
 }

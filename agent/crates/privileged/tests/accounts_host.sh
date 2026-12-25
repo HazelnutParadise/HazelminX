@@ -9,7 +9,7 @@ set -eu
 bin=$1
 logs=${2:-$(mktemp -d)}
 what=${3:-accounts}
-apt="apt-get update && apt-get install -y systemd systemd-sysv dbus sudo cron openssh-server"
+apt="apt-get update && apt-get install -y systemd systemd-sysv dbus sudo cron openssh-server strace"
 dnf="dnf -y install systemd dbus-broker sudo shadow-utils cronie openssh-server openssh-clients && ssh-keygen -A"
 rm -f "$logs/$what"-*
 
@@ -18,8 +18,15 @@ build() { # name, image, install command
     docker build -q -t "hzx-accounts-$1" - >/dev/null
 }
 plain() { # name
-  docker run --rm -e HAZELMINX_DISPOSABLE_HOST=1 -v "$bin:/t:ro" "hzx-accounts-$1" \
-    sh -c 'umask 022; exec /t --ignored --nocapture'
+  # One of them holds every new directory back for a moment, or nobody would
+  # ever be quick enough to put another one in its place.
+  slow=
+  if [ "$what $1" = "ssh debian" ]; then
+    slow="strace -f --seccomp-bpf -qq -o /dev/null -e trace=mkdirat -e inject=mkdirat:delay_exit=3000"
+  fi
+  docker run --rm --cap-add SYS_PTRACE --security-opt seccomp=unconfined \
+    -e HAZELMINX_DISPOSABLE_HOST=1 -v "$bin:/t:ro" "hzx-accounts-$1" \
+    sh -c "umask 022; exec $slow /t --ignored --nocapture"
 }
 sandbox() { # name
   c=$(docker run -d --rm --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
