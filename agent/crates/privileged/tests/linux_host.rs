@@ -994,6 +994,28 @@ async fn unit_settings_are_checked_written_and_put_back() {
     }
 }
 
+/// A cgroup outside every systemd unit, removed once it is empty.
+struct OwnCgroup(PathBuf);
+
+impl OwnCgroup {
+    fn new() -> Self {
+        let dir = PathBuf::from("/sys/fs/cgroup/hzx-processes-test");
+        let _ = std::fs::remove_dir(&dir);
+        std::fs::create_dir(&dir).unwrap();
+        OwnCgroup(dir)
+    }
+
+    fn take(&self, pid: u32) {
+        std::fs::write(self.0.join("cgroup.procs"), pid.to_string()).unwrap();
+    }
+}
+
+impl Drop for OwnCgroup {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir(&self.0);
+    }
+}
+
 /// Ends its process however the test ends.
 struct Spawned(std::process::Child);
 
@@ -1035,14 +1057,19 @@ async fn a_process_is_ended_only_while_it_is_the_one_that_was_named() {
         .unwrap()
     };
     let term = || serde_json::json!({"verb": "terminate"});
+    // In a cgroup of their own: a process in the service the executor runs in
+    // is protected, and CI runs this whole test inside one service.
+    let cgroup = OwnCgroup::new();
     let spawn = |cmd: &str| {
-        Spawned(
+        let p = Spawned(
             Command::new("/bin/sh")
                 .args(["-c", cmd, "S3cretArgument"])
                 .stdin(Stdio::null())
                 .spawn()
                 .unwrap(),
-        )
+        );
+        cgroup.take(p.0.id());
+        p
     };
 
     let mut gentle = spawn("while :; do sleep 0.1; done");
