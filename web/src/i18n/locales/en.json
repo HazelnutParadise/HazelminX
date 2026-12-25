@@ -1524,6 +1524,7 @@
         "terminate": "Cannot be taken back; start the program again if you need it",
         "kill": "Cannot be taken back; start the program again if you need it"
       },
+      "askFirst": "Ask it to end first",
       "mayStay": "Some programs ignore the request to end. If it is still there the job says so, and you can decide whether to force it.",
       "check": {
         "node-active": "This host is no longer managed and takes no work.",

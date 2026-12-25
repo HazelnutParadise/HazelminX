@@ -206,6 +206,15 @@ test("processes on the host page: the list, a locked menu, ending one and its pr
   await expect(dialog).toHaveCount(0);
 
   await page.getByRole("button", { name: "postgres (PID 911) 的更多操作" }).click();
+  await page.getByRole("menuitem", { name: "強制結束" }).click();
+  await expect(page.getByRole("button", { name: "先請它自己結束" })).toBeVisible();
+  await scanScreen(page, errors, "process-kill");
+  await page.getByRole("button", { name: "先請它自己結束" }).click();
+  await expect(page.getByRole("dialog", { name: "結束 postgres (PID 911)？" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "postgres (PID 911) 的更多操作" }).click();
   await page.getByRole("menuitem", { name: "調整優先順序" }).click();
   await page.getByRole("spinbutton").fill("40");
   await expect(page.getByText("請填 -20 到 19 的整數")).toBeVisible();
