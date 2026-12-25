@@ -15,6 +15,36 @@ export async function seedPrefs(page: Page, prefs: { mode?: Mode; lang?: Lang; s
   }, prefs);
 }
 
+/**
+ * Waits until nothing on the page is moving or about to: fonts are loaded and, for several frames in a row,
+ * no animation runs and no popup is at the start or the end of one. One look is not enough: a popup is put on
+ * the page see-through, and its fade only begins a frame later, so that first frame has no running animation.
+ * The turning mark of a running state never ends, so only animations that do are waited for.
+ */
+export async function settled(page: Page): Promise<void> {
+  const moving = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const now = () => [
+      ...[...document.querySelectorAll("[data-starting-style], [data-ending-style]")].map(
+        (el) => `${el.tagName.toLowerCase()}.${el.className} about to animate`,
+      ),
+      ...document
+        .getAnimations()
+        .filter((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => (a instanceof CSSTransition ? a.transitionProperty : a.id || "animation")),
+    ];
+    const until = performance.now() + 10_000;
+    for (let quiet = 0; quiet < 6;) {
+      await new Promise(requestAnimationFrame);
+      const m = now();
+      quiet = m.length ? 0 : quiet + 1;
+      if (m.length && performance.now() > until) return m.slice(0, 5);
+    }
+    return [];
+  });
+  if (moving.length) throw new Error(`the page did not settle within 10 s: ${moving.join("; ")}`);
+}
+
 /** WCAG 2.1 A/AA through axe-core: contrast (with real composited backgrounds), names, lang, landmarks. */
 export async function axeViolations(page: Page): Promise<string[]> {
   // Not in Firefox: after axe-core 4.14 has scanned a form, Playwright's Firefox 159 loses the page's process
@@ -255,16 +285,9 @@ export function watchErrors(page: Page, { signedOut = false }: { signedOut?: boo
 
 /** The three scans every screen must pass. */
 export async function scanIssues(page: Page): Promise<string[]> {
-  await page.evaluate(() => document.fonts.ready);
-  // A theme switch animates colours; measuring mid-transition reads in-between values.
-  // The turning mark of a running state never ends, so only animations that do are waited for.
-  await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
-  );
-  // A viewport change re-renders the shell (phone navigation) on the next frames; measure after it settled.
-  await page.evaluate(
-    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))),
-  );
+  // A theme switch animates colours, a popup fades in, and a viewport change re-renders the shell on the next
+  // frames: measuring before all that ended reads in-between values.
+  await settled(page);
   // Layout first: axe and the contrast probe scroll elements into view, which moves sticky bars out of the way.
   const layout = await layoutIssues(page);
   return [...(await axeViolations(page)), ...(await contrastIssues(page)), ...layout];
