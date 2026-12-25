@@ -29,6 +29,9 @@
   white-space: nowrap;
 }
 .hx-table td.hx-admin-user {
+  min-width: 96px;
+}
+.hx-table td.hx-admin-user .hx-untrusted {
   overflow-wrap: break-word;
 }
 /* What to look out for: the mark stays beside its sentence, also when the sentence takes several lines. */
