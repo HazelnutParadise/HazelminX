@@ -18,9 +18,10 @@ import { APPROVALS_PATH } from "../../jobs/paths";
 import type { Node } from "../api";
 import { NodeError } from "../parts";
 import { unitKeys, unitsApi, type UnitConfig, type UnitPlan } from "./api";
-import { backupPath, diffLines, shortName } from "./model";
+import { backupPath, diffLines, hasFailed, shortName } from "./model";
 import { ReadFailed } from "./parts";
-import { hasFailed, PlanChecks, RunError, useMayApprove, useRunPlan, useStepFocus } from "./plan";
+import { useMayApprove, useRunPlan, useStepFocus } from "./hooks";
+import { PlanChecks, RunError } from "./plan";
 import "../../projects/projects.css";
 
 /** Before and after, setting by setting. A value that can be a password is named, not shown. */

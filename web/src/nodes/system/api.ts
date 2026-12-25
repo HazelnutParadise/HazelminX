@@ -38,8 +38,7 @@ export const unitsApi = {
       body: { expected, content },
     }),
   plan: (nodeId: string, unit: string, verb: Verb) => createPlan(UNIT_KIND, { nodeId, unit, verb }),
-  configPlan: (nodeId: string, unit: string, draft: string) =>
-    createPlan(UNIT_CONFIG_KIND, { nodeId, unit, draft }),
+  configPlan: (nodeId: string, unit: string, draft: string) => createPlan(UNIT_CONFIG_KIND, { nodeId, unit, draft }),
 };
 
 function createPlan(kind: string, params: Record<string, string>) {

@@ -201,7 +201,9 @@ function Units({
                       <div className="hx-sub">{t("nodes.system.next", { time: u.nextRun })}</div>
                     )}
                   </Table.Cell>
-                  <Table.Cell data-label={t("nodes.system.col.boot")}>{t(`nodes.system.boot.${bootKey(u)}`)}</Table.Cell>
+                  <Table.Cell data-label={t("nodes.system.col.boot")}>
+                    {t(`nodes.system.boot.${bootKey(u)}`)}
+                  </Table.Cell>
                   <Table.Cell className="hx-acts">
                     <UnitMenu node={node} unit={u} onOpen={(what) => onOpen(u, what)} />
                   </Table.Cell>
@@ -286,8 +288,6 @@ function PlanReview({ node }: { node: Node }) {
   if (waits && pl.kind === UNIT_CONFIG_KIND)
     return <UnitSettings key={pl.id} node={node} unit={p.unit!} initialPlan={pl} onClose={close} />;
   if (waits && pl.kind === UNIT_KIND && p.verb && VERBS.includes(p.verb))
-    return (
-      <UnitActionDialog key={pl.id} node={node} unit={p.unit!} verb={p.verb} initialPlan={pl} onClose={close} />
-    );
+    return <UnitActionDialog key={pl.id} node={node} unit={p.unit!} verb={p.verb} initialPlan={pl} onClose={close} />;
   return <Notice tone="warn">{t("nodes.system.planGone")}</Notice>;
 }

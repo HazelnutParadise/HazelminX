@@ -128,3 +128,6 @@ export function backupPath(evidence: string[] | null | undefined): string | unde
 export function checkText(c: { id: string; detail?: string }, t: TFunction): string {
   return t(`nodes.system.check.${c.id}`, { defaultValue: c.detail ?? c.id });
 }
+
+/** A check that did not pass: the plan cannot run. */
+export const hasFailed = (pl: UnitPlan | null | undefined) => (pl?.checks ?? []).some((c) => c.status === "failed");

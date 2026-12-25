@@ -11,8 +11,9 @@ import { APPROVALS_PATH } from "../../jobs/paths";
 import type { Node } from "../api";
 import { NodeError } from "../parts";
 import { unitKeys, unitsApi, type UnitPlan, type Verb } from "./api";
-import { affectedNames, interruptsVerb, shortName } from "./model";
-import { hasFailed, PlanChecks, RunError, useMayApprove, useRunPlan, useStepFocus } from "./plan";
+import { affectedNames, hasFailed, interruptsVerb, shortName } from "./model";
+import { useMayApprove, useRunPlan, useStepFocus } from "./hooks";
+import { PlanChecks, RunError } from "./plan";
 import { ReadFailed } from "./parts";
 
 /** Names of units in a sentence, each drawn as text from the host. */
@@ -153,7 +154,9 @@ export function UnitActionDialog({
                 )
               }
               untouched={t("nodes.system.untouched")}
-              undo={t(alsoStops.length > 0 && verb === "stop" ? "nodes.system.undoStopAll" : `nodes.system.undo.${verb}`)}
+              undo={t(
+                alsoStops.length > 0 && verb === "stop" ? "nodes.system.undoStopAll" : `nodes.system.undo.${verb}`,
+              )}
             />
             {one.data?.error && !plan && <ReadFailed failure={one.data.error} />}
             {one.isError && !plan && <NodeError error={one.error} />}

@@ -31,11 +31,9 @@ export function planHref(pl: Plan): string | null {
     const nodeId = ((pl.params ?? {}) as { nodeId?: string }).nodeId;
     return nodeId && pl.id ? `${nodeHref(nodeId)}?${POWER_PLAN_PARAM}=${encodeURIComponent(pl.id)}` : null;
   }
-  if (KIND_UNITS.includes(pl.kind)) {
+  if (KIND_UNITS.includes(pl.kind ?? "")) {
     const nodeId = ((pl.params ?? {}) as { nodeId?: string }).nodeId;
-    return nodeId && pl.id
-      ? `${nodeHref(nodeId)}/system?${UNIT_PLAN_PARAM}=${encodeURIComponent(pl.id)}`
-      : null;
+    return nodeId && pl.id ? `${nodeHref(nodeId)}/system?${UNIT_PLAN_PARAM}=${encodeURIComponent(pl.id)}` : null;
   }
   if (pl.kind !== KIND_DEPLOY) return null;
   const params = (pl.params ?? {}) as { projectId?: string; environmentId?: string };
