@@ -347,8 +347,9 @@ def host_terminal(host_head):
 
 
 def host_settings(host_head):
-    gen = panel("一般", '<div class="form">%s<div class="frow">%s%s</div></div>' % (
-        field("名稱", "hazel-tw-01"), field("標籤", tag("台灣") + tag("正式") + '<span class="mute">加一個</span>'), select("群組", "正式環境")))
+    gen = panel("一般", '<div class="form">%s<div class="frow">%s%s%s</div></div>' % (
+        field("名稱", "hazel-tw-01"), field("標籤", tag("台灣") + tag("正式") + '<span class="mute">加一個</span>'), select("群組", "正式環境"),
+        select("用途", "正式", "只影響標示，還有動手前的提醒會寫得更清楚")))
     mt = panel("維護", onoff([("維護中", "暫停告警和自動部署，上面的專案照常跑", False)]) + '<div class="frow">%s%s</div>' % (select("維護時段", "每天 03:00 到 05:00"), select("要重開機時", "等到維護時段")))
     eng = panel("容器引擎", choices([("Docker 27.3*", "目前使用中"), ("Podman", "不需要 root，換過去要重建容器")]) +
                 adv("資料位置、日誌大小、映像加速", '<div class="frow">%s%s</div>' % (field("資料位置", "/var/lib/docker", mono=True), field("每個容器的日誌", "最多 50 MB"))))
@@ -358,7 +359,8 @@ def host_settings(host_head):
     rm = panel("移除主機", choices([
         ("只是不再管理*", "專案和資料都留著繼續跑"), ("連安裝的東西一起移除", "移除 HazelminX 裝的套件，專案會停掉"), ("完全還原", "把 HazelminX 改過的設定也換回來")]) +
         "<div>%s</div>" % btn("移除 hazel-tw-01", "dng", href=link("E-ConfirmHostRemove")))
-    conn = panel("連線", lst(li(st("ok", ""), "憑證有效", "自動換新，還有 71 天", "", btn("換一張", "sm")), li(ic("server"), "重新註冊", "主機重灌後用", "", btn("重新註冊", "sm"))), pad=False)
+    conn = panel("連線", lst(li(st("ok", ""), "憑證有效", "自動換新，還有 71 天", "", btn("換一張", "sm")), li(ic("server"), "重新註冊", "主機重灌後用", "", btn("重新註冊", "sm")),
+        li(ic("shield"), "停用憑證", "懷疑憑證外流時用，這台會立刻連不回來", "", btn("停用憑證", "sm", href=link("E-ConfirmHostRevoke")))), pad=False)
     body = host_head(7) + switch([("一般", gen), ("維護", mt), ("容器引擎", eng), ("連線", conn), ("變更紀錄", log), ("移除主機", rm)], "nav", 0, "設定分類")
     return shell("hosts", body)
 
@@ -745,15 +747,16 @@ def migrate():
 
 def account():
     me_ = panel("個人資料", '<div class="form"><div class="frow">%s%s</div></div>' % (field("名字", "Tim"), field("Email", "tim@hazelnut.tw")))
-    pw = panel("密碼", '<div class="form">%s%s<div>%s</div></div>' % (field("現在的密碼", "", ph=True), field("新密碼", "", "至少 12 個字。改完其他裝置會登出", ph=True), btn("換密碼")))
+    pw = panel("密碼", '<div class="form">%s%s<div>%s</div></div>' % (field("現在的密碼", "", ph=True), field("新密碼", "", "至少 12 個字。改完其他裝置會登出", ph=True) + onoff([("保留我的 API Token", "沒開的話，換密碼時會一起撤銷", False)]), btn("換密碼")))
     two = panel("二次驗證", lst(
         li(st("ok", ""), "Passkey：Tim 的筆電", "今天 09:15 用過", "", more("改名、移除")),
         li(st("ok", ""), "驗證器 App", "2026 年 10 月設定", "", more("重新設定、移除")),
         li(st("ok", ""), "復原碼", "還剩 8 組", "", btn("重新產生", "sm", "舊的會全部失效"))), btn("新增 Passkey", "sm", icon="plus"), pad=False)
     dev = panel("登入中的裝置", lst(
-        li(st("ok", ""), "這台，Mac 上的 Safari", "198.51.100.24", "現在"), li(st("off", ""), "iPhone", "198.51.100.31", "昨天", btn("登出", "sm"))), btn("登出其他裝置", "sm"), pad=False)
-    look = panel("外觀", '<div class="form">%s%s</div>' % (choices([("跟著系統*", "白天淺色，晚上深色"), ("深色", ""), ("淺色", "")]), '<div class="frow">%s</div>' % select("語言", "繁體中文")))
-    body = head("我的帳號", desc="tim@hazelnut.tw，擁有者") + switch([("個人資料", me_), ("密碼", pw), ("二次驗證", two), ("登入中的裝置", dev), ("外觀", look)], "nav", 2, "帳號分類")
+        li(st("ok", ""), "這台，Mac 上的 Safari", "198.51.100.24", "現在"), li(st("off", ""), "iPhone", "198.51.100.31", "昨天", btn("登出", "sm"))), btn("登出其他裝置", "sm"), pad=False) + \
+        panel("自動登出", '<div class="frow">%s</div>' % select("多久沒動作就登出", "跟平台一樣，8 小時"))
+    look = panel("外觀與時區", '<div class="form">%s%s</div>' % (choices([("跟著系統*", "白天淺色，晚上深色"), ("深色", ""), ("淺色", "")]), '<div class="frow">%s%s</div>' % (select("語言", "繁體中文"), select("時區", "跟著這台裝置，台北", "畫面上的時間用這個時區"))))
+    body = head("我的帳號", desc="tim@hazelnut.tw，擁有者") + switch([("個人資料", me_), ("密碼", pw), ("二次驗證", two), ("登入中的裝置", dev), ("外觀與時區", look)], "nav", 2, "帳號分類")
     return shell("", body)
 
 

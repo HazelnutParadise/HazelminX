@@ -33,7 +33,8 @@ body{margin:0}
 .term:hover>span,.term:focus>span{display:block}
 
 /* 側欄：和頁面同一層底，不畫框，用間距分組 */
-.side{padding:12px 10px 14px 12px;display:flex;flex-direction:column;gap:1px}
+.side{padding:12px 10px 14px 12px;display:flex;flex-direction:column;gap:1px;position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;scrollbar-width:none}
+.side>*{flex-shrink:0}
 .brand{display:flex;align-items:center;gap:9px;padding:6px 10px 16px;font-weight:600;font-size:15px;letter-spacing:-.01em}
 .brand i{width:20px;height:20px;border-radius:6px;background:var(--accbg);display:block}
 .nav{display:flex;align-items:center;gap:10px;min-height:32px;padding:4px 10px;border-radius:8px;color:var(--muted);font-weight:500;cursor:pointer}
@@ -44,6 +45,21 @@ body{margin:0}
 .nav.sub{padding-left:36px;font-weight:400;font-size:13.5px;min-height:28px}
 .nav.first{margin-top:14px}
 .side .gap{flex:1;min-height:20px}
+/* 側欄收合：只剩圖示，名稱改成滑過或停在上面時出現。手機沒有側欄，所以只在寬螢幕生效。 */
+.navc{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.nav .shut{display:none}
+@media (min-width:901px){
+ .hb:has(>.navc:checked){grid-template-columns:56px minmax(0,1fr)}
+ .navc:checked~.side{padding:12px 8px 14px;overflow:visible;z-index:10}
+ .navc:checked~.side .brand{padding:6px 0 16px;justify-content:center;font-size:0;gap:0}
+ .navc:checked~.side .nav{position:relative;justify-content:center;gap:0;padding:4px;font-size:0}
+ .navc:checked~.side .nav.sub{display:none}
+ .navc:checked~.side .nav .cnt{position:absolute;top:0;right:0;min-width:16px;padding:0 4px;border-radius:999px;background:var(--dngbg);color:#fff;font-size:10px;line-height:16px;text-align:center}
+ .navc:checked~.side .nav[data-n]:is(:hover,:focus-visible)::after{content:attr(data-n);position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);z-index:30;padding:5px 10px;border-radius:7px;background:var(--ink);color:var(--bg);font:500 12.5px/1.5 "HX Punct","Geist","Noto Sans TC",sans-serif;white-space:nowrap}
+ .navc:checked~.side .open{display:none}
+ .navc:checked~.side .shut{display:inline}
+ .navc:focus-visible~.side .fold{outline:2px solid var(--acc);outline-offset:2px}
+}
 
 /* 頂列 */
 .col{display:flex;flex-direction:column;min-width:0}
@@ -399,6 +415,7 @@ ICONS = {
     "plus": "M8 3v10M3 8h10",
     "more": "M3.5 8h.01M8 8h.01M12.5 8h.01",
     "menu": "M2.5 4h11M2.5 8h11M2.5 12h11",
+    "fold": "M2.5 3h11v10h-11zM6 3v10",
     "x": "M4 4l8 8M12 4l-8 8",
     "copy": "M5.5 5.5h7v7h-7zM3.5 10.5v-7h7",
     "down": "M4 6l4 4 4-4",
@@ -688,17 +705,30 @@ def nav_html(active, alerts=4):
         cls = (" on" if active == key else "") + (" first" if extra == "first" or key == "hosts" else "")
         cnt = '<span class="cnt num" title="%d 件事要處理">%d</span>' % (alerts, alerts) if extra == "4" and alerts else ""
         cur = ' aria-current="page"' if active == key else ""
-        s.append('<a class="nav%s" href="%s"%s>%s%s%s</a>' % (cls, link(board), cur, ic(icon), name, cnt))
+        s.append('<a class="nav%s" href="%s" data-n="%s"%s>%s%s%s</a>' % (cls, link(board), name, cur, ic(icon), name, cnt))
         if isinstance(extra, list):
             for k2, n2, b2 in extra:
                 s.append('<a class="nav sub%s" href="%s">%s</a>' % (" on" if active == k2 else "", link(b2), n2))
     if active in EXT:
         n, icon, board = EXT[active]
-        s.append('<a class="nav on first" href="%s">%s%s</a>' % (link(board), ic(icon), n))
+        s.append('<a class="nav on first" href="%s" data-n="%s">%s%s</a>' % (link(board), n, ic(icon), n))
     s.append('<div class="gap"></div>')
     for key, icon, name, board in (("ext", "grid", "擴充功能", "E-Extensions"), ("settings", "gear", "設定", "E-Members"), ("help", "help", "說明", "E-Help")):
-        s.append('<a class="nav%s" href="%s">%s%s</a>' % (" on" if active == key else "", link(board), ic(icon), name))
+        s.append('<a class="nav%s" href="%s" data-n="%s">%s%s</a>' % (" on" if active == key else "", link(board), name, ic(icon), name))
     return "".join(s)
+
+
+# 側欄收合：勾選框放在側欄前面，畫板不用寫程式也能真的收合。手機的選單沒有這一項。
+FOLD = '<input class="navc" id="navc" type="checkbox" aria-label="收合側欄">'
+
+
+def fold():
+    return ('<label class="nav fold" for="navc" data-n="展開側欄">%s<span class="open">收合側欄</span><span class="shut">展開側欄</span></label>') % ic("fold")
+
+
+def folded(page):
+    """同一頁，側欄收合的樣子。"""
+    return page.replace('id="navc"', 'id="navc" checked', 1)
 
 
 def bell(alerts=4):
@@ -731,9 +761,9 @@ def shell(active, body, overlay="", narrow=False, minh=None, jobs=1, alerts=4):
     top = ('<header class="top">%s<a class="search" href="%s" title="搜尋，或直接打要做的事" aria-label="搜尋">%s<span>搜尋，或打「重啟 shop」</span><kbd>⌘K</kbd></a>'
            '<span class="sp"></span>%s%s%s</header>') % (burger, link("E-Search"), ic("search"), job, bell(alerts), me())
     style = ' style="min-height:max(100vh,%dpx)"' % minh if minh else ""
-    return ('<div class="hb theme-{{theme}}"%s><aside class="side" aria-label="主選單"><div class="brand"><i aria-hidden="true"></i>HazelminX</div>%s</aside>'
+    return ('<div class="hb theme-{{theme}}"%s>%s<aside class="side" aria-label="主選單"><div class="brand"><i aria-hidden="true"></i>HazelminX</div>%s%s</aside>'
             '<div class="col">%s<main%s><div class="in">%s</div></main></div>%s</div>') % (
-        style, nav_html(active, alerts), top, ' class="narrow"' if narrow else "", body, overlay)
+        style, FOLD, nav_html(active, alerts), fold(), top, ' class="narrow"' if narrow else "", body, overlay)
 
 
 def over(page, dialog, minh=900, right=False):

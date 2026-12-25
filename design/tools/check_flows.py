@@ -52,12 +52,31 @@ async def inter(ctx,name,w):
         d.open=false}
       return [n,bad]}""")
     await pg.close(); return name,w,r
+async def fold(ctx,name):
+    """側欄收合：收成圖示、內容變寬、滑過看得到名稱、鍵盤也能操作，再按一次會展開。"""
+    pg=await ctx.new_page(); await pg.set_viewport_size({"width":1440,"height":900}); await pg.goto(f"file://{R}/{name}-dark.html")
+    w=lambda q:pg.evaluate("q=>document.querySelector(q).getBoundingClientRect().width",q)
+    tip=lambda:pg.evaluate("()=>getComputedStyle(document.querySelector('.side .nav:nth-of-type(2)'),'::after').content")
+    try:
+        await pg.evaluate("()=>scrollTo(0,document.body.scrollHeight)")
+        if not await pg.evaluate("()=>{const b=document.querySelector('.side .fold').getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight}"): return "壞了 側欄收合：捲動後按鈕不在畫面上"
+        a,m=await w(".side"),await w("main"); await pg.locator(".side .fold").click()
+        if not (await w(".side")<80<a and await w("main")>m+100): return "壞了 側欄收合：寬度沒變"
+        if "收合" in await pg.locator(".side .fold").inner_text(): return "壞了 側欄收合：按鈕沒有改成展開"
+        await pg.locator(".side .nav:nth-of-type(2)").hover()
+        if "專案" not in await tip(): return "壞了 側欄收合：滑過沒有名稱"
+        await pg.locator("#navc").focus(); await pg.keyboard.press("Space")
+        if await w(".side")!=a: return "壞了 側欄收合：鍵盤展不開"
+        return "ok 側欄收合與展開"
+    except Exception as e: return f"壞了 側欄收合: {str(e)[:160]}"
+    finally: await pg.close()
 async def main():
     fails=0
     async with async_playwright() as p:
         b=await p.chromium.launch(); ctx=await b.new_context(reduced_motion="reduce")
         for x in await asyncio.gather(*[run(ctx,k,v,w,"dark") for k,v in FL.items() for w in (1440,360)]):
             print(x); fails+=x.startswith("壞了")
+        x=await fold(ctx,"E-Home"); print(x); fails+=x.startswith("壞了")
         g=asyncio.Semaphore(10)
         async def q(n,w):
             async with g: return await inter(ctx,n,w)
