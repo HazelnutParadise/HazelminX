@@ -28,36 +28,45 @@ JS = r"""() => { const out=[];
  return [...new Set(out)].slice(0,12); }"""
 
 
+JOBS = 6  # 同時開幾頁。再多不會更快，還會讓字型載入逾時。
+
+
+async def check(ctx, gate, src, name, theme, w, res):
+    async with gate:
+        pg = await ctx.new_page()
+        await pg.set_viewport_size({"width": w, "height": 900})
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        for attempt in range(3):  # 字型從網路載入，偶爾卡住：重試，不讓整次掃描中斷
+            try:
+                await pg.goto(f"file://{src}/{name}-{theme}.html", timeout=20000)
+                break
+            except Exception:
+                if attempt == 2:
+                    raise
+        await pg.wait_for_timeout(80)
+        r = await pg.evaluate(JS)
+        sw = await pg.evaluate("document.documentElement.scrollWidth")
+        if sw > w:
+            r.append(f"PAGE-OVERFLOW +{sw - w}")
+        r += [f"JS-ERROR {e}" for e in errs]
+        if r:
+            res[f"{name}-{theme}@{w}"] = r
+        await pg.close()
+
+
 async def main(src: Path) -> int:
     names = sorted({p.name.rsplit("-", 1)[0] for p in src.glob("*-dark.html")})
-    res = {}
+    found = {}
+    gate = asyncio.Semaphore(JOBS)
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        for name in names:
-            for theme in ("dark", "light"):
-                for w in WIDTHS:
-                    if theme == "light" and w not in (360, 1440):
-                        continue
-                    pg = await b.new_page(viewport={"width": w, "height": 900})
-                    errs = []
-                    pg.on("pageerror", lambda e: errs.append(str(e)))
-                    for attempt in range(3):  # 字型從網路載入，偶爾卡住：重試，不讓整次掃描中斷
-                        try:
-                            await pg.goto(f"file://{src}/{name}-{theme}.html", timeout=20000)
-                            break
-                        except Exception:
-                            if attempt == 2:
-                                raise
-                    await pg.wait_for_timeout(80)
-                    r = await pg.evaluate(JS)
-                    sw = await pg.evaluate("document.documentElement.scrollWidth")
-                    if sw > w:
-                        r.append(f"PAGE-OVERFLOW +{sw - w}")
-                    r += [f"JS-ERROR {e}" for e in errs]
-                    if r:
-                        res[f"{name}-{theme}@{w}"] = r
-                    await pg.close()
+        # 關掉動畫：旋轉中的進度圖示在轉角時外框會變大，不是版面問題。
+        ctx = await b.new_context(reduced_motion="reduce")
+        await asyncio.gather(*[check(ctx, gate, src, n, t, w, found) for n in names for t in ("dark", "light")
+                               for w in WIDTHS if t == "dark" or w in (360, 1440)])
         await b.close()
+    res = dict(sorted(found.items()))
     for k, v in res.items():
         print(k, " | ".join(x.replace("\n", "/") for x in v))
     print(f"{len(names)} boards, {len(res)} with issues")

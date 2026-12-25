@@ -6,7 +6,7 @@
  "boards": {
   "E-Home.dc.html": {
    "expand": "fill",
-   "h": 900,
+   "h": 1091,
    "is_interactive": true,
    "page": "redesign",
    "title": "首頁",
@@ -26,7 +26,7 @@
   },
   "E-Search.dc.html": {
    "expand": "fill",
-   "h": 900,
+   "h": 1091,
    "is_interactive": true,
    "page": "redesign",
    "title": "搜尋",
@@ -44,6 +44,26 @@
    "x": 5880,
    "y": 0
   },
+  "E-ConfirmDanger.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "變更確認 · 救不回來的",
+   "w": 1440,
+   "x": 7840,
+   "y": 0
+  },
+  "E-Help.dc.html": {
+   "expand": "fill",
+   "h": 940,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "說明",
+   "w": 1440,
+   "x": 9800,
+   "y": 0
+  },
   "E-Job.dc.html": {
    "expand": "fill",
    "h": 900,
@@ -51,7 +71,7 @@
    "page": "redesign",
    "title": "工作面板",
    "w": 1440,
-   "x": 7840,
+   "x": 11760,
    "y": 0
   },
   "E-Projects.dc.html": {
@@ -62,7 +82,7 @@
    "title": "專案清單",
    "w": 1440,
    "x": 0,
-   "y": 1060
+   "y": 1251
   },
   "E-ProjectNew1.dc.html": {
    "expand": "fill",
@@ -72,7 +92,7 @@
    "title": "新增專案 · 來源",
    "w": 1440,
    "x": 1960,
-   "y": 1060
+   "y": 1251
   },
   "E-RepoPicker.dc.html": {
    "expand": "fill",
@@ -82,27 +102,27 @@
    "title": "挑選 GitHub 倉庫",
    "w": 1440,
    "x": 3920,
-   "y": 1060
+   "y": 1251
   },
   "E-ProjectNew2.dc.html": {
    "expand": "fill",
-   "h": 929,
+   "h": 1192,
    "is_interactive": true,
    "page": "redesign",
    "title": "新增專案 · 設定",
    "w": 1440,
    "x": 5880,
-   "y": 1060
+   "y": 1251
   },
   "E-ProjectNew3.dc.html": {
    "expand": "fill",
-   "h": 900,
+   "h": 982,
    "is_interactive": true,
    "page": "redesign",
    "title": "新增專案 · 檢查並部署",
    "w": 1440,
    "x": 7840,
-   "y": 1060
+   "y": 1251
   },
   "E-Project.dc.html": {
    "expand": "fill",
@@ -112,17 +132,17 @@
    "title": "專案 · 概況",
    "w": 1440,
    "x": 0,
-   "y": 2149
+   "y": 2603
   },
   "E-ProjectDeploys.dc.html": {
    "expand": "fill",
-   "h": 953,
+   "h": 900,
    "is_interactive": true,
    "page": "redesign",
    "title": "專案 · 部署",
    "w": 1440,
    "x": 1960,
-   "y": 2149
+   "y": 2603
   },
   "E-ProjectVars.dc.html": {
    "expand": "fill",
@@ -132,7 +152,7 @@
    "title": "專案 · 變數",
    "w": 1440,
    "x": 3920,
-   "y": 2149
+   "y": 2603
   },
   "E-ProjectLogs.dc.html": {
    "expand": "fill",
@@ -142,7 +162,7 @@
    "title": "專案 · 日誌",
    "w": 1440,
    "x": 5880,
-   "y": 2149
+   "y": 2603
   },
   "E-ProjectSettings.dc.html": {
    "expand": "fill",
@@ -152,7 +172,7 @@
    "title": "專案 · 設定",
    "w": 1440,
    "x": 7840,
-   "y": 2149
+   "y": 2603
   },
   "E-Hosts.dc.html": {
    "expand": "fill",
@@ -162,7 +182,7 @@
    "title": "主機清單",
    "w": 1440,
    "x": 0,
-   "y": 3262
+   "y": 3663
   },
   "E-HostNew.dc.html": {
    "expand": "fill",
@@ -172,17 +192,17 @@
    "title": "新增主機",
    "w": 1440,
    "x": 1960,
-   "y": 3262
+   "y": 3663
   },
   "E-Host.dc.html": {
    "expand": "fill",
-   "h": 900,
+   "h": 1246,
    "is_interactive": true,
    "page": "redesign",
    "title": "主機 · 概況",
    "w": 1440,
    "x": 3920,
-   "y": 3262
+   "y": 3663
   },
   "E-HostOffline.dc.html": {
    "expand": "fill",
@@ -192,7 +212,7 @@
    "title": "主機沒有回應",
    "w": 1440,
    "x": 5880,
-   "y": 3262
+   "y": 3663
   },
   "E-Containers.dc.html": {
    "expand": "fill",
@@ -202,7 +222,7 @@
    "title": "容器",
    "w": 1440,
    "x": 7840,
-   "y": 3262
+   "y": 3663
   },
   "E-HostFiles.dc.html": {
    "expand": "fill",
@@ -212,7 +232,7 @@
    "title": "主機 · 檔案",
    "w": 1440,
    "x": 0,
-   "y": 4322
+   "y": 5069
   },
   "E-HostSystem.dc.html": {
    "expand": "fill",
@@ -222,7 +242,7 @@
    "title": "主機 · 系統",
    "w": 1440,
    "x": 1960,
-   "y": 4322
+   "y": 5069
   },
   "E-HostDisks.dc.html": {
    "expand": "fill",
@@ -232,7 +252,7 @@
    "title": "主機 · 磁碟",
    "w": 1440,
    "x": 3920,
-   "y": 4322
+   "y": 5069
   },
   "E-HostNetwork.dc.html": {
    "expand": "fill",
@@ -242,7 +262,7 @@
    "title": "主機 · 網路",
    "w": 1440,
    "x": 5880,
-   "y": 4322
+   "y": 5069
   },
   "E-Updates.dc.html": {
    "expand": "fill",
@@ -252,27 +272,27 @@
    "title": "更新",
    "w": 1440,
    "x": 7840,
-   "y": 4322
+   "y": 5069
   },
   "E-Backups.dc.html": {
    "expand": "fill",
-   "h": 900,
+   "h": 931,
    "is_interactive": true,
    "page": "redesign",
    "title": "備份 · 項目",
    "w": 1440,
    "x": 0,
-   "y": 5382
+   "y": 6129
   },
   "E-BackupNew.dc.html": {
    "expand": "fill",
-   "h": 900,
+   "h": 903,
    "is_interactive": true,
    "page": "redesign",
    "title": "新增備份",
    "w": 1440,
    "x": 1960,
-   "y": 5382
+   "y": 6129
   },
   "E-BackupDest.dc.html": {
    "expand": "fill",
@@ -282,7 +302,7 @@
    "title": "備份 · 目的地",
    "w": 1440,
    "x": 3920,
-   "y": 5382
+   "y": 6129
   },
   "E-BackupHistory.dc.html": {
    "expand": "fill",
@@ -292,17 +312,17 @@
    "title": "備份 · 紀錄",
    "w": 1440,
    "x": 5880,
-   "y": 5382
+   "y": 6129
   },
   "E-Restore.dc.html": {
    "expand": "fill",
-   "h": 900,
+   "h": 965,
    "is_interactive": true,
    "page": "redesign",
    "title": "還原",
    "w": 1440,
    "x": 7840,
-   "y": 5382
+   "y": 6129
   },
   "E-Problems.dc.html": {
    "expand": "fill",
@@ -312,7 +332,7 @@
    "title": "監控 · 問題",
    "w": 1440,
    "x": 0,
-   "y": 6442
+   "y": 7254
   },
   "E-Problem.dc.html": {
    "expand": "fill",
@@ -322,7 +342,7 @@
    "title": "問題詳細",
    "w": 1440,
    "x": 1960,
-   "y": 6442
+   "y": 7254
   },
   "E-Login.dc.html": {
    "expand": "fill",
@@ -332,7 +352,7 @@
    "title": "登入",
    "w": 1440,
    "x": 0,
-   "y": 7502
+   "y": 8314
   },
   "E-Setup.dc.html": {
    "expand": "fill",
@@ -342,7 +362,7 @@
    "title": "首次設定",
    "w": 1440,
    "x": 1960,
-   "y": 7502
+   "y": 8314
   },
   "E-StateEmpty.dc.html": {
    "expand": "fill",
@@ -352,7 +372,7 @@
    "title": "狀態 · 還沒安裝",
    "w": 1440,
    "x": 3920,
-   "y": 7502
+   "y": 8314
   },
   "E-StateError.dc.html": {
    "expand": "fill",
@@ -362,7 +382,7 @@
    "title": "狀態 · 讀取失敗",
    "w": 1440,
    "x": 5880,
-   "y": 7502
+   "y": 8314
   },
   "E-Templates.dc.html": {
    "expand": "fill",
@@ -372,7 +392,7 @@
    "title": "範本目錄",
    "w": 1440,
    "x": 0,
-   "y": 8562
+   "y": 9374
   },
   "E-Service.dc.html": {
    "expand": "fill",
@@ -382,7 +402,7 @@
    "title": "服務詳細",
    "w": 1440,
    "x": 1960,
-   "y": 8562
+   "y": 9374
   },
   "E-Sites.dc.html": {
    "expand": "fill",
@@ -392,27 +412,27 @@
    "title": "網站清單",
    "w": 1440,
    "x": 0,
-   "y": 9622
+   "y": 10434
   },
   "E-SiteNew.dc.html": {
    "expand": "fill",
-   "h": 997,
+   "h": 1008,
    "is_interactive": true,
    "page": "redesign",
    "title": "新增網站",
    "w": 1440,
    "x": 1960,
-   "y": 9622
+   "y": 10434
   },
   "E-Site.dc.html": {
    "expand": "fill",
-   "h": 902,
+   "h": 900,
    "is_interactive": true,
    "page": "redesign",
    "title": "網站詳細",
    "w": 1440,
    "x": 3920,
-   "y": 9622
+   "y": 10434
   },
   "E-Certs.dc.html": {
    "expand": "fill",
@@ -422,7 +442,7 @@
    "title": "網站 · 憑證",
    "w": 1440,
    "x": 5880,
-   "y": 9622
+   "y": 10434
   },
   "E-Runtimes.dc.html": {
    "expand": "fill",
@@ -432,17 +452,17 @@
    "title": "網站 · 執行環境",
    "w": 1440,
    "x": 7840,
-   "y": 9622
+   "y": 10434
   },
   "E-Traffic.dc.html": {
    "expand": "fill",
-   "h": 900,
+   "h": 1043,
    "is_interactive": true,
    "page": "redesign",
    "title": "網站 · 流量",
    "w": 1440,
    "x": 9800,
-   "y": 9622
+   "y": 10434
   },
   "E-Databases.dc.html": {
    "expand": "fill",
@@ -452,7 +472,7 @@
    "title": "資料庫清單",
    "w": 1440,
    "x": 0,
-   "y": 10779
+   "y": 11637
   },
   "E-Database.dc.html": {
    "expand": "fill",
@@ -462,7 +482,7 @@
    "title": "資料庫 · 概況",
    "w": 1440,
    "x": 1960,
-   "y": 10779
+   "y": 11637
   },
   "E-DbData.dc.html": {
    "expand": "fill",
@@ -472,7 +492,7 @@
    "title": "資料庫 · 資料",
    "w": 1440,
    "x": 3920,
-   "y": 10779
+   "y": 11637
   },
   "E-DbQuery.dc.html": {
    "expand": "fill",
@@ -482,7 +502,7 @@
    "title": "資料庫 · 查詢",
    "w": 1440,
    "x": 5880,
-   "y": 10779
+   "y": 11637
   },
   "E-HostTerminal.dc.html": {
    "expand": "fill",
@@ -492,7 +512,7 @@
    "title": "主機 · 終端機",
    "w": 1440,
    "x": 0,
-   "y": 11839
+   "y": 12697
   },
   "E-HostSettings.dc.html": {
    "expand": "fill",
@@ -502,7 +522,7 @@
    "title": "主機 · 設定",
    "w": 1440,
    "x": 1960,
-   "y": 11839
+   "y": 12697
   },
   "E-Container.dc.html": {
    "expand": "fill",
@@ -512,7 +532,7 @@
    "title": "容器詳細",
    "w": 1440,
    "x": 3920,
-   "y": 11839
+   "y": 12697
   },
   "E-Cron.dc.html": {
    "expand": "fill",
@@ -522,7 +542,17 @@
    "title": "排程",
    "w": 1440,
    "x": 5880,
-   "y": 11839
+   "y": 12697
+  },
+  "E-CronNew.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "新增排程",
+   "w": 1440,
+   "x": 7840,
+   "y": 12697
   },
   "E-MonLogs.dc.html": {
    "expand": "fill",
@@ -532,7 +562,7 @@
    "title": "監控 · 日誌",
    "w": 1440,
    "x": 0,
-   "y": 12899
+   "y": 13757
   },
   "E-MonRules.dc.html": {
    "expand": "fill",
@@ -542,7 +572,7 @@
    "title": "監控 · 規則",
    "w": 1440,
    "x": 1960,
-   "y": 12899
+   "y": 13757
   },
   "E-MonNotify.dc.html": {
    "expand": "fill",
@@ -552,7 +582,7 @@
    "title": "監控 · 通知",
    "w": 1440,
    "x": 3920,
-   "y": 12899
+   "y": 13757
   },
   "E-Exposed.dc.html": {
    "expand": "fill",
@@ -562,7 +592,7 @@
    "title": "安全 · 對外開放",
    "w": 1440,
    "x": 0,
-   "y": 13959
+   "y": 14817
   },
   "E-Waf.dc.html": {
    "expand": "fill",
@@ -572,7 +602,7 @@
    "title": "安全 · 網站防護",
    "w": 1440,
    "x": 1960,
-   "y": 13959
+   "y": 14817
   },
   "E-LoginGuard.dc.html": {
    "expand": "fill",
@@ -582,7 +612,7 @@
    "title": "安全 · 登入防護",
    "w": 1440,
    "x": 3920,
-   "y": 13959
+   "y": 14817
   },
   "E-SshKeys.dc.html": {
    "expand": "fill",
@@ -592,7 +622,7 @@
    "title": "安全 · SSH 金鑰",
    "w": 1440,
    "x": 5880,
-   "y": 13959
+   "y": 14817
   },
   "E-Jobs.dc.html": {
    "expand": "fill",
@@ -602,7 +632,7 @@
    "title": "活動 · 工作",
    "w": 1440,
    "x": 0,
-   "y": 15019
+   "y": 15877
   },
   "E-Audit.dc.html": {
    "expand": "fill",
@@ -612,7 +642,7 @@
    "title": "活動 · 紀錄",
    "w": 1440,
    "x": 1960,
-   "y": 15019
+   "y": 15877
   },
   "E-Approvals.dc.html": {
    "expand": "fill",
@@ -622,7 +652,7 @@
    "title": "活動 · 待批准",
    "w": 1440,
    "x": 3920,
-   "y": 15019
+   "y": 15877
   },
   "E-Extensions.dc.html": {
    "expand": "fill",
@@ -632,7 +662,7 @@
    "title": "擴充功能",
    "w": 1440,
    "x": 0,
-   "y": 16079
+   "y": 16937
   },
   "E-K8s.dc.html": {
    "expand": "fill",
@@ -642,7 +672,7 @@
    "title": "Kubernetes",
    "w": 1440,
    "x": 1960,
-   "y": 16079
+   "y": 16937
   },
   "E-AI.dc.html": {
    "expand": "fill",
@@ -652,7 +682,7 @@
    "title": "AI 模型",
    "w": 1440,
    "x": 3920,
-   "y": 16079
+   "y": 16937
   },
   "E-ApiProxy.dc.html": {
    "expand": "fill",
@@ -662,7 +692,7 @@
    "title": "API 代理",
    "w": 1440,
    "x": 5880,
-   "y": 16079
+   "y": 16937
   },
   "E-Buckets.dc.html": {
    "expand": "fill",
@@ -672,7 +702,7 @@
    "title": "物件儲存",
    "w": 1440,
    "x": 7840,
-   "y": 16079
+   "y": 16937
   },
   "E-HostServices.dc.html": {
    "expand": "fill",
@@ -682,7 +712,7 @@
    "title": "主機服務",
    "w": 1440,
    "x": 9800,
-   "y": 16079
+   "y": 16937
   },
   "E-Members.dc.html": {
    "expand": "fill",
@@ -692,7 +722,7 @@
    "title": "設定 · 成員",
    "w": 1440,
    "x": 0,
-   "y": 17139
+   "y": 17997
   },
   "E-Connections.dc.html": {
    "expand": "fill",
@@ -702,7 +732,7 @@
    "title": "設定 · 連線",
    "w": 1440,
    "x": 1960,
-   "y": 17139
+   "y": 17997
   },
   "E-Platform.dc.html": {
    "expand": "fill",
@@ -712,7 +742,7 @@
    "title": "設定 · 平台",
    "w": 1440,
    "x": 3920,
-   "y": 17139
+   "y": 17997
   },
   "E-Developer.dc.html": {
    "expand": "fill",
@@ -722,7 +752,7 @@
    "title": "設定 · 開發者",
    "w": 1440,
    "x": 5880,
-   "y": 17139
+   "y": 17997
   },
   "E-Migrate.dc.html": {
    "expand": "fill",
@@ -732,7 +762,7 @@
    "title": "設定 · 搬家",
    "w": 1440,
    "x": 7840,
-   "y": 17139
+   "y": 17997
   },
   "E-Account.dc.html": {
    "expand": "fill",
@@ -742,7 +772,7 @@
    "title": "我的帳號",
    "w": 1440,
    "x": 9800,
-   "y": 17139
+   "y": 17997
   },
   "E-StateStopped.dc.html": {
    "expand": "fill",
@@ -752,7 +782,7 @@
    "title": "狀態 · 元件停止",
    "w": 1440,
    "x": 0,
-   "y": 18199
+   "y": 19057
   },
   "E-StateLoading.dc.html": {
    "expand": "fill",
@@ -762,7 +792,7 @@
    "title": "狀態 · 載入中",
    "w": 1440,
    "x": 1960,
-   "y": 18199
+   "y": 19057
   },
   "E-Deploy.dc.html": {
    "expand": "fill",
@@ -772,7 +802,7 @@
    "title": "部署詳細",
    "w": 1440,
    "x": 0,
-   "y": 19259
+   "y": 20117
   },
   "E-SiteRoutes.dc.html": {
    "expand": "fill",
@@ -782,7 +812,7 @@
    "title": "網站 · 轉送規則",
    "w": 1440,
    "x": 0,
-   "y": 20319
+   "y": 21177
   },
   "E-SiteHttps.dc.html": {
    "expand": "fill",
@@ -792,17 +822,17 @@
    "title": "網站 · HTTPS",
    "w": 1440,
    "x": 1960,
-   "y": 20319
+   "y": 21177
   },
   "E-SiteSettings.dc.html": {
    "expand": "fill",
-   "h": 900,
+   "h": 1134,
    "is_interactive": true,
    "page": "redesign",
    "title": "網站 · 設定",
    "w": 1440,
    "x": 3920,
-   "y": 20319
+   "y": 21177
   },
   "E-DbUsers.dc.html": {
    "expand": "fill",
@@ -812,7 +842,7 @@
    "title": "資料庫 · 帳號",
    "w": 1440,
    "x": 0,
-   "y": 21379
+   "y": 22471
   },
   "E-DbBackup.dc.html": {
    "expand": "fill",
@@ -822,7 +852,7 @@
    "title": "資料庫 · 備份",
    "w": 1440,
    "x": 1960,
-   "y": 21379
+   "y": 22471
   },
   "E-DbSettings.dc.html": {
    "expand": "fill",
@@ -832,7 +862,7 @@
    "title": "資料庫 · 設定",
    "w": 1440,
    "x": 3920,
-   "y": 21379
+   "y": 22471
   },
   "E-HostContainers.dc.html": {
    "expand": "fill",
@@ -842,7 +872,7 @@
    "title": "主機 · 容器",
    "w": 1440,
    "x": 0,
-   "y": 22439
+   "y": 23531
   },
   "E-FileEdit.dc.html": {
    "expand": "fill",
@@ -852,17 +882,17 @@
    "title": "檔案編輯器",
    "w": 1440,
    "x": 1960,
-   "y": 22439
+   "y": 23531
   },
   "E-DiskWizard.dc.html": {
    "expand": "fill",
-   "h": 900,
+   "h": 998,
    "is_interactive": true,
    "page": "redesign",
    "title": "磁碟精靈",
    "w": 1440,
    "x": 3920,
-   "y": 22439
+   "y": 23531
   },
   "E-Images.dc.html": {
    "expand": "fill",
@@ -872,7 +902,7 @@
    "title": "容器 · 映像",
    "w": 1440,
    "x": 5880,
-   "y": 22439
+   "y": 23531
   },
   "E-CronRun.dc.html": {
    "expand": "fill",
@@ -882,7 +912,7 @@
    "title": "排程詳細",
    "w": 1440,
    "x": 7840,
-   "y": 22439
+   "y": 23531
   },
   "E-BackupItem.dc.html": {
    "expand": "fill",
@@ -892,7 +922,387 @@
    "title": "備份詳細",
    "w": 1440,
    "x": 0,
-   "y": 23499
+   "y": 24689
+  },
+  "E-ConfirmDeploy.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 部署 shop",
+   "w": 1440,
+   "x": 0,
+   "y": 25749
+  },
+  "E-ConfirmRestart.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 重啟 shop",
+   "w": 1440,
+   "x": 1960,
+   "y": 25749
+  },
+  "E-ConfirmStop.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 停止 shop",
+   "w": 1440,
+   "x": 3920,
+   "y": 25749
+  },
+  "E-ConfirmStart.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 啟動 mail-relay",
+   "w": 1440,
+   "x": 5880,
+   "y": 25749
+  },
+  "E-ConfirmRollback.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 回到 19d07aa",
+   "w": 1440,
+   "x": 7840,
+   "y": 25749
+  },
+  "E-ConfirmRemove.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 移除 shop",
+   "w": 1440,
+   "x": 9800,
+   "y": 25749
+  },
+  "E-ConfirmService.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 重啟 web",
+   "w": 1440,
+   "x": 11760,
+   "y": 25749
+  },
+  "E-ConfirmContainer.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 重啟 shop-web-1",
+   "w": 1440,
+   "x": 13720,
+   "y": 25749
+  },
+  "E-ConfirmAdopt.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 接管 old-nginx",
+   "w": 1440,
+   "x": 15680,
+   "y": 25749
+  },
+  "E-ConfirmHostRestart.dc.html": {
+   "expand": "fill",
+   "h": 1246,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 重新開機 hazel-tw-01",
+   "w": 1440,
+   "x": 17640,
+   "y": 25749
+  },
+  "E-ConfirmHostOff.dc.html": {
+   "expand": "fill",
+   "h": 1246,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 關閉 hazel-tw-01",
+   "w": 1440,
+   "x": 19600,
+   "y": 25749
+  },
+  "E-ConfirmHostRemove.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 不再管理 hazel-tw-01",
+   "w": 1440,
+   "x": 21560,
+   "y": 25749
+  },
+  "E-ConfirmClean.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 清出 214 GB",
+   "w": 1440,
+   "x": 23520,
+   "y": 25749
+  },
+  "E-ConfirmImages.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 清理沒在用的",
+   "w": 1440,
+   "x": 25480,
+   "y": 25749
+  },
+  "E-ConfirmDisk.dc.html": {
+   "expand": "fill",
+   "h": 998,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 格式化 sdb",
+   "w": 1440,
+   "x": 27440,
+   "y": 25749
+  },
+  "E-ConfirmRuntime.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 移除 PHP 7.4",
+   "w": 1440,
+   "x": 29400,
+   "y": 25749
+  },
+  "E-ConfirmSiteBack.dc.html": {
+   "expand": "fill",
+   "h": 1134,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 換回上週三的設定",
+   "w": 1440,
+   "x": 31360,
+   "y": 25749
+  },
+  "E-ConfirmNginx.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 停掉 old-nginx",
+   "w": 1440,
+   "x": 33320,
+   "y": 25749
+  },
+  "E-ConfirmPorts.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 封鎖 5432 和 6379",
+   "w": 1440,
+   "x": 35280,
+   "y": 25749
+  },
+  "E-ConfirmCache.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 封鎖 6379",
+   "w": 1440,
+   "x": 37240,
+   "y": 25749
+  },
+  "E-ConfirmDbOnly.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 5432 改成只給 shop",
+   "w": 1440,
+   "x": 39200,
+   "y": 25749
+  },
+  "E-ConfirmDbUpgrade.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 升級到 PostgreSQL 16.6",
+   "w": 1440,
+   "x": 41160,
+   "y": 25749
+  },
+  "E-ConfirmKey.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 撤銷「舊桌機」的金鑰",
+   "w": 1440,
+   "x": 43120,
+   "y": 25749
+  },
+  "E-ConfirmUpdates.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 安裝 3 個安全更新",
+   "w": 1440,
+   "x": 45080,
+   "y": 25749
+  },
+  "E-ConfirmUpdatesAll.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 3 個安全更新全部現在裝",
+   "w": 1440,
+   "x": 47040,
+   "y": 25749
+  },
+  "E-ConfirmOutline.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · wiki 更新到 0.81",
+   "w": 1440,
+   "x": 49000,
+   "y": 25749
+  },
+  "E-ConfirmPlatform.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · HazelminX 更新到 1.5.0",
+   "w": 1440,
+   "x": 50960,
+   "y": 25749
+  },
+  "E-ConfirmRestore.dc.html": {
+   "expand": "fill",
+   "h": 965,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 還原 shop 到今天 03:00",
+   "w": 1440,
+   "x": 52920,
+   "y": 25749
+  },
+  "E-ConfirmToken.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 撤銷「舊腳本」",
+   "w": 1440,
+   "x": 54880,
+   "y": 25749
+  },
+  "E-ConfirmUninstall.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 移除 HazelminX",
+   "w": 1440,
+   "x": 56840,
+   "y": 25749
+  },
+  "E-ConfirmApprove.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 批准部署 shop",
+   "w": 1440,
+   "x": 58800,
+   "y": 25749
+  },
+  "E-ConfirmApproveRemove.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 批准移除 hazel-jp-02",
+   "w": 1440,
+   "x": 60760,
+   "y": 25749
+  },
+  "E-ConfirmK8s.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 辦公室叢集升級到 1.32",
+   "w": 1440,
+   "x": 62720,
+   "y": 25749
+  },
+  "E-JobShop.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "進度 · 部署 shop",
+   "w": 1440,
+   "x": 0,
+   "y": 27155
+  },
+  "E-JobBackup.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "進度 · 備份 shop",
+   "w": 1440,
+   "x": 1960,
+   "y": 27155
+  },
+  "E-JobCron.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "進度 · 同步報表",
+   "w": 1440,
+   "x": 3920,
+   "y": 27155
+  },
+  "E-JobGateway.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "進度 · 安裝網站入口",
+   "w": 1440,
+   "x": 5880,
+   "y": 27155
+  },
+  "E-JobRestore.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "進度 · 還原 shop",
+   "w": 1440,
+   "x": 7840,
+   "y": 27155
   }
  },
  "notes": {
@@ -910,7 +1320,7 @@
    "text": "專案",
    "w": 360,
    "x": -480,
-   "y": 1060
+   "y": 1251
   },
   "e-row-2": {
    "fill": "blue",
@@ -918,7 +1328,7 @@
    "text": "專案詳細",
    "w": 360,
    "x": -480,
-   "y": 2149
+   "y": 2603
   },
   "e-row-3": {
    "fill": "blue",
@@ -926,7 +1336,7 @@
    "text": "主機",
    "w": 360,
    "x": -480,
-   "y": 3262
+   "y": 3663
   },
   "e-row-4": {
    "fill": "blue",
@@ -934,7 +1344,7 @@
    "text": "主機詳細",
    "w": 360,
    "x": -480,
-   "y": 4322
+   "y": 5069
   },
   "e-row-5": {
    "fill": "blue",
@@ -942,7 +1352,7 @@
    "text": "備份",
    "w": 360,
    "x": -480,
-   "y": 5382
+   "y": 6129
   },
   "e-row-6": {
    "fill": "blue",
@@ -950,7 +1360,7 @@
    "text": "監控",
    "w": 360,
    "x": -480,
-   "y": 6442
+   "y": 7254
   },
   "e-row-7": {
    "fill": "blue",
@@ -958,7 +1368,7 @@
    "text": "登入與狀態",
    "w": 360,
    "x": -480,
-   "y": 7502
+   "y": 8314
   },
   "e-row-8": {
    "fill": "blue",
@@ -966,7 +1376,7 @@
    "text": "專案補充",
    "w": 360,
    "x": -480,
-   "y": 8562
+   "y": 9374
   },
   "e-row-9": {
    "fill": "blue",
@@ -974,7 +1384,7 @@
    "text": "網站",
    "w": 360,
    "x": -480,
-   "y": 9622
+   "y": 10434
   },
   "e-row-10": {
    "fill": "blue",
@@ -982,7 +1392,7 @@
    "text": "資料庫",
    "w": 360,
    "x": -480,
-   "y": 10779
+   "y": 11637
   },
   "e-row-11": {
    "fill": "blue",
@@ -990,7 +1400,7 @@
    "text": "主機補充",
    "w": 360,
    "x": -480,
-   "y": 11839
+   "y": 12697
   },
   "e-row-12": {
    "fill": "blue",
@@ -998,7 +1408,7 @@
    "text": "監控補充",
    "w": 360,
    "x": -480,
-   "y": 12899
+   "y": 13757
   },
   "e-row-13": {
    "fill": "blue",
@@ -1006,7 +1416,7 @@
    "text": "安全",
    "w": 360,
    "x": -480,
-   "y": 13959
+   "y": 14817
   },
   "e-row-14": {
    "fill": "blue",
@@ -1014,7 +1424,7 @@
    "text": "活動",
    "w": 360,
    "x": -480,
-   "y": 15019
+   "y": 15877
   },
   "e-row-15": {
    "fill": "blue",
@@ -1022,7 +1432,7 @@
    "text": "擴充功能",
    "w": 360,
    "x": -480,
-   "y": 16079
+   "y": 16937
   },
   "e-row-16": {
    "fill": "blue",
@@ -1030,7 +1440,7 @@
    "text": "設定",
    "w": 360,
    "x": -480,
-   "y": 17139
+   "y": 17997
   },
   "e-row-17": {
    "fill": "blue",
@@ -1038,7 +1448,7 @@
    "text": "登入與狀態",
    "w": 360,
    "x": -480,
-   "y": 18199
+   "y": 19057
   },
   "e-row-18": {
    "fill": "blue",
@@ -1046,7 +1456,7 @@
    "text": "專案補充",
    "w": 360,
    "x": -480,
-   "y": 19259
+   "y": 20117
   },
   "e-row-19": {
    "fill": "blue",
@@ -1054,7 +1464,7 @@
    "text": "網站",
    "w": 360,
    "x": -480,
-   "y": 20319
+   "y": 21177
   },
   "e-row-20": {
    "fill": "blue",
@@ -1062,7 +1472,7 @@
    "text": "資料庫",
    "w": 360,
    "x": -480,
-   "y": 21379
+   "y": 22471
   },
   "e-row-21": {
    "fill": "blue",
@@ -1070,7 +1480,7 @@
    "text": "主機補充",
    "w": 360,
    "x": -480,
-   "y": 22439
+   "y": 23531
   },
   "e-row-22": {
    "fill": "blue",
@@ -1078,7 +1488,23 @@
    "text": "備份",
    "w": 360,
    "x": -480,
-   "y": 23499
+   "y": 24689
+  },
+  "e-row-23": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "變更確認",
+   "w": 360,
+   "x": -480,
+   "y": 25749
+  },
+  "e-row-24": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "工作進度",
+   "w": 360,
+   "x": -480,
+   "y": 27155
   },
   "e-intro": {
    "fill": "yellow",
@@ -1086,7 +1512,7 @@
    "w": 520,
    "x": 0,
    "y": -300,
-   "text": "方向 E：照 design/redesign/ia.md 從頭畫的版面。側欄 9 個入口，一頁只做一件事、只有一個主按鈕。清單裡的頁面都畫了，共 89 張。擴充功能的畫板假設那一項已經開啟。主機、專案和數字都是示例資料。"
+   "text": "方向 E：照 design/redesign/ia.md 從頭畫的版面。側欄 9 個入口，一頁只做一件事、只有一個主按鈕。清單裡的頁面都畫了，共 130 張。擴充功能的畫板假設那一項已經開啟。主機、專案和數字都是示例資料。"
   }
  },
  "order": [
@@ -1094,6 +1520,8 @@
   "E-HomeEmpty.dc.html",
   "E-Search.dc.html",
   "E-Confirm.dc.html",
+  "E-ConfirmDanger.dc.html",
+  "E-Help.dc.html",
   "E-Job.dc.html",
   "E-Projects.dc.html",
   "E-ProjectNew1.dc.html",
@@ -1142,6 +1570,7 @@
   "E-HostSettings.dc.html",
   "E-Container.dc.html",
   "E-Cron.dc.html",
+  "E-CronNew.dc.html",
   "E-MonLogs.dc.html",
   "E-MonRules.dc.html",
   "E-MonNotify.dc.html",
@@ -1178,6 +1607,44 @@
   "E-DiskWizard.dc.html",
   "E-Images.dc.html",
   "E-CronRun.dc.html",
-  "E-BackupItem.dc.html"
+  "E-BackupItem.dc.html",
+  "E-ConfirmDeploy.dc.html",
+  "E-ConfirmRestart.dc.html",
+  "E-ConfirmStop.dc.html",
+  "E-ConfirmStart.dc.html",
+  "E-ConfirmRollback.dc.html",
+  "E-ConfirmRemove.dc.html",
+  "E-ConfirmService.dc.html",
+  "E-ConfirmContainer.dc.html",
+  "E-ConfirmAdopt.dc.html",
+  "E-ConfirmHostRestart.dc.html",
+  "E-ConfirmHostOff.dc.html",
+  "E-ConfirmHostRemove.dc.html",
+  "E-ConfirmClean.dc.html",
+  "E-ConfirmImages.dc.html",
+  "E-ConfirmDisk.dc.html",
+  "E-ConfirmRuntime.dc.html",
+  "E-ConfirmSiteBack.dc.html",
+  "E-ConfirmNginx.dc.html",
+  "E-ConfirmPorts.dc.html",
+  "E-ConfirmCache.dc.html",
+  "E-ConfirmDbOnly.dc.html",
+  "E-ConfirmDbUpgrade.dc.html",
+  "E-ConfirmKey.dc.html",
+  "E-ConfirmUpdates.dc.html",
+  "E-ConfirmUpdatesAll.dc.html",
+  "E-ConfirmOutline.dc.html",
+  "E-ConfirmPlatform.dc.html",
+  "E-ConfirmRestore.dc.html",
+  "E-ConfirmToken.dc.html",
+  "E-ConfirmUninstall.dc.html",
+  "E-ConfirmApprove.dc.html",
+  "E-ConfirmApproveRemove.dc.html",
+  "E-ConfirmK8s.dc.html",
+  "E-JobShop.dc.html",
+  "E-JobBackup.dc.html",
+  "E-JobCron.dc.html",
+  "E-JobGateway.dc.html",
+  "E-JobRestore.dc.html"
  ]
 }
