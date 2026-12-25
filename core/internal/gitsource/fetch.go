@@ -32,6 +32,8 @@ import (
 	"github.com/go-git/go-git/v5/storage/memory"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/net/proxy"
+
+	"github.com/HazelnutParadise/hazelminx/core/internal/netguard"
 )
 
 // Errors a caller tells apart.
@@ -161,15 +163,11 @@ func allowLocal(ctx context.Context) bool { v, _ := ctx.Value(policyKey{}).(bool
 // (unless allowed for tests), link-local (cloud metadata), unspecified,
 // multicast and IPv4-mapped forms of them.
 func checkAddr(ip netip.Addr, local bool) error {
-	ip = ip.Unmap()
-	switch {
-	case ip.IsLoopback() && local:
+	if local && ip.Unmap().IsLoopback() {
 		return nil
-	case ip.IsLoopback(), ip.IsLinkLocalUnicast(), ip.IsLinkLocalMulticast(), ip.IsUnspecified(), ip.IsMulticast(), ip.IsInterfaceLocalMulticast():
-		return fmt.Errorf("%w: %s", ErrAddress, ip)
 	}
-	if ip.Is4() && ip.As4()[0] == 0 { // 0.0.0.0/8 reaches this host on Linux
-		return fmt.Errorf("%w: %s", ErrAddress, ip)
+	if netguard.NotLocal(ip) != nil {
+		return fmt.Errorf("%w: %s", ErrAddress, ip.Unmap())
 	}
 	return nil
 }

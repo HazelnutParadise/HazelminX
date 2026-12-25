@@ -539,15 +539,8 @@ async fn fetch(
         let said = |words: &[&str]| words.iter().any(|w| end.text.contains(w));
         return Err(if end.locked(manager, sysroot) {
             "another package manager is at work on this host; try again when it is done"
-        } else if said(&["signature is not available", "is not signed"]) {
-            match manager {
-                PackageManager::Apt => "the package index at this address is not signed",
-                PackageManager::Dnf => {
-                    "this source does not sign its package index; dnf would have to trust its key \
-                     for every source of the host"
-                }
-            }
         } else if said(&[
+            // Before the next one: apt calls such an index "not signed" too.
             "NO_PUBKEY",
             "BADSIG",
             "EXPKEYSIG",
@@ -558,6 +551,14 @@ async fn fetch(
             "signature verification error",
         ]) {
             "the package index at this address is not signed with this key"
+        } else if said(&["signature is not available", "is not signed"]) {
+            match manager {
+                PackageManager::Apt => "the package index at this address is not signed",
+                PackageManager::Dnf => {
+                    "this source does not sign its package index; dnf would have to trust its key \
+                     for every source of the host"
+                }
+            }
         } else {
             UNREADABLE
         });

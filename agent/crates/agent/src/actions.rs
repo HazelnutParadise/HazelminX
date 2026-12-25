@@ -49,6 +49,7 @@ pub fn sample_params(name: &str) -> Option<Map<String, Value>> {
         crate::units::NAME => Some(crate::units::sample_params()),
         crate::units::CONFIG => Some(crate::units::sample_config_params()),
         crate::packages::NAME => Some(crate::packages::sample_params()),
+        crate::packages::SOURCE => Some(crate::packages::sample_source_params()),
         _ => None,
     }
 }
@@ -116,6 +117,12 @@ pub fn specs() -> &'static [ActionSpec] {
             name: crate::packages::NAME,
             version: 1,
             validate: crate::packages::validate,
+            touches: crate::packages::touches,
+        },
+        ActionSpec {
+            name: crate::packages::SOURCE,
+            version: 1,
+            validate: crate::packages::validate_source,
             touches: crate::packages::touches,
         },
         #[cfg(feature = "test-actions")]

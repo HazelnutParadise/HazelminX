@@ -1049,11 +1049,13 @@ fn spawn_action(shared: Arc<Shared>, ticket: RunTicket) {
                 log,
             )
             .await
-        } else if ticket.action == crate::packages::NAME {
+        } else if ticket.action == crate::packages::NAME || ticket.action == crate::packages::SOURCE
+        {
             crate::packages::run(
                 &shared.privileged,
                 &ticket.request_id,
                 &ticket.job_id,
+                &ticket.action,
                 &ticket.params,
                 log,
             )

@@ -273,6 +273,10 @@ func run(args []string) error {
 	if err := engine.Register(hostpackages.Handler{S: packages}); err != nil {
 		return err
 	}
+	// Package sources (ticket 021.6).
+	if err := engine.Register(hostpackages.SourceHandler{S: packages}); err != nil {
+		return err
+	}
 	if err := engine.Register(composedeploy.RestoreHandler{D: deployer}); err != nil {
 		return err
 	}
@@ -324,6 +328,9 @@ func run(args []string) error {
 		return err
 	}
 	if err := changePlans.Register(hostpackages.PlanKind{S: packages}); err != nil {
+		return err
+	}
+	if err := changePlans.Register(hostpackages.SourcePlanKind{S: packages}); err != nil {
 		return err
 	}
 	if err := changePlans.Register(composedeploy.RestoreKind{D: deployer}); err != nil {

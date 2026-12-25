@@ -472,7 +472,8 @@ if command -v apt-get >/dev/null; then
   { command -v gpg && command -v python3 && command -v openssl && command -v apt-ftparchive && command -v update-ca-certificates; } || {
     apt-get update -qq; apt-get install -y -qq --no-install-recommends gnupg python3 openssl ca-certificates apt-utils dpkg-dev; }
 else
-  dnf -y -q install --allowerasing gnupg2 python3 openssl ca-certificates createrepo_c rpm-build
+  { command -v gpg && command -v python3 && command -v openssl && command -v createrepo_c && command -v rpmbuild; } ||
+    dnf -y -q install --allowerasing gnupg2 python3 openssl ca-certificates createrepo_c rpm-build
 fi >/dev/null 2>&1
 mkdir -p /srv/tls /srv/www/unsigned /srv/www/inside; cd /srv/tls
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout ca.key -out ca.pem -subj /CN=t-ca 2>/dev/null
@@ -514,6 +515,11 @@ class H(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(b)))
         self.end_headers()
         self.wfile.write(b)
+    def finish(self):
+        super().finish()
+        # apt 3 calls a connection that just ends a broken one.
+        try: self.connection.unwrap()
+        except OSError: pass
     def log_message(self, *a): pass
 s = http.server.ThreadingHTTPServer(("127.0.0.1", 443), H)
 c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -626,7 +632,9 @@ async fn a_source_is_trusted_with_its_own_key_alone() {
     sh("dpkg -P hzxhello || rpm -e hzxhello");
 
     // A source that stopped working does not keep the host from its updates.
-    sh("kill $(cat /srv/serve.pid); command -v dnf && dnf clean all");
+    sh(
+        "kill $(cat /srv/serve.pid); rm -rf /var/cache/dnf/hazelminx-t* /var/cache/libdnf5/hazelminx-t*",
+    );
     let u: PackageUpdates = read(json!({"kind": "list_package_updates"})).await;
     println!("UPDATES with a dead source: {}", u.updates.len());
     simulate(json!({"op": "install", "names": ["jq"]}))

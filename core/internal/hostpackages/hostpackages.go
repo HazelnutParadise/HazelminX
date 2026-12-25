@@ -13,6 +13,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strings"
@@ -22,6 +24,7 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostunits"
 	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
 	"github.com/HazelnutParadise/hazelminx/core/internal/jobs"
+	"github.com/HazelnutParadise/hazelminx/core/internal/netguard"
 	"github.com/HazelnutParadise/hazelminx/core/internal/nodes"
 	"github.com/HazelnutParadise/hazelminx/core/internal/plans"
 	"github.com/HazelnutParadise/hazelminx/core/internal/protocol"
@@ -67,7 +70,9 @@ const (
 	// At once on one host: readings for people looking, and simulations for
 	// plans. They wait for a turn apart, so neither holds up the other.
 	maxViews, maxDrafts = 2, 2
-	slotWait            = 20 * time.Second
+	// Signing keys fetched at once for the whole server.
+	maxFetches = 4
+	slotWait   = 20 * time.Second
 	// grantLifetime covers the way to the executor, which checks the grant
 	// before it waits for the package manager's lock.
 	grantLifetime = 5 * time.Minute
@@ -103,8 +108,13 @@ type Service struct {
 	// Now is the clock maintenance windows go by; nil is time.Now.
 	Now func() time.Time
 
-	once          sync.Once
-	views, drafts *hostunits.Slots
+	// KeyTransport and Resolve are for tests; nil reaches public addresses
+	// only.
+	KeyTransport http.RoundTripper
+	Resolve      func(ctx context.Context, host string) ([]netip.Addr, error)
+
+	once                   sync.Once
+	views, drafts, fetches *hostunits.Slots
 }
 
 var (
@@ -171,11 +181,28 @@ func (s *Service) View(ctx context.Context, fingerprint string, q protocol.Packa
 	return s.inTurn(ctx, false, fingerprint, q)
 }
 
+func (s *Service) start() {
+	s.views = &hostunits.Slots{Max: maxViews, Wait: slotWait}
+	s.drafts = &hostunits.Slots{Max: maxDrafts, Wait: slotWait}
+	s.fetches = &hostunits.Slots{Max: maxFetches, Wait: slotWait}
+}
+
+func (s *Service) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now()
+}
+
+func (s *Service) resolve(ctx context.Context, host string) ([]netip.Addr, error) {
+	if s.Resolve != nil {
+		return s.Resolve(ctx, host)
+	}
+	return netguard.ResolvePublic(ctx, host)
+}
+
 func (s *Service) inTurn(ctx context.Context, draft bool, fingerprint string, q protocol.PackageQuestion) (*protocol.PackagesReport, error) {
-	s.once.Do(func() {
-		s.views = &hostunits.Slots{Max: maxViews, Wait: slotWait}
-		s.drafts = &hostunits.Slots{Max: maxDrafts, Wait: slotWait}
-	})
+	s.once.Do(s.start)
 	slots := s.views
 	if draft {
 		slots = s.drafts
@@ -333,14 +360,20 @@ func (k PlanKind) target(ctx context.Context, raw json.RawMessage) (Params, host
 	if err != nil {
 		return p, hostunits.Node{}, plans.Target{}, err
 	}
-	n, err := k.S.Node(ctx, p.NodeID)
+	n, t, err := k.S.target(ctx, p.NodeID)
+	return p, n, t, err
+}
+
+// target is the host's package database.
+func (s *Service) target(ctx context.Context, node string) (hostunits.Node, plans.Target, error) {
+	n, err := s.Node(ctx, node)
 	if errors.Is(err, hostunits.ErrNoNode) {
-		return p, n, plans.Target{}, fmt.Errorf("%w: no such node", plans.ErrNotFound)
+		return n, plans.Target{}, fmt.Errorf("%w: no such node", plans.ErrNotFound)
 	}
 	if err != nil {
-		return p, n, plans.Target{}, err
+		return n, plans.Target{}, err
 	}
-	return p, n, plans.Target{Key: ResourceKind + ":" + n.ID, Kind: ResourceKind, ID: n.ID, Name: n.Name, Node: n.Fingerprint, NodeName: n.Name,
+	return n, plans.Target{Key: ResourceKind + ":" + n.ID, Kind: ResourceKind, ID: n.ID, Name: n.Name, Node: n.Fingerprint, NodeName: n.Name,
 		Scope: iam.Scope{Kind: iam.ScopeNode, ID: n.ID}, Version: 1}, nil
 }
 
@@ -367,15 +400,11 @@ func (k PlanKind) Draft(ctx context.Context, raw json.RawMessage) (*plans.Draft,
 		return d, nil
 	}
 	if p.When == WhenWindow {
-		now := time.Now
-		if k.S.Now != nil {
-			now = k.S.Now
-		}
 		if n.Window == nil {
 			check("maintenance-window", plans.CheckFailed, "this host has no maintenance window; set one first")
 			return d, nil
 		}
-		span, ok := n.Window.Current(now())
+		span, ok := n.Window.Current(k.S.now())
 		if !ok {
 			check("maintenance-window", plans.CheckFailed, "the host's maintenance window never opens; set it again")
 			return d, nil
