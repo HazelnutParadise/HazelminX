@@ -350,16 +350,42 @@ fn ini(text: &str) -> Vec<(String, HashMap<String, String>)> {
     out
 }
 
-pub async fn simulate(
-    runner: &dyn CommandRunner,
-    change: &PackageChange,
-) -> Result<PackageSimulation, ActionError> {
-    let (verb, names) = match change {
+/// The arguments of a change, the same for its simulation and for the real
+/// run.
+fn verb_and_names(change: &PackageChange) -> (&'static str, Option<&PackageNames>) {
+    match change {
         PackageChange::Install { names } => ("install", Some(names)),
         PackageChange::Upgrade { names } => ("upgrade", Some(names)),
         PackageChange::UpgradeAll {} => ("upgrade", None),
         PackageChange::Remove { names } => ("remove", Some(names)),
-    };
+    }
+}
+
+/// The real run (ticket 021.2). It keeps to the package lists the
+/// simulation just used. `-y` also accepts the signing key a source is set
+/// up with; the source was set up by an administrator.
+pub fn doing(change: &PackageChange) -> CommandSpec {
+    let (verb, names) = verb_and_names(change);
+    let spec = [
+        "-y",
+        "--setopt=metadata_expire=-1",
+        "--setopt=exit_on_lock=1",
+        "--setopt=protect_running_kernel=1",
+        verb,
+    ]
+    .iter()
+    .fold(CommandSpec::new(DNF), |s, a| s.arg(a));
+    names
+        .iter()
+        .flat_map(|n| n.iter())
+        .fold(spec, |s, n| s.arg(n))
+}
+
+pub async fn simulate(
+    runner: &dyn CommandRunner,
+    change: &PackageChange,
+) -> Result<PackageSimulation, ActionError> {
+    let (verb, names) = verb_and_names(change);
     let list: Vec<String> = names
         .iter()
         .flat_map(|n| n.iter())

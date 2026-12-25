@@ -104,6 +104,9 @@ impl Executor for HostExecutor {
                 Action::PackageSimulate { change } => {
                     handlers::packages::simulate(runner, &sysroot, change).await
                 }
+                Action::PackageApply { change, plan } => {
+                    handlers::packages::apply::apply(runner, &sysroot, sink, change, plan).await
+                }
                 // The same checks as `unit_control`: a name can be an alias of
                 // a unit that powers the host off.
                 Action::RestartService { unit } => {

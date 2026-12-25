@@ -10,6 +10,7 @@
 use crate::compose_manifest::{
     ComposeManifest, ComposeProjectName, EnvironmentId, RevisionId, Sha256Hex,
 };
+use crate::handlers::packages::apply::{self, PackagePlan};
 use crate::handlers::packages::{PackageChange, PackageQuery};
 use crate::handlers::unit_config::{self, UnitSettings};
 use crate::handlers::units::UnitVerb;
@@ -21,6 +22,8 @@ use sha2::{Digest, Sha256};
 
 pub const PERM_HOST_INFO_READ: &str = "host.info.read";
 pub const PERM_HOST_PACKAGES_READ: &str = "host.packages.read";
+/// Installing, updating and removing packages: their scripts run as root.
+pub const PERM_HOST_PACKAGES_MANAGE: &str = "host.packages.manage";
 pub const PERM_HOST_SERVICES_READ: &str = "host.services.read";
 pub const PERM_HOST_SERVICES_MANAGE: &str = "host.services.manage";
 /// Reading and changing unit settings. Its own permission: whoever can set
@@ -86,6 +89,12 @@ pub enum Action {
     PackageSources {},
     /// What a change would install, update and remove. Changes nothing.
     PackageSimulate { change: PackageChange },
+    /// Carries the change out, only if it still comes to exactly `plan`
+    /// (ticket 021.2).
+    PackageApply {
+        change: PackageChange,
+        plan: PackagePlan,
+    },
     /// `systemctl restart <unit>` followed by `systemctl is-active <unit>`.
     /// Targets and the units that change the host's power state are refused
     /// when the parameters are read.
@@ -162,6 +171,7 @@ impl Action {
         "package_show",
         "package_sources",
         "package_simulate",
+        "package_apply",
         "restart_service",
         "unit_list",
         "unit_inspect",
@@ -186,6 +196,7 @@ impl Action {
             Action::PackageShow { .. } => "package_show",
             Action::PackageSources {} => "package_sources",
             Action::PackageSimulate { .. } => "package_simulate",
+            Action::PackageApply { .. } => "package_apply",
             Action::RestartService { .. } => "restart_service",
             Action::UnitList {} => "unit_list",
             Action::UnitInspect { .. } => "unit_inspect",
@@ -222,6 +233,24 @@ impl Action {
             | Action::StorageUsage {}
             | Action::DiskHealth {}
             | Action::ComposeCheck { .. } => LedgerDecl::ReadOnly,
+            Action::PackageApply { plan, .. } => {
+                let all = |change: ChangeKind, names: &mut dyn Iterator<Item = PackageName>| {
+                    names
+                        .map(|name| Declared {
+                            target: Target::Package { name },
+                            change,
+                        })
+                        .collect::<Vec<_>>()
+                };
+                LedgerDecl::Changes(
+                    [
+                        all(ChangeKind::Install, &mut plan.install()),
+                        all(ChangeKind::Upgrade, &mut plan.upgrade()),
+                        all(ChangeKind::Remove, &mut plan.remove()),
+                    ]
+                    .concat(),
+                )
+            }
             Action::ComposeDeploy { manifest } => {
                 let project = manifest.project.as_str();
                 let path = |p: String| Target::Path {
@@ -353,6 +382,7 @@ impl Action {
                 let text = format!("{}:{}:{}", self.kind(), verb.verb(), unit.as_str());
                 Some(hex::encode(Sha256::digest(text.as_bytes())))
             }
+            Action::PackageApply { change, plan } => Some(apply::binding(change, plan)),
             // Bound to the unit, what the drop-in was and what it becomes.
             Action::UnitConfigWrite {
                 unit,
@@ -387,6 +417,7 @@ impl Action {
             | "package_show"
             | "package_sources"
             | "package_simulate" => Some(PERM_HOST_PACKAGES_READ),
+            "package_apply" => Some(PERM_HOST_PACKAGES_MANAGE),
             "restart_service" | "unit_control" => Some(PERM_HOST_SERVICES_MANAGE),
             "unit_list" | "unit_inspect" => Some(PERM_HOST_SERVICES_READ),
             "unit_config_read" | "unit_config_write" => Some(PERM_HOST_SERVICES_CONFIGURE),

@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use time::OffsetDateTime;
 
 pub const APT_CACHE: &str = "/usr/bin/apt-cache";
+pub const DPKG: &str = "/usr/bin/dpkg";
 const MANAGER: PackageManager = PackageManager::Apt;
 const LISTS: &str = "var/lib/apt/lists";
 const TARGET_FORMAT: &str = "$(SITE)|$(RELEASE)|$(COMPONENT)|$(TRUSTED)|$(SOURCESENTRY)";
@@ -445,8 +446,43 @@ fn stanzas(text: &str) -> Vec<Vec<&str>> {
     out
 }
 
+/// The real run (ticket 021.2). What the host's own settings may allow
+/// beyond the approved plan is set back, and a settings file the
+/// administrator edited stays in use.
+pub fn doing(change: &PackageChange, removes_nothing: bool) -> CommandSpec {
+    let mut spec = CommandSpec::new(APT_GET)
+        .env("DEBIAN_FRONTEND", "noninteractive")
+        .env("UCF_FORCE_CONFFOLD", "1")
+        .env("APT_LISTCHANGES_FRONTEND", "none")
+        // It would restart services nobody approved a restart of.
+        .env("NEEDRESTART_SUSPEND", "1")
+        .arg("-y");
+    for o in [
+        "quiet=1",
+        // The executor waits itself, and works the change out again after.
+        "DPkg::Lock::Timeout=0",
+        "Dpkg::Options::=--refuse-confnew",
+        "Dpkg::Options::=--force-confdef",
+        "Dpkg::Options::=--force-confold",
+        "APT::Get::Assume-No=false",
+        "APT::Get::Force-Yes=false",
+        "APT::Get::AllowUnauthenticated=false",
+        "APT::Get::Allow-Downgrades=false",
+        "APT::Get::Allow-Remove-Essential=false",
+        "APT::Get::Allow-Change-Held-Packages=false",
+        "APT::Get::Simulate=false",
+        "APT::Get::Download-Only=false",
+    ] {
+        spec = spec.arg("-o").arg(o);
+    }
+    if removes_nothing {
+        spec = spec.arg("--no-remove");
+    }
+    change_args(spec, change)
+}
+
 /// The arguments of a change, the same for its simulation and for the real
-/// run (ticket 021.2).
+/// run.
 fn change_args(spec: CommandSpec, change: &PackageChange) -> CommandSpec {
     let named = |spec: CommandSpec, names: &PackageNames| {
         names.iter().fold(spec.arg("--"), |s, n| s.arg(n))

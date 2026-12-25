@@ -137,3 +137,35 @@ pub struct PackageSimulation {
     /// Disk space used afterwards; negative when space is freed.
     pub disk_bytes: Option<i64>,
 }
+
+/// Which edition of a settings file a change put next to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SettingsEdition {
+    /// The package's new one. The administrator's own stays in use.
+    New,
+    /// The administrator's own. The package's is in use now.
+    Previous,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageSettings {
+    /// The settings file in use.
+    pub file: String,
+    /// The other edition, next to it.
+    pub copy: String,
+    pub edition: SettingsEdition,
+}
+
+/// What a finished change did, read from the package database afterwards.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackagesApplied {
+    pub manager: PackageManager,
+    pub install: Vec<PackageStep>,
+    pub upgrade: Vec<PackageStep>,
+    pub remove: Vec<PackageStep>,
+    /// Settings files with two editions now, for the administrator to compare.
+    pub settings: Vec<PackageSettings>,
+}

@@ -245,7 +245,8 @@ pub const PACKAGE_NAME_MAX: usize = 128;
 
 /// A distribution package name (dpkg or rpm), e.g. `docker-ce`,
 /// `libstdc++6`, `python3.12`. Starts with an alphanumeric byte; the rest is
-/// `[A-Za-z0-9+._-]`, which covers both naming policies.
+/// `[A-Za-z0-9+._-]`, which covers both naming policies, and may end in
+/// `:arch`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct PackageName(String);
@@ -270,7 +271,22 @@ impl TryFrom<String> for PackageName {
                 "package name must start with a letter or digit",
             ));
         }
-        if !value
+        // `libc6:i386`: a package of another architecture than the host's.
+        // `any` and `native` are apt's own words, not architectures.
+        let (name, arch) = match value.split_once(':') {
+            Some((n, a)) => (n, Some(a)),
+            None => (value.as_str(), None),
+        };
+        if arch.is_some_and(|a| {
+            !(2..=16).contains(&a.len())
+                || ["any", "all", "native"].contains(&a)
+                || !a
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        }) {
+            return Err(ParamError::new("package architecture is not one"));
+        }
+        if !name
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'.' | b'_' | b'-'))
         {
@@ -279,7 +295,7 @@ impl TryFrom<String> for PackageName {
             ));
         }
         // To apt a final '-' means "remove"; no package's name ends in one.
-        if value.ends_with('-') {
+        if name.ends_with('-') {
             return Err(ParamError::new("package name ends in '-'"));
         }
         Ok(PackageName(value))
@@ -501,6 +517,7 @@ mod tests {
             "libstdc++6",
             "python3.12",
             "nvidia_container_toolkit",
+            "libc6:i386",
             "0ad",
         ] {
             assert!(PackageName::try_from(ok.to_string()).is_ok(), "{ok}");
@@ -516,7 +533,11 @@ mod tests {
             "$(id)",
             "openssl-",
             "jq=1.7",
-            "jq:arm64",
+            "jq:any",
+            "jq:",
+            "jq:arm64:arm64",
+            "jq-:arm64",
+            "jq:arm64=1",
             &"a".repeat(PACKAGE_NAME_MAX + 1),
         ] {
             assert!(PackageName::try_from(bad.to_string()).is_err(), "{bad:?}");
