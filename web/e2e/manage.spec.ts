@@ -99,7 +99,7 @@ test("unsaved edits are asked about; the unit, the environments and the project 
     await expect(page.getByRole("menu")).toHaveCSS("opacity", "1");
     await shot(page, "manage-menu");
     await page.getByRole("menuitem", { name: "刪除環境" }).click();
-    const delEnv = page.getByRole("dialog", { name: "刪除環境 production" });
+    const delEnv = page.getByRole("dialog", { name: "刪除環境 production？" });
     await expect(delEnv.getByText("先移除 Compose 才能刪環境")).toBeVisible();
     await expect(delEnv.getByRole("button", { name: "刪除", exact: true })).toBeDisabled();
     await scanAt(page, "delete environment blocked");
@@ -113,14 +113,18 @@ test("unsaved edits are asked about; the unit, the environments and the project 
     await scanAt(page, "remove unit");
     await shot(page, "manage-remove-unit");
     await shot(page, "manage-remove-unit", 360);
+    await expect(rm.getByRole("button", { name: "移除", exact: true })).toBeDisabled();
+    const unitName = ((await rm.getByRole("heading").textContent()) ?? "")
+      .replace(/^移除 Compose /, "")
+      .replace(/？$/, "");
+    await rm.getByLabel(`輸入 ${unitName} 確認`).fill(unitName);
     await rm.getByRole("button", { name: "移除", exact: true }).click();
     await expect(page.getByRole("heading", { name: "匯入 Compose" })).toBeVisible();
     expect((await owner.get(`/management/v1/projects/${pid}/environments/${prod}/compose`)).status()).toBe(404);
 
-    // Now the environment can go, after its name is typed.
+    // Now the environment can go.
     await page.getByRole("button", { name: "環境 production 的更多操作" }).click();
     await page.getByRole("menuitem", { name: "刪除環境" }).click();
-    await delEnv.getByLabel("輸入 production 確認").fill("production");
     await shot(page, "manage-delete-env");
     await delEnv.getByRole("button", { name: "刪除", exact: true }).click();
     await expect(tabs.getByRole("link", { name: /^production/ })).toHaveCount(0);
@@ -146,19 +150,17 @@ test("unsaved edits are asked about; the unit, the environments and the project 
     // The project still has an environment: Core would refuse, and the dialog says so before asking.
     await page.getByRole("button", { name: `${renamed} 的更多操作` }).click();
     await page.getByRole("menuitem", { name: "刪除專案" }).click();
-    const delProject = page.getByRole("dialog", { name: `刪除專案 ${renamed}` });
+    const delProject = page.getByRole("dialog", { name: `刪除專案 ${renamed}？` });
     await expect(delProject.getByText("這個專案還有 1 個環境")).toBeVisible();
     await delProject.getByRole("button", { name: "取消" }).click();
     await page.getByRole("button", { name: "環境 preview 的更多操作" }).click();
     await page.getByRole("menuitem", { name: "刪除環境" }).click();
-    const delPreview = page.getByRole("dialog", { name: "刪除環境 preview" });
-    await delPreview.getByLabel("輸入 preview 確認").fill("preview");
+    const delPreview = page.getByRole("dialog", { name: "刪除環境 preview？" });
     await delPreview.getByRole("button", { name: "刪除", exact: true }).click();
     await expect(page.getByText("這個專案還沒有環境")).toBeVisible();
 
     await page.getByRole("button", { name: `${renamed} 的更多操作` }).click();
     await page.getByRole("menuitem", { name: "刪除專案" }).click();
-    await delProject.getByLabel(`輸入 ${renamed} 確認`).fill(renamed);
     await scanAt(page, "delete project");
     await shot(page, "manage-delete-project");
     await delProject.getByRole("button", { name: "刪除", exact: true }).click();

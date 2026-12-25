@@ -330,9 +330,8 @@ test.describe("with a real host running Docker", () => {
     await plan.getByRole("button", { name: "批准", exact: true }).click();
     const confirm = page.getByRole("dialog", { name: /^批准部署/ });
     await expect(confirm.getByText(hostName).first()).toBeVisible();
-    await expect(confirm.getByRole("button", { name: "批准 production" })).toBeDisabled();
+    await expect(confirm.locator(".hx-facts dt")).toHaveText(["會改什麼", "會不會中斷", "不受影響", "反悔的話"]);
     await scanScreen(page, errors, "approval dialog", "approve");
-    await confirm.getByLabel("輸入環境名稱 production 確認").fill("production");
     await confirm.getByRole("button", { name: "批准 production" }).click();
     await expect(plan.getByText("已批准").first()).toBeVisible();
     await plan.getByRole("button", { name: `部署到 ${hostName}` }).click();
@@ -354,7 +353,6 @@ test.describe("with a real host running Docker", () => {
     await expect(page.getByText("第 2 版")).toBeVisible();
     await preview.getByRole("button", { name: "建立部署計畫" }).click();
     await plan.getByRole("button", { name: "批准", exact: true }).click();
-    await confirm.getByLabel("輸入環境名稱 production 確認").fill("production");
     await confirm.getByRole("button", { name: "批准 production" }).click();
     await plan.getByRole("button", { name: `部署到 ${hostName}` }).click();
     await expect(job.getByText("失敗").first()).toBeVisible({ timeout: 300_000 });

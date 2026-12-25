@@ -102,6 +102,16 @@ function coreWith(nodes = [tw, jp, mini], role = "owner") {
 
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
 
+/** The four answers of a confirmation, by question (DESIGN.md 確認框的內容). */
+function factsOf(dialog: HTMLElement): Record<string, string> {
+  const out: Record<string, string> = {};
+  dialog.querySelectorAll(".hx-facts dt").forEach((dt) => {
+    out[dt.textContent ?? ""] = dt.nextElementSibling?.textContent ?? "";
+  });
+  return out;
+}
+const QUESTIONS = ["會改什麼", "會不會中斷", "不受影響", "反悔的話"];
+
 describe("host list", () => {
   it("shows each host's status, last contact, certificate and what has not reached it", async () => {
     coreWith();
@@ -477,7 +487,7 @@ describe("host actions", () => {
       },
     }));
     const { u, dialog } = await openAction("hazel-tw-01", "進入維護");
-    expect(within(dialog).getByText("從現在起，這台主機的新工作會被擋下。")).toBeInTheDocument();
+    expect(within(dialog).getByText(/從現在起，這台主機的新工作會被擋下。/)).toBeInTheDocument();
     await u.type(within(dialog).getByLabelText("原因"), "kernel");
     await u.click(within(dialog).getByRole("button", { name: "進入維護 hazel-tw-01" }));
     const done = await screen.findByRole("dialog", { name: "hazel-tw-01 已進入維護" });
@@ -505,8 +515,8 @@ describe("host actions", () => {
     const core = coreWith();
     core.on(`POST ${B}/nodes/jp-02/rotate-certificate`, { status: 200, body: { node: jp } });
     const { u, dialog } = await openAction("hazel-jp-02", "輪替憑證");
-    expect(within(dialog).getByText("主機不在線，新憑證會在它下次連線時送出。")).toBeInTheDocument();
-    expect(within(dialog).getByText("新憑證送達且主機用它連線之前，新舊兩張都有效。")).toBeInTheDocument();
+    expect(within(dialog).getByText(/主機不在線，新憑證會在它下次連線時送出。/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/新憑證送達且主機用它連線之前，新舊兩張都有效。/)).toBeInTheDocument();
     await u.click(within(dialog).getByRole("button", { name: "輪替 hazel-jp-02 的憑證" }));
     await waitFor(() => expect(core.callsTo(`POST ${B}/nodes/jp-02/rotate-certificate`)).toHaveLength(1));
   });
@@ -515,11 +525,11 @@ describe("host actions", () => {
     const core = coreWith();
     core.on(`POST ${B}/nodes/jp-02/revoke`, { status: 200, body: { node: { ...jp, state: "revoked" } } });
     const { u, dialog } = await openAction("hazel-jp-02", "撤銷");
-    for (const s of ["之後它再也連不回來。", "送給它的新工作一律被擋下。"])
+    for (const s of [/之後它再也連不回來。/, /送給它的新工作一律被擋下。/])
       expect(within(dialog).getByText(s)).toBeInTheDocument();
     // Not connected: nothing is cut off now, the revocation waits for its next connection.
     expect(within(dialog).getByText(/下次連線時送達/)).toBeInTheDocument();
-    expect(within(dialog).queryByText("這台主機的連線立刻中斷。")).toBeNull();
+    expect(within(dialog).queryByText(/這台主機的連線立刻中斷/)).toBeNull();
     const confirm = within(dialog).getByRole("button", { name: "撤銷 hazel-jp-02" });
     expect(confirm).toBeDisabled();
     await u.type(within(dialog).getByLabelText("輸入 hazel-jp-02 確認"), "hazel-jp-0");
@@ -532,10 +542,32 @@ describe("host actions", () => {
     );
   });
 
+  it.each([
+    ["進入維護", "讓 hazel-tw-01 進入維護？"],
+    ["輪替憑證", "輪替 hazel-tw-01 的憑證？"],
+    ["撤銷", "撤銷 hazel-tw-01？"],
+    ["不再管理", "不再管理 hazel-tw-01？"],
+  ])("%s names the host and answers the four questions", async (action, title) => {
+    coreWith();
+    const { dialog } = await openAction("hazel-tw-01", action);
+    expect(dialog).toHaveAccessibleName(title);
+    const facts = factsOf(dialog);
+    expect(Object.keys(facts)).toEqual(QUESTIONS);
+    for (const q of QUESTIONS) expect(facts[q], q).not.toBe("");
+  });
+
+  it("offers maintenance as the safer way next to revoking, and nothing is revoked by taking it", async () => {
+    const core = coreWith();
+    const { u, dialog } = await openAction("hazel-tw-01", "撤銷");
+    await u.click(within(dialog).getByRole("button", { name: "改成進入維護" }));
+    expect(await screen.findByRole("dialog", { name: "讓 hazel-tw-01 進入維護？" })).toBeInTheDocument();
+    expect(core.callsTo(`POST ${B}/nodes/tw-01/revoke`)).toHaveLength(0);
+  });
+
   it("tells a connected host's revocation cuts it off now, without the not-connected line", async () => {
     coreWith();
     const { dialog } = await openAction("hazel-tw-01", "撤銷");
-    expect(within(dialog).getByText("這台主機的連線立刻中斷。")).toBeInTheDocument();
+    expect(within(dialog).getByText(/這台主機的連線立刻中斷/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/下次連線時送達/)).toBeNull();
   });
 
@@ -553,7 +585,7 @@ describe("host actions", () => {
       expect(r).toBeDisabled();
       expect(r).toHaveAccessibleDescription(`目前做不到：HazelminX 伺服器還沒有這項動作，由票 ${ticket} 提供。`);
     }
-    expect(within(dialog).getByText(/主機本身、Agent 與上面的應用都不會被動到/)).toBeInTheDocument();
+    expect(within(dialog).getByText("主機本身、Agent 和上面的應用與資料")).toBeInTheDocument();
     await u.click(within(dialog).getByRole("button", { name: "不再管理 hazel-tw-01" }));
     await waitFor(() => expect(core.callsTo(`POST ${B}/nodes/tw-01/remove`)[0]!.body).toEqual({ mode: "unmanage" }));
   });
@@ -910,13 +942,21 @@ describe("restart and power off (SYS-010)", () => {
     expect(
       await within(dialog).findByText("HazelminX 伺服器也在這台主機上。主機回來之前，整個平台都無法使用。"),
     ).toBeInTheDocument();
+    const facts = factsOf(dialog);
+    expect(Object.keys(facts)).toEqual(QUESTIONS);
+    expect(facts["會不會中斷"]).toContain("shop 會中斷，直到主機開回來。");
+    expect(facts["會不會中斷"]).toContain("1 個還沒跑完的工作會被中斷。");
+    // The lists behind the sentence are closed until asked for.
+    const more = within(dialog).getByText("看細節").closest("details")!;
+    expect(more.open).toBe(false);
+    await u.click(within(dialog).getByText("看細節"));
+    expect(more.open).toBe(true);
     expect(within(dialog).getByRole("link", { name: "compose.deploy" })).toHaveAttribute("href", "/jobs/job-9");
-    expect(within(dialog).getByText("shop")).toBeInTheDocument();
     expect(within(dialog).getByText("會被中斷的工作（1）")).toBeInTheDocument();
     expect(core.callsTo(`POST ${B}/change-plans`)).toHaveLength(0);
 
     await u.click(within(dialog).getByRole("button", { name: "產生計畫" }));
-    const review = await screen.findByRole("dialog", { name: "確認重新開機 hazel-tw-01" });
+    const review = await screen.findByRole("dialog", { name: "重新開機 hazel-tw-01？確認計畫" });
     expect(core.callsTo(`POST ${B}/change-plans`)[0]!.body).toEqual({
       kind: "host.power",
       params: { nodeId: "tw-01", mode: "reboot" },
@@ -931,13 +971,44 @@ describe("restart and power off (SYS-010)", () => {
     expect(review.textContent).not.toContain("still at work");
     expect(core.callsTo(`POST ${B}/change-plans/plan_1/approve`)).toHaveLength(0);
 
-    await u.click(within(review).getByRole("button", { name: "批准並執行" }));
+    await u.click(within(review).getByRole("button", { name: "重新開機" }));
     const sent = await screen.findByRole("dialog", { name: "已送出重新開機：hazel-tw-01" });
     expect(core.callsTo(`POST ${B}/change-plans/plan_1/approve`)[0]!.body).toEqual({ digest: "sha256:abc" });
     const run = core.callsTo(`POST ${B}/change-plans/plan_1/execute`)[0]!.body as { digest: string; requestId: string };
     expect(run.digest).toBe("sha256:abc");
     expect(run.requestId).toMatch(/\S{8,}/);
     expect(within(sent).getByRole("link", { name: "查看這個工作" })).toHaveAttribute("href", "/jobs/job-77");
+  });
+
+  it("an application name with hidden direction characters is marked in the sentence, not obeyed", async () => {
+    const core = coreWith();
+    const evil = "shop\u202egnp.<img src=x onerror=alert(1)>";
+    core.on(`GET ${B}/nodes/tw-01/power-impact`, () => ({
+      status: 200,
+      body: { ...impact, applications: [{ unitId: "u1", composeProject: evil, revision: "r", deployedAt: NOW }] },
+    }));
+    const { dialog } = await openAction("hazel-tw-01", "重新開機");
+    await waitFor(() => expect(factsOf(dialog)["會不會中斷"]).toContain("onerror"));
+    expect(dialog.textContent).not.toContain("\u202e");
+    expect(dialog.querySelector("img")).toBeNull();
+  });
+
+  it("powering off says it cannot be switched on from here and offers a restart instead", async () => {
+    const core = coreWith();
+    core.on(`GET ${B}/nodes/tw-01/power-impact`, () => ({ status: 200, body: { ...impact, hostsPlatform: "no" } }));
+    core.on(`POST ${B}/change-plans`, () => ({ status: 201, body: plan([]) }));
+    const { u, dialog } = await openAction("hazel-tw-01", "關機");
+    expect(within(dialog).getByText(/沒辦法從遠端把它打開/)).toBeInTheDocument();
+    await waitFor(() => expect(factsOf(dialog)["會不會中斷"]).toContain("shop 會打不開，直到有人把主機開機。"));
+    await u.click(within(dialog).getByRole("button", { name: "改成重新開機" }));
+    const restart = await screen.findByRole("dialog", { name: "重新開機 hazel-tw-01？" });
+    await u.click(await within(restart).findByRole("button", { name: "產生計畫" }));
+    await waitFor(() =>
+      expect(core.callsTo(`POST ${B}/change-plans`)[0]!.body).toEqual({
+        kind: "host.power",
+        params: { nodeId: "tw-01", mode: "reboot" },
+      }),
+    );
   });
 
   it("does not let a plan be made when what stops cannot be read", async () => {
@@ -948,6 +1019,7 @@ describe("restart and power off (SYS-010)", () => {
     }));
     const { dialog } = await openAction("hazel-tw-01", "關機");
     expect(await within(dialog).findByText("讀不到這台主機上的工作與應用，不能繼續。請稍後再試。")).toBeInTheDocument();
+    expect(factsOf(dialog)["會不會中斷"]).toBe("不知道，讀不到這台主機上的工作與應用。");
     expect(within(dialog).getByRole("button", { name: "產生計畫" })).toBeDisabled();
     expect(core.callsTo(`POST ${B}/change-plans`)).toHaveLength(0);
   });
@@ -963,13 +1035,13 @@ describe("restart and power off (SYS-010)", () => {
       body: plan([{ id: "boot-id-known", status: "failed", detail: "the host has not reported which boot it is in" }]),
     }));
     const { u, dialog } = await openAction("hazel-tw-01", "重新開機");
-    expect(await within(dialog).findByText("目前沒有工作在這台主機上執行。")).toBeInTheDocument();
-    expect(within(dialog).getByText("這台主機上沒有部署應用。")).toBeInTheDocument();
+    expect(await within(dialog).findAllByText("目前沒有工作在這台主機上執行。")).not.toHaveLength(0);
+    expect(factsOf(dialog)["會不會中斷"]).toContain("這台主機上沒有部署應用。");
     await u.click(within(dialog).getByRole("button", { name: "產生計畫" }));
-    const review = await screen.findByRole("dialog", { name: "確認重新開機 hazel-tw-01" });
+    const review = await screen.findByRole("dialog", { name: "重新開機 hazel-tw-01？確認計畫" });
     expect(within(review).getByText("有檢查沒通過，這個計畫不能執行。")).toBeInTheDocument();
     expect(within(review).getByText(/請先更新主機上的 Agent/)).toBeInTheDocument();
-    expect(within(review).getByRole("button", { name: "批准並執行" })).toBeDisabled();
+    expect(within(review).getByRole("button", { name: "重新開機" })).toBeDisabled();
   });
 
   it("points to the approvals list when this account may not approve the plan", async () => {
@@ -982,8 +1054,8 @@ describe("restart and power off (SYS-010)", () => {
     }));
     const { u, dialog } = await openAction("hazel-tw-01", "重新開機");
     await u.click(await within(dialog).findByRole("button", { name: "產生計畫" }));
-    const review = await screen.findByRole("dialog", { name: "確認重新開機 hazel-tw-01" });
-    await u.click(within(review).getByRole("button", { name: "批准並執行" }));
+    const review = await screen.findByRole("dialog", { name: "重新開機 hazel-tw-01？確認計畫" });
+    await u.click(within(review).getByRole("button", { name: "重新開機" }));
     expect(await within(review).findByRole("link", { name: "到「待批准」查看" })).toHaveAttribute(
       "href",
       "/activity/approvals",
@@ -1004,10 +1076,10 @@ describe("restart and power off (SYS-010)", () => {
     );
     const { u, dialog } = await openAction("hazel-tw-01", "重新開機");
     await u.click(await within(dialog).findByRole("button", { name: "產生計畫" }));
-    const review = await screen.findByRole("dialog", { name: "確認重新開機 hazel-tw-01" });
-    await u.click(within(review).getByRole("button", { name: "批准並執行" }));
+    const review = await screen.findByRole("dialog", { name: "重新開機 hazel-tw-01？確認計畫" });
+    await u.click(within(review).getByRole("button", { name: "重新開機" }));
     await within(review).findByRole("alert");
-    await u.click(within(review).getByRole("button", { name: "批准並執行" }));
+    await u.click(within(review).getByRole("button", { name: "重新開機" }));
     await screen.findByRole("dialog", { name: "已送出重新開機：hazel-tw-01" });
     expect(core.callsTo(`POST ${B}/change-plans/plan_1/approve`)).toHaveLength(1);
     const sent = core
@@ -1028,14 +1100,16 @@ describe("restart and power off (SYS-010)", () => {
     core.on(`GET ${B}/change-plans/plan_1`, () => ({ status: 200, body: waiting }));
     core.on(`POST ${B}/change-plans/plan_1/approve`, () => ({ status: 200, body: waiting }));
     core.on(`POST ${B}/change-plans/plan_1/execute`, () => ({ status: 202, body: { jobId: "job-80" } }));
+    core.on(`GET ${B}/nodes/tw-01/power-impact`, () => ({ status: 200, body: impact }));
     const router = renderAt("/nodes/tw-01?power-plan=plan_1");
-    const review = await screen.findByRole("dialog", { name: "確認關機 hazel-tw-01" });
+    const review = await screen.findByRole("dialog", { name: "關機 hazel-tw-01？確認計畫" });
     expect(within(review).getByText("有工作還在這台主機上執行，會被中斷。")).toBeInTheDocument();
     // The plan is already made: nothing new is asked of Core before the approval.
     expect(core.callsTo(`POST ${B}/change-plans`)).toHaveLength(0);
-    expect(core.callsTo(`GET ${B}/nodes/tw-01/power-impact`)).toHaveLength(0);
+    // Whoever approves sees what is cut off, read now and not taken from the plan.
+    await waitFor(() => expect(factsOf(review)["會不會中斷"]).toContain("shop 會打不開，直到有人把主機開機。"));
     const u = userEvent.setup();
-    await u.click(within(review).getByRole("button", { name: "批准並執行" }));
+    await u.click(within(review).getByRole("button", { name: "關機" }));
     const sent = await screen.findByRole("dialog", { name: "已送出關機：hazel-tw-01" });
     expect(core.callsTo(`POST ${B}/change-plans/plan_1/approve`)[0]!.body).toEqual({ digest: "sha256:abc" });
     await u.click(within(sent).getByRole("button", { name: "完成" }));
@@ -1087,16 +1161,16 @@ describe("restart and power off (SYS-010)", () => {
     expect(item).toHaveFocus();
     await u.keyboard("{Enter}");
 
-    const first = await screen.findByRole("dialog", { name: "重新開機 hazel-tw-01" });
+    const first = await screen.findByRole("dialog", { name: "重新開機 hazel-tw-01？" });
     // The dialog takes the focus, so the next keys act inside it and not on the page behind.
     await focusIn(first);
     await tabTo(await within(first).findByRole("button", { name: "產生計畫" }));
     await u.keyboard("{Enter}");
-    const review = await screen.findByRole("dialog", { name: "確認重新開機 hazel-tw-01" });
+    const review = await screen.findByRole("dialog", { name: "重新開機 hazel-tw-01？確認計畫" });
     // Enter on the button that made the plan must not carry over to the one that runs it.
     expect(core.callsTo(`POST ${B}/change-plans/plan_1/approve`)).toHaveLength(0);
     await focusIn(review);
-    await tabTo(within(review).getByRole("button", { name: "批准並執行" }));
+    await tabTo(within(review).getByRole("button", { name: "重新開機" }));
     await u.keyboard("{Enter}");
     const sent = await screen.findByRole("dialog", { name: "已送出重新開機：hazel-tw-01" });
     await focusIn(sent);

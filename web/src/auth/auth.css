@@ -397,6 +397,17 @@
   border-radius: 16px;
   background: var(--color-kumo-base);
   box-shadow: none;
+  /* The frame is fixed 32px from the top (64px from 640px wide): what does not fit scrolls inside it, and the
+     row of buttons stays in view. Without this the buttons of a tall dialog are out of reach. */
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+  /* Room for a focus ring above the focused field, and for the row of buttons (73px) below it. */
+  scroll-padding-block: 8px 76px;
+}
+@media (min-width: 640px) {
+  .hx-dialog {
+    max-height: calc(100dvh - 128px);
+  }
 }
 /* The library's backdrop is a pale tint; the boards dim the page with the scrim (DESIGN.md Elevation & Depth). */
 .fixed.inset-0.bg-kumo-recessed {
@@ -436,6 +447,9 @@
   gap: 8px;
   padding: 14px 16px 14px 24px;
   border-top: 1px solid var(--color-kumo-line);
+  position: sticky;
+  bottom: 0;
+  background: var(--color-kumo-base);
 }
 /* Last in the document, so opening a dialog still puts the focus on its first field. */
 .hx-dialog-x.hx-ib {
@@ -453,6 +467,7 @@
   font-size: 13px;
 }
 .hx-dialog-ask .hx-dialog-actions {
+  position: static;
   padding: 0;
   border: 0;
 }

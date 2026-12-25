@@ -89,23 +89,13 @@ for (const width of [1440, 360] as const) {
         await page.keyboard.press("ArrowDown");
       await expect(del).toBeFocused();
       await page.keyboard.press("Enter");
-      const confirm = page.getByRole("dialog", { name: `刪除專案 ${name}` });
+      const confirm = page.getByRole("dialog", { name: `刪除專案 ${name}？` });
       await expect(confirm).toBeVisible();
       const destroy = confirm.getByRole("button", { name: "刪除", exact: true });
 
-      // Before the name is typed the destructive button is off, and Enter in the field deletes nothing.
-      await expect(destroy).toBeDisabled();
-      const field = confirm.getByLabel(`輸入 ${name} 確認`);
-      await tabTo(page, field, browserName, "to the confirmation field");
-      await page.keyboard.type("not-the-name");
-      await page.keyboard.press("Enter");
-      await expect(destroy).toBeDisabled();
+      // Opening the confirmation deletes nothing; the button is reached with Tab.
+      await expect(confirm.locator(".hx-facts dt")).toHaveCount(4);
       expect((await owner.get(`/management/v1/projects/${id}`)).status(), "still there").toBe(200);
-
-      // With the name typed, the button can be reached and pressed.
-      await page.keyboard.press("ControlOrMeta+a");
-      await page.keyboard.type(name);
-      await expect(destroy).toBeEnabled();
       await tabTo(page, destroy, browserName, "to 刪除");
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/projects$/);

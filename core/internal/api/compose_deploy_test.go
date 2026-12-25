@@ -491,3 +491,47 @@ func TestComposeRestoreBringsBackAnEarlierDeploymentThroughAPlan(t *testing.T) {
 		t.Fatalf("restoring the restored revision again: %d %s", r.Code, r.Raw)
 	}
 }
+
+// Removing the unit takes its files, secrets and deployment records with
+// it, so it waits until no deployment is, or may be, at work on the host
+// (ticket 132, bughunter): before this check the record of a deployment in
+// flight vanished and its outcome was lost.
+func TestComposeUnitIsNotRemovedWhileItsDeploymentMayStillRun(t *testing.T) {
+	h := newComposeDeployHarness(t, webCompose)
+	h.agent.disconnect = true
+	pl := h.approve(t, h.plan(t))
+	r := h.owner.do(http.MethodPost, "/management/v1/change-plans/"+pl["id"].(string)+"/execute",
+		map[string]any{"digest": pl["digest"], "requestId": "deploy-remove"}, nil)
+	id := r.Body["jobId"].(string)
+	if j := h.waitJob(t, id); j["state"] != "unknown" {
+		t.Fatalf("job: %v", j["state"])
+	}
+	match := etag(h.owner.do(http.MethodGet, h.ubase, nil, nil))
+	r = h.owner.do(http.MethodDelete, h.ubase, nil, match)
+	if r.Code != http.StatusConflict || !strings.Contains(r.Raw, CodeResourceReferenced) || !strings.Contains(r.Raw, id) {
+		t.Fatalf("remove during a deployment: %d %s", r.Code, r.Raw)
+	}
+	if r = h.owner.do(http.MethodGet, h.ubase+"/deployments", nil, nil); len(r.Body["deployments"].([]any)) != 1 {
+		t.Fatalf("the deployment record is gone: %s", r.Raw)
+	}
+	if _, err := h.engine.Reconcile(context.Background(), id, []jobs.StepReport{{Index: 1, Started: true, Completed: true}}); err != nil {
+		t.Fatal(err)
+	}
+	h.waitState(t, id, "succeeded")
+	if r = h.owner.do(http.MethodDelete, h.ubase, nil, match); r.Code != http.StatusNoContent {
+		t.Fatalf("remove after the deployment ended: %d %s", r.Code, r.Raw)
+	}
+}
+
+func (h *composeDeployHarness) waitState(t *testing.T, id, want string) {
+	t.Helper()
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		r := h.owner.do(http.MethodGet, "/management/v1/jobs/"+id, nil, nil)
+		if obj(r.Body["job"])["state"] == want {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("job %s never became %s: %s", id, want, r.Raw)
+		}
+	}
+}
