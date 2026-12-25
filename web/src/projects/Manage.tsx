@@ -1,13 +1,12 @@
 import { Button } from "@cloudflare/kumo/components/button";
-import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
 import { Input } from "@cloudflare/kumo/components/input";
-import { DotsThreeIcon, LockIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
+import { ActionMenu } from "../components/ActionMenu";
 import { AppDialog } from "../components/AppDialog";
 import { VersionConflict } from "../components/VersionConflict";
 import { usePlatformBlock } from "../shell/platform";
@@ -36,32 +35,20 @@ export function ManageMenu({
   need: string;
   onAction: (a: ManageAction) => void;
 }) {
-  const { t } = useTranslation();
   const blocked = usePlatformBlock();
-  const locked = allowed === false || !!blocked;
+  const locked = blocked ?? (allowed === false ? need : null);
   return (
-    <DropdownMenu>
-      <DropdownMenu.Trigger
-        render={
-          <button type="button" className="hx-ib hx-ib--line" aria-label={label} title={t("projects.manage.more")}>
-            <DotsThreeIcon size={18} aria-hidden="true" />
-          </button>
-        }
-      />
-      <DropdownMenu.Content align="end">
-        {actions.map((a) => (
-          <DropdownMenu.Item key={a.key} disabled={allowed !== true || !!blocked} onClick={() => onAction(a.key)}>
-            {locked && <LockIcon size={14} aria-hidden="true" />}
-            {a.label}
-          </DropdownMenu.Item>
-        ))}
-        {locked && (
-          <div className="hx-menu-note" role="note">
-            {blocked ?? need}
-          </div>
-        )}
-      </DropdownMenu.Content>
-    </DropdownMenu>
+    <ActionMenu
+      label={label}
+      actions={actions.map((a) => ({
+        key: a.key,
+        label: a.label,
+        danger: a.key !== "edit",
+        locked,
+        disabled: allowed === undefined,
+        onSelect: () => onAction(a.key),
+      }))}
+    />
   );
 }
 

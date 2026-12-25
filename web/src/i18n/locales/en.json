@@ -57,7 +57,8 @@
       "project": "Project",
       "environment": "Environment"
     },
-    "legal": "Legal and licences"
+    "legal": "Legal and licences",
+    "jobsRunning": "{{n}} running"
   },
   "hostBar": {
     "label": "Host status",
@@ -2479,5 +2480,8 @@
       "licence": "Licence",
       "use": "Used for"
     }
+  },
+  "menu": {
+    "more": "More actions"
   }
 }

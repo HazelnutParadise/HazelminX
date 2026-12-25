@@ -18,6 +18,7 @@ import { useShellStatus } from "../app/shellStatus";
 import { LANGUAGES, setLanguage, type LanguageCode } from "../i18n";
 import { setMode, useMode } from "../prefs/mode";
 import { CommandSearch } from "./CommandSearch";
+import { MobileNav } from "./MobileNav";
 import { LEGAL_PATH } from "../legal/paths";
 
 function JobsLink() {
@@ -26,13 +27,9 @@ function JobsLink() {
   const shown = jobs !== undefined && jobs > 0;
   const label = shown ? `${t("shell.jobs")} · ${t("shell.jobsCount", { count: jobs })}` : t("shell.jobs");
   return (
-    <Link className="hx-ib" to={PAGES.activity.path} aria-label={label} title={label}>
+    <Link className={shown ? "hx-ib hx-ib--jobs" : "hx-ib"} to={PAGES.activity.path} aria-label={label} title={label}>
       <CircleNotchIcon size={18} aria-hidden="true" />
-      {shown && (
-        <b className="hx-badge hx-badge--accent" aria-hidden="true">
-          {jobs > 99 ? "99+" : jobs}
-        </b>
-      )}
+      {shown && <span aria-hidden="true">{t("shell.jobsRunning", { n: jobs > 99 ? "99+" : jobs })}</span>}
     </Link>
   );
 }
@@ -48,7 +45,7 @@ function AttentionLink() {
     <Link className="hx-ib" to={PAGES.monitoring.path} aria-label={label} title={label}>
       <BellIcon size={18} aria-hidden="true" />
       {shown && (
-        <b className="hx-badge hx-badge--danger" aria-hidden="true">
+        <b className="hx-attention" aria-hidden="true">
           {attention > 99 ? "99+" : attention}
         </b>
       )}
@@ -87,7 +84,7 @@ function LanguageItems() {
   );
 }
 
-/** Signed-out top bar: language gets its own menu because there is no account menu. */
+/** Signed-out top bar: theme and language get its own menu because there is no account menu. */
 function LanguageMenu() {
   const { t } = useTranslation();
   return (
@@ -99,15 +96,32 @@ function LanguageMenu() {
           </button>
         }
       />
-      <DropdownMenu.Content align="end">
+      <DropdownMenu.Content align="end" className="hx-menu">
         <LanguageItems />
       </DropdownMenu.Content>
     </DropdownMenu>
   );
 }
 
+/** Up to two letters for the avatar: first letters of two words, else the start of the name. */
+function initials(name: string): string {
+  const words = name
+    .trim()
+    .split(/[\s._-]+/)
+    .filter(Boolean);
+  const [a, b] = words;
+  const two =
+    a && b
+      ? Array.from(a)[0]! + Array.from(b)[0]!
+      : Array.from(a ?? "?")
+          .slice(0, 2)
+          .join("");
+  return two.toUpperCase();
+}
+
 function UserMenu() {
   const { t, i18n } = useTranslation();
+  const mode = useMode();
   const navigate = useNavigate();
   const { user } = useShellStatus();
   const label = user ? `${user.name} · ${user.role}` : t("shell.account");
@@ -118,12 +132,17 @@ function UserMenu() {
       <DropdownMenu.Trigger
         render={
           <button type="button" className="hx-ib hx-user" aria-label={label}>
-            <UserCircleIcon size={18} aria-hidden="true" />
-            {user && <span className="hx-user-name">{user.name}</span>}
+            {user ? (
+              <span className="hx-avatar" aria-hidden="true">
+                {initials(user.name)}
+              </span>
+            ) : (
+              <UserCircleIcon size={18} aria-hidden="true" />
+            )}
           </button>
         }
       />
-      <DropdownMenu.Content align="end">
+      <DropdownMenu.Content align="end" className="hx-menu">
         {user && (
           <div className="hx-menu-head">
             <strong>{user.name}</strong>
@@ -133,11 +152,17 @@ function UserMenu() {
         <DropdownMenu.Item icon={LockKeyIcon} onClick={() => void navigate(PAGES.accountSecurity.path)}>
           {t("shell.accountSecurity")}
         </DropdownMenu.Item>
+        <DropdownMenu.Item
+          icon={mode === "dark" ? SunIcon : MoonIcon}
+          onClick={() => setMode(mode === "dark" ? "light" : "dark")}
+        >
+          {mode === "dark" ? t("shell.toLight") : t("shell.toDark")}
+        </DropdownMenu.Item>
         <DropdownMenu.Sub>
           <DropdownMenu.SubTrigger icon={GlobeIcon}>
             {t("shell.languageCurrent", { language: languageLabel })}
           </DropdownMenu.SubTrigger>
-          <DropdownMenu.SubContent>
+          <DropdownMenu.SubContent className="hx-menu">
             <LanguageItems />
           </DropdownMenu.SubContent>
         </DropdownMenu.Sub>
@@ -168,10 +193,11 @@ function Brand({ collapsed }: { collapsed: boolean }) {
 }
 
 /**
- * Top bar (DESIGN.md Layout): brand, ⌘K search, running jobs (opens 活動), the needs-attention bell (opens 監控),
- * theme and the account menu. Phones put search on row two.
+ * Top bar (DESIGN.md Layout): brand, ⌘K search, running jobs (opens 活動), the needs-attention bell (opens 監控)
+ * and the account menu, which also holds theme and language. Up to 900px wide the navigation button takes the
+ * brand's place and search is an icon, so everything stays on one row at 360px.
  */
-export function TopBar({ collapsed = false }: { collapsed?: boolean }) {
+export function TopBar({ collapsed = false, mobile = false }: { collapsed?: boolean; mobile?: boolean }) {
   const { signedOut } = useShellStatus();
 
   if (signedOut) {
@@ -188,12 +214,11 @@ export function TopBar({ collapsed = false }: { collapsed?: boolean }) {
 
   return (
     <header className="hx-top">
-      <Brand collapsed={collapsed} />
+      {mobile ? <MobileNav /> : <Brand collapsed={collapsed} />}
       <CommandSearch />
       <div className="hx-tright">
         <JobsLink />
         <AttentionLink />
-        <ThemeButton />
         <UserMenu />
       </div>
     </header>

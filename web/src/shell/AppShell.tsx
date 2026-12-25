@@ -7,15 +7,14 @@ import { useShellStatus } from "../app/shellStatus";
 import { HostBar } from "../components/HostBar";
 import { PREF_KEYS, readPref, writePref } from "../prefs/storage";
 import { useMediaQuery } from "./useMediaQuery";
-import { MobileNav } from "./MobileNav";
 import { DegradationBanner } from "./DegradationBanner";
 import { OfflineBanner, PageSkeleton } from "./PageStates";
 import { SideNav } from "./SideNav";
 import { TopBar } from "./TopBar";
 import "./shell.css";
 
-/** Below this width the sidebar becomes a horizontal chip row (DESIGN.md Layout). */
-export const MOBILE_QUERY = "(max-width: 767px)";
+/** Up to this width the sidebar is gone and a button in the top bar opens it (DESIGN.md Layout). */
+export const MOBILE_QUERY = "(max-width: 900px)";
 
 export function AppShell() {
   const { t } = useTranslation();
@@ -33,7 +32,7 @@ export function AppShell() {
       <a className="hx-skip" href="#main">
         {t("shell.skipToContent")}
       </a>
-      <TopBar collapsed={!mobile && !sidebarOpen} />
+      <TopBar collapsed={!mobile && !sidebarOpen} mobile={mobile} />
       <DegradationBanner />
       {status.unreachableHosts && status.unreachableHosts.length > 0 && (
         <HostBar
@@ -54,7 +53,7 @@ export function AppShell() {
         mobileBreakpoint={0}
         onOpenChange={onSidebarChange}
       >
-        {mobile ? <MobileNav /> : <SideNav />}
+        {!mobile && <SideNav />}
         <main id="main" className="hx-main" tabIndex={-1}>
           <OfflineBanner />
           {navigation.state === "loading" && <PageSkeleton />}

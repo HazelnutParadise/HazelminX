@@ -46,7 +46,7 @@ body {
 }
 
 /* Phones: every control is at least 44px (DESIGN.md Do's). Kumo sizes buttons for desktop (32px). */
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   [data-kumo-component="Button"],
   [data-kumo-component="LinkButton"] {
     min-height: 44px;

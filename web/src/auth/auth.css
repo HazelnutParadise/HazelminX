@@ -387,41 +387,58 @@
 
 /* Dialogs share the leave-dialog spacing (components/system.css .hx-leave). */
 .hx-dialog {
-  padding: 20px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  border: 1px solid var(--hx-edge);
+  border-radius: 16px;
+  background: var(--color-kumo-base);
+  box-shadow: none;
+}
+/* What a dialog lays out itself (not through AppDialog's body and buttons) keeps the same margins. */
+.hx-dialog > :not(.hx-dialog-title, .hx-dialog-body, .hx-dialog-actions, .hx-dialog-ask, form) {
+  margin-inline: 24px;
 }
 /* Fields and buttons wrapped in one form (so Enter submits) keep the dialog's spacing between them. */
 :where(.hx-dialog > form) {
   display: flex;
   flex-direction: column;
-  gap: 14px;
 }
 .hx-dialog-title {
   margin: 0;
-  font-size: 16px;
+  padding: 20px 24px 0;
+  font-size: 18px;
   font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 .hx-dialog-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
+  padding: 12px 24px 22px;
 }
 .hx-dialog-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+  padding: 14px 16px 14px 24px;
+  border-top: 1px solid var(--color-kumo-line);
 }
 /* The question a dialog asks before it drops what was typed (components/AppDialog). */
 .hx-dialog-ask {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-kumo-hairline);
+  padding: 14px 16px 14px 24px;
+  border-top: 1px solid var(--color-kumo-line);
   font-size: 13px;
+}
+.hx-dialog-ask .hx-dialog-actions {
+  padding: 0;
+  border: 0;
 }
 /* A click on the backdrop of a dialog that holds input: the frame answers instead of closing. */
 .hx-dialog--flash {
@@ -455,7 +472,7 @@
   border: 0;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   /* Touch targets ≥ 44px on phones (DESIGN.md Layout). */
   .hx-auth-card input:not([type="checkbox"]),
   .hx-dialog input:not([type="checkbox"]),

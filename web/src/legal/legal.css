@@ -31,7 +31,7 @@
   overflow-wrap: anywhere;
   vertical-align: top;
 }
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-legal-group > summary,
   .hx-legal-link {
     min-height: 44px;

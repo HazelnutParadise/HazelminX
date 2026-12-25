@@ -322,7 +322,7 @@ textarea.hx-code-area {
   font-size: 13px;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   /* Tables whose cells hold long values read row by row on a phone: each row becomes a block. */
   .hx-stack-sm thead {
     display: none;

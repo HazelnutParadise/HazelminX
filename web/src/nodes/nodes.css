@@ -402,7 +402,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-enr-deadline {
     display: none;
   }
@@ -413,7 +413,7 @@
     display: none;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-hosts .c4 {
     display: none;
   }
@@ -424,7 +424,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-chip,
   .hx-btn-link,
   .hx-choice,
@@ -486,7 +486,7 @@
   color: var(--text-color-kumo-default);
   font-weight: 600;
 }
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-tabs a {
     min-height: 44px;
   }

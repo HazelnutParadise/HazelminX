@@ -28,14 +28,14 @@
 }
 
 /* ── Top bar ─────────────────────────────────────────────── */
+/* On the page's ground like the sidebar, with no line of its own (DESIGN.md Layout). */
 .hx-top {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 48px;
+  gap: 6px;
+  min-height: 54px;
   padding: 0 16px 0 0;
-  border-bottom: 1px solid var(--color-kumo-line);
-  background: var(--color-kumo-base);
+  background: var(--color-kumo-canvas);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -44,15 +44,15 @@
 .hx-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 220px;
+  gap: 9px;
+  width: 228px;
   flex: none;
   align-self: stretch;
-  padding: 0 16px;
-  border-right: 1px solid var(--color-kumo-line);
+  padding: 0 22px;
   color: var(--text-color-kumo-default);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 15px;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 .hx-brand--mini {
@@ -64,12 +64,10 @@
   display: none;
 }
 .hx-logo {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 6px;
-  background:
-    radial-gradient(circle at 50% 58%, var(--color-kumo-brand) 0 7px, transparent 7.5px), var(--color-kumo-elevated);
-  border: 1px solid var(--color-kumo-line);
+  background: var(--hx-accent-fill);
   flex: none;
 }
 
@@ -78,19 +76,20 @@
   align-items: center;
   gap: 8px;
   flex: 1 1 220px;
-  max-width: 420px;
-  min-height: 36px;
-  padding: 0 10px;
+  max-width: 340px;
+  min-height: 34px;
+  padding: 0 10px 0 12px;
   border: 1px solid var(--color-kumo-line);
-  border-radius: 6px;
-  background: var(--color-kumo-elevated);
-  color: var(--text-color-kumo-subtle);
+  border-radius: 9px;
+  background: var(--color-kumo-base);
+  color: var(--hx-faint);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 .hx-search:hover {
-  border-color: var(--color-kumo-brand);
+  border-color: var(--hx-edge);
+  color: var(--text-color-kumo-subtle);
 }
 .hx-search-text {
   flex: 1;
@@ -118,43 +117,51 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 0 8px;
+  gap: 7px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 7px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
-  color: var(--text-color-kumo-default);
+  color: var(--text-color-kumo-subtle);
   font: inherit;
   font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
 }
-.hx-ib:hover {
-  border-color: var(--color-kumo-brand);
-  color: var(--text-color-kumo-brand);
+.hx-ib:hover,
+.hx-ib[aria-expanded="true"] {
+  background: var(--color-kumo-elevated);
+  color: var(--text-color-kumo-default);
 }
-.hx-badge {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  font-family: var(--font-mono);
-  font-size: 10px;
+.hx-ib--jobs {
+  color: var(--text-color-kumo-default);
+}
+.hx-ib--jobs svg {
+  color: var(--text-color-kumo-info);
+}
+.hx-attention {
+  font-size: 12.5px;
   font-weight: 600;
-  line-height: 16px;
-  text-align: center;
-  color: var(--hx-accent-ink);
+  color: var(--text-color-kumo-danger);
 }
-.hx-badge--danger {
-  background: var(--hx-danger-fill);
+.hx-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-kumo-line);
+  border-radius: 50%;
+  background: var(--color-kumo-elevated);
+  color: var(--text-color-kumo-default);
+  font-size: 11px;
+  font-weight: 600;
 }
-.hx-badge--accent {
-  background: var(--hx-accent-fill);
+.hx-user {
+  padding: 0 2px;
 }
 
 /* ── Body: sidebar + main ────────────────────────────────── */
@@ -171,16 +178,17 @@
 .hx-side {
   --sidebar-width: 220px;
   --sidebar-width-icon: 56px;
-  --sidebar-bg: var(--color-kumo-base);
+  --sidebar-bg: var(--color-kumo-canvas);
   --sidebar-active-bg: var(--color-kumo-elevated);
   position: sticky;
-  top: 48px;
-  height: calc(100vh - 48px);
-  border-right: 1px solid var(--color-kumo-line);
+  top: 54px;
+  height: calc(100vh - 54px);
+  border: 0;
 }
 .hx-side [data-sidebar="menu-button"] {
-  font-size: 13px;
-  font-weight: 400;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-color-kumo-subtle);
 }
 /* DESIGN.md: 16px line icons in the muted color; Kumo draws them at 40% opacity and 1rem. */
 .hx-side [data-sidebar="menu-button"] svg {
@@ -192,11 +200,10 @@
 .hx-side [data-sidebar="menu-button"][data-active="true"] svg {
   color: var(--text-color-kumo-brand);
 }
-/* Current page: hazel text and icon (DESIGN.md「目前導覽」) */
+/* Current page: raised ground, ink text, accent icon (DESIGN.md「目前導覽」) */
 .hx-side [data-active="true"],
 .hx-side [aria-current="page"] {
-  color: var(--text-color-kumo-brand);
-  font-weight: 600;
+  color: var(--text-color-kumo-default);
 }
 .hx-side [data-sidebar="group-label"],
 .hx-side [data-kumo-part="group-label"] {
@@ -244,6 +251,8 @@
 /* 主機's children (容器、排程、更新): indented under the parent's label, no icon (DESIGN.md 資訊架構). */
 .hx-side .hx-nav-child [data-sidebar="menu-button"] {
   padding-left: 36px;
+  font-size: 13.5px;
+  font-weight: 400;
 }
 .hx-nav-label {
   flex: 1;
@@ -269,27 +278,33 @@
   background: color-mix(in srgb, var(--color-kumo-danger) 15%, transparent);
 }
 
+/* The content surface: one rounded panel on the page's ground. Sections inside it are set apart by space and a
+   line, not by frames of their own (DESIGN.md Layout). */
 .hx-main {
   flex: 999 1 560px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 28px 32px 56px;
+  gap: 28px;
+  margin: 0 10px 10px 0;
+  padding: 34px 44px 64px;
+  border: 1px solid var(--color-kumo-line);
+  border-radius: 14px;
+  background: var(--color-kumo-base);
   outline: none;
 }
-/* Single column, at most 1180px wide and centred (DESIGN.md Layout). */
+/* Single column, at most 1080px wide and centred (DESIGN.md Layout). */
 .hx-main > * {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1080px;
   margin-inline: auto;
 }
-/* Wizards (新增、還原) use the narrow 760px column, laid out like the main column. */
+/* Wizards (新增、還原) use the narrow 680px column, laid out like the main column. */
 .hx-main > .hx-narrow {
-  max-width: 760px;
+  max-width: 680px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 28px;
 }
 
 /* ── Page head and panels ────────────────────────────────── */
@@ -302,9 +317,10 @@
 }
 .hx-phead h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 26px;
   font-weight: 600;
   line-height: 1.3;
+  letter-spacing: -0.015em;
 }
 .hx-phead-actions {
   margin-left: auto;
@@ -312,10 +328,14 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* A section of the page: its heading over a line, then its content. No frame of its own. */
 .hx-panel {
-  background: var(--color-kumo-base);
-  border: 1px solid var(--color-kumo-line);
-  border-radius: 8px;
+  min-width: 0;
+}
+/* Tables and lists reach 14px past the text on both sides, so a hovered row does not touch it. */
+.hx-panel > .hx-table-wrap,
+.hx-panel > * > .hx-table-wrap {
+  margin-inline: -14px;
 }
 /* Empty, not-found and failed pages (board ShellStates). */
 .hx-state {
@@ -324,9 +344,8 @@
   align-items: flex-start;
   gap: 10px;
   padding: 24px;
-  border: 1px dashed var(--color-kumo-line);
-  border-radius: 8px;
-  background: var(--color-kumo-base);
+  border: 1px dashed var(--hx-edge);
+  border-radius: 12px;
 }
 .hx-state-title {
   margin: 0;
@@ -368,7 +387,7 @@
   color: var(--text-color-kumo-subtle);
 }
 .hx-panel--pad {
-  padding: 14px 16px;
+  padding: 0;
 }
 
 .hx-cmd-item {
@@ -409,7 +428,7 @@
 .hx-cmd-input {
   min-height: 28px;
 }
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-cmd-input {
     min-height: 44px;
   }
@@ -421,91 +440,151 @@
   border-top: 1px solid var(--color-kumo-line);
 }
 
-/* ── Phone: chip navigation ──────────────────────────────── */
-.hx-chipnav {
-  border-bottom: 1px solid var(--color-kumo-line);
-  background: var(--color-kumo-base);
+/* ── Menus ───────────────────────────────────────────────── */
+.hx-menu {
+  border: 1px solid var(--hx-edge);
+  border-radius: 11px;
+  background: var(--color-kumo-elevated);
+  box-shadow: none;
 }
-.hx-chiprow {
+
+/* ── Navigation up to 900px wide ─────────────────────────── */
+.hx-mnav-panel {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  top: 58px;
+  z-index: 60;
   display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  padding: 8px 12px;
+  flex-direction: column;
+  max-height: calc(100dvh - 82px);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--hx-edge);
+  border-radius: 14px;
+  background: var(--color-kumo-elevated);
 }
+.hx-mnav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--text-color-kumo-default);
+  text-decoration: none;
+}
+.hx-mnav-item--child {
+  padding-left: 36px;
+}
+.hx-mnav-item:hover,
+.hx-mnav-item[aria-current="page"] {
+  background: var(--color-kumo-interact);
+}
+.hx-mnav-item[aria-current="page"] svg {
+  color: var(--text-color-kumo-brand);
+}
+
+/* ── Chips: filters and in-page switches ─────────────────── */
 .hx-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex: none;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 12px;
+  min-height: 28px;
+  padding: 0 11px;
   border: 1px solid var(--color-kumo-line);
-  border-radius: 999px;
-  background: var(--color-kumo-elevated);
-  color: var(--text-color-kumo-default);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-color-kumo-subtle);
   font-size: 13px;
   white-space: nowrap;
   text-decoration: none;
 }
-.hx-chip[aria-current="page"] {
-  border-color: var(--color-kumo-brand);
+.hx-chip:hover {
+  border-color: var(--hx-edge);
+  color: var(--text-color-kumo-default);
+}
+.hx-chip[aria-current="page"],
+.hx-chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--hx-accent-soft);
   color: var(--text-color-kumo-brand);
-  font-weight: 600;
 }
 .hx-chip .hx-count {
   margin-left: 4px;
 }
 
-/* ≤ 900: the top bar wraps, search takes a full row, observation time hides (DESIGN.md 斷點). */
+/* Up to 1180px the surface gives some of its margin back; up to 900px the sidebar is a button in the top bar
+   and the surface runs edge to edge, rounded at the top only (DESIGN.md 斷點). */
+@media (max-width: 1180px) {
+  .hx-main {
+    padding: 28px 30px 56px;
+  }
+}
 @media (max-width: 900px) {
   .hx-top {
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 6px 12px;
-    min-height: 0;
-    position: static;
+    min-height: 60px;
+    padding: 0 10px;
+  }
+  .hx-search {
+    flex: none;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+    border-color: transparent;
+    background: none;
+  }
+  .hx-search-text,
+  .hx-search .hx-kbd {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .hx-ib,
+  .hx-chip {
+    min-width: 44px;
+    min-height: 44px;
   }
   .hx-brand {
     width: auto;
-    border: 0;
-    padding: 0;
-    min-height: 36px;
-  }
-  .hx-search {
-    order: 3;
-    flex: 1 1 100%;
-    max-width: none;
-  }
-  .hx-side {
-    top: 0;
-    height: 100vh;
-  }
-}
-
-@media (max-width: 767px) {
-  .hx-brand {
     min-height: 44px;
-  }
-  /* The logo and aria-label stay; the name would push the icon buttons onto a second row at 360px. */
-  .hx-brand-name {
-    display: none;
-  }
-  .hx-brand {
-    min-width: 44px;
-    justify-content: center;
-  }
-  .hx-search {
-    min-height: 44px;
-  }
-  .hx-ib {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .hx-user-name {
-    display: none;
+    padding: 0 8px;
   }
   .hx-main {
-    padding: 16px 16px 32px;
+    margin: 0;
+    padding: 22px 18px 56px;
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+  .hx-phead h1 {
+    font-size: 23px;
+  }
+  /* The ⋯ menu of a row comes up from the bottom of the screen (DESIGN.md Components). The menu component
+     places its popup with inline styles, which only !important overrides. */
+  div:has(> .hx-menu--sheet) {
+    position: fixed !important;
+    inset: auto 12px 12px !important;
+    width: auto !important;
+    max-width: none !important;
+    transform: none !important;
+    z-index: 60;
+  }
+  .hx-menu--sheet {
+    width: 100%;
+    max-width: none;
+    max-height: 70dvh;
+    overflow-y: auto;
+    padding: 8px;
+    border-radius: 16px;
+    box-shadow: 0 0 0 100vmax var(--hx-scrim);
+  }
+  .hx-menu [role="menuitem"],
+  .hx-menu [role="menuitemradio"] {
+    min-height: 44px;
   }
 }

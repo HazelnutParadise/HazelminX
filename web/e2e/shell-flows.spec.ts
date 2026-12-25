@@ -13,14 +13,17 @@ test.describe("preferences", () => {
 
   test("theme toggle switches mode, keeps it across reloads", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "切換成淺色" }).click();
+    const account = page.getByRole("button", { name: /· 擁有者$/ });
+    await account.click();
+    await page.getByRole("menuitem", { name: "切換成淺色" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe(
       "rgb(246, 247, 249)",
     );
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
-    await page.getByRole("button", { name: "切換成深色" }).click();
+    await account.click();
+    await page.getByRole("menuitem", { name: "切換成深色" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
   });
 
@@ -100,16 +103,40 @@ test.describe("navigation", () => {
     await expect(page.getByRole("button", { name: "展開側欄" })).toBeVisible();
   });
 
-  test("phone: chip row scrolls the current page into view", async ({ page }) => {
+  test("phone: one row on top; the navigation button opens every entry, and Esc, a choice or a press outside close it", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/settings");
-    const row = page.locator(".hx-chiprow");
-    const chip = page.getByRole("navigation", { name: "主導覽" }).getByRole("link", { name: "設定" });
-    await expect(chip).toHaveAttribute("aria-current", "page");
-    const r = (await row.boundingBox())!;
-    const c = (await chip.boundingBox())!;
-    expect(c.x).toBeGreaterThanOrEqual(r.x - 1);
-    expect(c.x + c.width).toBeLessThanOrEqual(r.x + r.width + 1);
+    const open = page.getByRole("button", { name: "主導覽" });
+    const panel = page.getByRole("navigation", { name: "主導覽" });
+    await expect(panel).toHaveCount(0);
+    // Everything in the top bar shares one row (DESIGN.md 手機頂列).
+    const tops = await page
+      .locator(".hx-top :is(button, a)")
+      .evaluateAll((els) =>
+        els.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)),
+      );
+    expect(new Set(tops).size, JSON.stringify(tops)).toBe(1);
+
+    await open.click();
+    const here = panel.getByRole("link", { name: "設定" });
+    await expect(here).toHaveAttribute("aria-current", "page");
+    // The page you are on is in view even though the list is longer than the screen.
+    await expect(here).toBeFocused();
+    await expect(here).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(open).toBeFocused();
+
+    await open.click();
+    await page.mouse.click(180, 790);
+    await expect(panel).toHaveCount(0);
+
+    await open.click();
+    await panel.getByRole("link", { name: "主機", exact: true }).click();
+    await expect(page).toHaveURL(/\/nodes$/);
+    await expect(panel).toHaveCount(0);
   });
 
   test("old direction-B addresses land on their new page", async ({ page }) => {
@@ -165,8 +192,7 @@ test.describe("top bar layout", () => {
     const row = async (name: RegExp | string) =>
       (await top.getByRole("button", { name }).or(top.getByRole("link", { name })).first().boundingBox())!.y;
     const logoY = (await top.getByRole("link", { name: "HazelminX 首頁" }).boundingBox())!.y;
-    for (const name of [/^要處理的事/, "切換成淺色", /· 擁有者$/])
-      expect(Math.abs((await row(name)) - logoY)).toBeLessThan(8);
+    for (const name of [/^要處理的事/, /· 擁有者$/]) expect(Math.abs((await row(name)) - logoY)).toBeLessThan(8);
     expect((await top.getByRole("button", { name: "搜尋或下指令" }).boundingBox())!.y).toBeGreaterThan(logoY + 30);
   });
 });
@@ -228,7 +254,7 @@ test("crossing the phone breakpoint keeps the page mounted (no lost input)", asy
   await page.locator("main h1").waitFor();
   await page.evaluate(() => ((document.querySelector("main h1") as HTMLElement & { _mark?: number })._mark = 1));
   await page.setViewportSize({ width: 600, height: 800 });
-  await expect(page.locator(".hx-chiprow")).toBeVisible();
+  await expect(page.getByRole("button", { name: "主導覽" })).toBeVisible();
   await page.setViewportSize({ width: 1024, height: 800 });
   await expect(page.getByRole("button", { name: "收合側欄" })).toBeVisible();
   expect(await page.evaluate(() => (document.querySelector("main h1") as HTMLElement & { _mark?: number })._mark)).toBe(

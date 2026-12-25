@@ -55,7 +55,8 @@
       "project": "專案",
       "environment": "環境"
     },
-    "legal": "法律與授權"
+    "legal": "法律與授權",
+    "jobsRunning": "{{n}} 件進行中"
   },
   "hostBar": {
     "label": "主機狀態",
@@ -2449,5 +2450,8 @@
       "licence": "授權",
       "use": "用在哪裡"
     }
+  },
+  "menu": {
+    "more": "更多操作"
   }
 }
