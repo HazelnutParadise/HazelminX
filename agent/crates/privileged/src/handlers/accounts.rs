@@ -646,10 +646,13 @@ async fn services_of(
         return Ok(Vec::new());
     }
     let uid = a.uid.to_string();
+    // systemd's own for whoever is logged in; it ends with the session, and
+    // what runs in it is among the processes.
+    let session = format!("user@{uid}.service");
     let found = units::services_with(runner, "User").await?;
     Ok(found
         .into_iter()
-        .filter(|(_, user)| *user == a.name || *user == uid)
+        .filter(|(unit, user)| (*user == a.name || *user == uid) && *unit != session)
         .map(|(unit, _)| unit)
         .collect())
 }

@@ -373,6 +373,30 @@ async fn what_must_stay_is_refused_before_anything_runs() {
 }
 
 #[tokio::test]
+async fn a_group_change_that_stops_halfway_says_where_it_is() {
+    let h = host(|root, p, a| match p {
+        "usermod" => {
+            let f = root.join("etc/group");
+            let t = std::fs::read_to_string(&f).unwrap();
+            std::fs::write(f, t.replace("adm:x:4:", "adm:x:4:in.ann")).unwrap();
+            (0, String::new())
+        }
+        "gpasswd" => (1, "cannot lock /etc/group".into()),
+        _ => usual(root, p, a),
+    });
+    let f = h.dir.path().join("etc/group");
+    let t = std::fs::read_to_string(&f).unwrap();
+    std::fs::write(f, t.replace("docker:x:990:bob", "docker:x:990:in.ann")).unwrap();
+    let act = json!({"verb": "groups", "add": ["adm"], "remove": ["docker"]});
+    let e = change(&h, "in.ann", Some(1002), act).await.unwrap_err();
+    assert!(e.contains("cannot lock"), "{e}");
+    assert!(
+        e.ends_with("in.ann is in these groups now: adm, docker"),
+        "{e}"
+    );
+}
+
+#[tokio::test]
 async fn a_home_others_live_in_is_not_removed() {
     // Two accounts lead to root, so deleting one is not refused for that.
     let h = host(|r, p, a| match p {

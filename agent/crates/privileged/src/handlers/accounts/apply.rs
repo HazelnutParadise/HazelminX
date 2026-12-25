@@ -419,7 +419,14 @@ impl Change<'_> {
             .iter()
             .filter(|g| a.groups.iter().any(|x| x == g.as_str()))
         {
-            tool(&self.runner, GPASSWD, &["-d", name, g.as_str()]).await?;
+            if let Err(e) = tool(&self.runner, GPASSWD, &["-d", name, g.as_str()]).await {
+                let now = read_db(self.sysroot).map_err(ActionError::new)?;
+                let left = now.groups.user(name).groups;
+                return Err(ActionError::new(format!(
+                    "{e}; {name} is in these groups now: {}",
+                    left.join(", ")
+                )));
+            }
         }
         Ok(())
     }

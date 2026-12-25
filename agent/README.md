@@ -120,6 +120,9 @@ ledger_dir = "/var/lib/hazelminx/ledger"                    # 主機變更帳本
 | `unit_config_write` | `unit`、`expected`（原檔的 SHA-256 或 `null`）、`content`（整份新內容，`null` 是移除） | `host.services.configure`，授權綁定單元、原檔與新內容的雜湊 | 只寫 `/etc/systemd/system/<單元名>.d/90-hazelminx.conf`。原檔雜湊不符就拒絕。先在暫存目錄用 `systemd-analyze verify` 檢查，systemd 有新的抱怨就不寫入；拒絕的原因只寫第幾行、哪個設定，不抄設定的值，因為 systemd 會把讀不懂的整段（可能有密碼）印出來。寫入後 `daemon-reload`，單元載入不了就放回原檔。不重啟服務 |
 | `process_list` | 選填的 `pid`（只問這一個） | `host.processes.read` | 程序的 PID、帳號、CPU、記憶體、啟動時間、所屬服務與容器。只給程式名稱，直譯器再加腳本檔名；其他參數可能帶密碼，不離開執行器 |
 | `process_control` | `process`（PID、啟動時間、開機識別碼）、`act`：`terminate`、`kill`、`priority`（`nice` -20 到 19） | `host.processes.manage` | 先取得程序的 pidfd 再核對身分，PID 換成別的程序就拒絕。PID 1、核心執行緒與 HazelminX 自己不能動。授權綁定程序與動作 |
+| `account_list` | 無 | `host.accounts.read` | 主機自己的使用者與群組：密碼狀態、是否停用、SSH 金鑰數、sudo 規則與來源檔案、上次登入，以及能不能用它登入並取得 root。密碼雜湊不離開執行器；讀不到的值是 `null` |
+| `account_inspect` | `name` | `host.accounts.read` | 還在用這個帳號的程序、服務、排程與檔案，以及沒有它之後還有沒有別人能取得 root |
+| `account_apply` | `name`、`uid`（新增時省略）、`act`：`create`、`disable`、`enable`、`delete`、`groups`、`password`、`sudo` | `host.accounts.manage` | 名稱與 uid 都要對得上才動手。會讓主機沒有任何人能登入並取得 root 的變更、系統帳號與 HazelminX 自己的帳號都拒絕，root 只能換密碼。還有程序在跑的帳號不刪除。密碼只走 `chpasswd` 的標準輸入。sudo 只寫 `/etc/sudoers.d/90-hazelminx-<帳號>`，前後都用 `visudo -c` 檢查，沒通過就還原。授權綁定整個變更 |
 | `host_power` | `mode`：`reboot` 或 `poweroff`，沒有其他參數 | `host.power` | `systemctl reboot` 或 `systemctl poweroff`。systemd 只是接受要求就回覆，回答的 `requested: true` 不代表主機已經重啟；帳本記在 `reboot.target`／`poweroff.target` 上 |
 | `ledger_export` | `after_seq`、`limit`（選填，上限 500）、`max_bytes`（選填） | `host.ledger.read` | 回傳 `after_seq` 之後的帳本原始行，給 Core 保存副本；有 `max_bytes` 時，行加起來超過就提早停（至少一行） |
 

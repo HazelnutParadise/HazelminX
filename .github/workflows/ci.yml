@@ -257,6 +257,16 @@ jobs:
         env:
           RUSTFLAGS: -C target-feature=+crt-static
           CARGO_TARGET_DIR: ${{ runner.temp }}/target-static
+      - name: Account actions against each distribution's own account tools
+        run: |
+          target="$(uname -m)-unknown-linux-gnu"
+          bin=$(cargo test --locked --no-run --message-format=json --target "$target" \
+            -p hazelminx-privileged --test accounts_host \
+            | jq -r 'select(.reason == "compiler-artifact" and .target.name == "accounts_host") | .executable')
+          sh crates/privileged/tests/accounts_host.sh "$bin" "$RUNNER_TEMP"
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+          CARGO_TARGET_DIR: ${{ runner.temp }}/target-static
       - run: cargo build --workspace --release --locked
       - name: Smoke test the binaries on this OS
         run: |

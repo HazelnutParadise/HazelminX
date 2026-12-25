@@ -240,6 +240,17 @@ printf 'key ALL=(ALL) NOPASSWD: ALL\\n' > /etc/sudoers.d/95-key; chmod 440 /etc/
     // What still uses it, and what is refused because of that.
     sh("mkdir -p /srv/data /var/spool/cron; touch /srv/data/x; chown -R bob /srv/data
 echo '5 4 * * * bob /bin/true' > /etc/cron.d/job; echo '5 4 * * * ann /bin/echo bob' > /etc/cron.d/other");
+    // Services: one that runs, one that is only there, and one by its uid.
+    let systemd = std::path::Path::new("/run/systemd/system").exists();
+    if systemd {
+        sh(&format!(
+            "cd /etc/systemd/system
+for s in run=bob off=bob uid={} other=ann; do
+printf '[Service]\\nUser=%s\\nExecStart=/bin/sleep 300\\n' ${{s#*=}} > hzxt-${{s%%=*}}.service; done
+systemctl daemon-reload; systemctl start hzxt-run hzxt-other",
+            bob.uid
+        ));
+    }
     let mut run = Command::new("sudo")
         .args(["-u", "bob", "sleep", "300"])
         .stdin(Stdio::null())
@@ -254,6 +265,18 @@ echo '5 4 * * * bob /bin/true' > /etc/cron.d/job; echo '5 4 * * * ann /bin/echo 
         "{u:?}"
     );
     assert_eq!(u.schedules, ["/etc/cron.d/job"]);
+    if systemd {
+        let named = ["hzxt-off.service", "hzxt-run.service", "hzxt-uid.service"];
+        let mut found = u.services.clone();
+        found.sort();
+        assert_eq!(found, named);
+        println!("SERVICES {found:?}");
+        sh(
+            "systemctl stop hzxt-run hzxt-other; rm /etc/systemd/system/hzxt-*; systemctl daemon-reload",
+        );
+    } else {
+        assert!(u.services.is_empty());
+    }
     let places: Vec<&str> = u.files.iter().map(|f| f.directory.as_str()).collect();
     assert!(
         places.contains(&"/home/bob") && places.contains(&"/srv/data"),
