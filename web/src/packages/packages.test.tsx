@@ -244,6 +244,27 @@ describe("更新", () => {
     expect(posted(c, "execute")).toEqual([]);
   });
 
+  it("leaves a plan that waits for an owner in place when its dialog is closed", async () => {
+    const c = core({
+      role: "host_operator",
+      updates: { "tw-01": [openssl] },
+      plan: (id, p) =>
+        planOf(id, p, ["openssl"], {
+          state: "awaiting_approval",
+          approval: { action: "host:write", required: true, ownerRequired: true, autoApproved: false },
+        }),
+    });
+    open("/updates");
+    const u = userEvent.setup();
+    await choose(u, "openssl", "更新");
+    const dialog = await screen.findByRole("dialog", { name: "更新 openssl？" });
+    expect(await within(dialog).findByRole("link", { name: "到「待批准」查看" })).toBeInTheDocument();
+    await u.click(within(dialog).getByRole("button", { name: "完成" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(posted(c, "withdraw")).toEqual([]);
+    expect(posted(c, "approve")).toEqual([]);
+  });
+
   it("offers a viewer the list and no change, with the reason", async () => {
     core({ role: "reader", updates: { "tw-01": [openssl] } });
     open("/updates");

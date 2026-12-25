@@ -43,7 +43,8 @@ type Sent = Record<string, { jobId: string } | { error: unknown }>;
 /**
  * Installs, updates or removes packages on one or more hosts (SYS-001, SYS-002). It opens by having every host
  * work the change out, so the four answers and the list say what will really happen; the button approves and
- * runs exactly those plans. Closing it withdraws them. A host that cannot is named, and the others go on.
+ * runs exactly those plans. Closing it withdraws them, unless they wait for an owner's approval. A host that
+ * cannot is named, and the others go on.
  */
 export function ChangeDialog({
   title,
@@ -137,7 +138,7 @@ export function ChangeDialog({
     setRunning(false);
   };
   const close = () => {
-    withdraw(made.current);
+    if (mayApprove) withdraw(made.current);
     onClose();
   };
   const several = hosts.length > 1 || all.length > 1;
@@ -193,14 +194,7 @@ export function ChangeDialog({
               </div>
             ))}
             {ready.length === 0 && all.length > 0 && <p>{t("nodes.power.planBlocked")}</p>}
-            {!mayApprove && (
-              <p>
-                {t("nodes.system.waitsForOwner")}{" "}
-                <Link className="hx-text-link" to={APPROVALS_PATH}>
-                  {t("nodes.power.approvals")}
-                </Link>
-              </p>
-            )}
+            {!mayApprove && <WaitsForOwner />}
             {left.map(({ node, plan }) => {
               const s = sent[plan.id];
               return s && "error" in s ? (
@@ -214,6 +208,19 @@ export function ChangeDialog({
         )}
       </div>
     </AppDialog>
+  );
+}
+
+/** Said to someone who may ask for the change and not approve it. */
+export function WaitsForOwner() {
+  const { t } = useTranslation();
+  return (
+    <p>
+      {t("nodes.system.waitsForOwner")}{" "}
+      <Link className="hx-text-link" to={APPROVALS_PATH}>
+        {t("nodes.power.approvals")}
+      </Link>
+    </p>
   );
 }
 

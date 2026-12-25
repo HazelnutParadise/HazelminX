@@ -15,6 +15,7 @@ import { at } from "../nodes/status";
 import { useMayApprove, useRunPlan, useStepFocus } from "../nodes/system/hooks";
 import { hasFailed } from "../nodes/system/model";
 import { RunError } from "../nodes/system/plan";
+import { WaitsForOwner } from "./ChangeDialog";
 import { packageKeys, packagesApi, type Plan, type SigningKey } from "./api";
 import { checkText, nodeName, notedChecks, plain } from "./model";
 
@@ -131,7 +132,8 @@ export function SourcePlanDialog({
   const name = (plan?.params as { name?: string } | undefined)?.name ?? remove ?? "";
   const body = useStepFocus(jobId ? "sent" : "confirm");
   const close = () => {
-    if (made.data && !jobId && !run.isPending) void packagesApi.withdraw(made.data.id).catch(() => undefined);
+    if (made.data && mayApprove && !jobId && !run.isPending)
+      void packagesApi.withdraw(made.data.id).catch(() => undefined);
     onClose();
   };
   const title = jobId
@@ -177,6 +179,7 @@ export function SourcePlanDialog({
         ) : plan ? (
           <>
             <SourceReview node={node} plan={plan} keys={keys} />
+            {!mayApprove && <WaitsForOwner />}
             <RunError error={run.error} />
           </>
         ) : made.isError ? (
@@ -201,6 +204,7 @@ export function AddSourceDialog({ node, apt, onClose }: { node: Node; apt: boole
   const { t } = useTranslation();
   const [f, setF] = useState(EMPTY);
   const [review, setReview] = useState<{ plan: Plan; keys: SigningKey["keys"] } | null>(null);
+  const mayApprove = useMayApprove(review?.plan);
   const make = useMutation({
     mutationFn: async () => {
       const typed = f.key.trim();
@@ -235,8 +239,9 @@ export function AddSourceDialog({ node, apt, onClose }: { node: Node; apt: boole
         keys={review.keys}
         onBack={drop}
         onClose={() => {
-          // A plan that is running or done can no longer be withdrawn, and Core says so.
-          void packagesApi.withdraw(review.plan.id).catch(() => undefined);
+          // A plan that is running or done can no longer be withdrawn, and Core says so. One that waits for an
+          // owner stays, or there would be nothing left to approve.
+          if (mayApprove) void packagesApi.withdraw(review.plan.id).catch(() => undefined);
           onClose();
         }}
       />
