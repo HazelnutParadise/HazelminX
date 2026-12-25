@@ -18,6 +18,8 @@ FL={
 "部署":("E-Project",[('main a.pri:has-text("部署")',"E-ConfirmDeploy"),('.modal a.pri',"E-JobShop")]),
 "重啟":("E-Project",[('main summary[title="更多動作"]',None),('main .menu-pop >> a:has-text("重啟")',"E-ConfirmRestart"),('.modal a.pri',"E-Project")]),
 "關機":("E-Host",[('main summary[title="更多動作"]',None),('main .menu-pop >> a:has-text("關機")',"E-ConfirmHostOff"),('.modal a:has-text("取消")',"E-Host")]),
+"強制結束程序":("E-Host",[('main a:has-text("全部程序")',"E-HostProcs"),('main .pane:visible tr:has-text("python3") summary',None),('main .menu-pop:visible >> a:has-text("強制結束")',"E-ConfirmProcKill"),('.modal a:has-text("先請它自己結束")',"E-ConfirmProcEnd"),('.modal a.dng',"E-HostProcs")]),
+"允許 sudo":("E-HostUsers",[('main .pane:visible tr:has-text("deploy") summary',None),('main .menu-pop:visible >> a:has-text("允許 sudo")',"E-ConfirmSudoAllow"),('.modal a.pri',"E-HostUsers")]),
 "回滾":("E-ProjectDeploys",[('main a:has-text("回到這版")',"E-ConfirmRollback"),('.modal a.pri',"E-Project")]),
 "批准":("E-Approvals",[('main .acts a:has-text("批准")',"E-ConfirmApprove"),('.modal a.pri',"E-JobShop")]),
 "更新":("E-Home",[('main a.stat:has-text("更新")',"E-Updates"),('main a.pri',"E-ConfirmUpdates")]),

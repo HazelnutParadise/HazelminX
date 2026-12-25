@@ -3,7 +3,7 @@
 每一張都疊在按鈕所在的頁面上，固定回答四件事：會改什麼、會不會中斷、什麼不受影響、反悔的話怎麼辦。
 只有救不回來的動作才要求輸入名稱（need）。由 build_redesign.py 匯入，畫面上的名稱、數字都是示例資料。
 """
-from redesign_ui import adv, btn, field, kv, link, modal, note, over, st
+from redesign_ui import adv, btn, field, kv, link, modal, note, onoff, over, st
 
 ADD, DEL = '<span class="add">+ %s</span>', '<span class="del">- %s</span>'
 
@@ -13,7 +13,7 @@ def diff(*lines):
 
 
 # 名稱: (從哪一頁打開, 標題, 四件事, 進階內容或 None, 按鈕, 按下去到哪, 其他)
-# 其他：warn 最上面的提醒；need 要輸入什麼才能按；kind 按鈕樣式；alt 另一個選擇 (字, 畫板)
+# 其他：warn 最上面的提醒；need 要輸入什麼才能按；kind 按鈕樣式；alt 另一個選擇 (字, 畫板)；opt 可以另外勾的 (字, 說明)
 C = [
     # ---- 專案
     ("Deploy", "Project", "部署 shop？", ["main 的最新版 c91d3f0，換掉現在的 a41c9e2", "滾動更新，網站不中斷", "資料庫和上傳的檔案", "失敗會自動回到 a41c9e2，之後也能在「部署」換回來"],
@@ -38,6 +38,13 @@ C = [
      ("會刪掉的清單", diff(DEL % "hazelnut/shop:19d07aa  409 MB", DEL % "nginx:1.25  187 MB", DEL % "old_net")), "清理", "Images", {}),
     ("Disk", "DiskWizard", "格式化 sdb？", ["整顆 4 TB 重新分割，格式是 ext4，掛到 /mnt/backup", "不會中斷任何專案", "系統碟和資料碟", "沒辦法反悔，上面原有的資料救不回來"],
      ("會執行的指令", diff("parted /dev/sdb mklabel gpt mkpart primary ext4 0% 100%", "mkfs.ext4 -L backup /dev/sdb1", "mount /dev/sdb1 /mnt/backup")), "格式化", "", {"kind": "dng off", "warn": "這顆有壞軌，隨時可能壞掉。建議先換一顆。", "need": ("輸入序號末 6 碼確認", "K7", "標籤貼在磁碟上，這樣才不會選錯顆")}),
+    # ---- 程序與使用者
+    ("ProcEnd", "HostProcs", "結束 python3？", ["請 python3（PID 48211）自己收尾並結束", "它正在做的事會停下來", "其他程序，以及它的檔案", "沒辦法退回，需要的話重新啟動那個程式"], None, "結束程序", "HostProcs", {"kind": "dng", "warn": "有些程式不會理會。它還在的話會告訴你，再決定要不要強制結束。"}),
+    ("ProcKill", "HostProcs", "強制結束 python3？", ["立刻停掉 python3（PID 48211），不讓它收尾", "它正在做的事會停下來，還沒存的資料會不見", "其他程序，以及它的檔案", "沒辦法退回，需要的話重新啟動那個程式"], None, "強制結束", "HostProcs", {"kind": "dng", "alt": ("先請它自己結束", "ConfirmProcEnd")}),
+    ("SudoAllow", "HostUsers", "允許 deploy 使用 sudo？", ["deploy 輸入自己的密碼後，可以用最高權限執行任何指令", "不會中斷", "密碼、群組和其他帳號", "隨時可以取消 sudo"], None, "允許 sudo", "HostUsers", {"warn": "拿到 sudo 等於能管理整台主機，只給需要的人。"}),
+    ("SudoTake", "HostUsers", "取消 mei 的 sudo？", ["mei 不能再用最高權限執行指令", "不會中斷，正在執行的指令會做完", "密碼、群組和其他帳號", "隨時可以再允許 sudo"], None, "取消 sudo", "HostUsers", {}),
+    ("UserOff", "HostUsers", "停用 intern？", ["intern 不能再登入，用 SSH 金鑰也不行", "不會中斷，已經登入的人和正在跑的程式會繼續", "檔案、群組和其他帳號", "隨時可以再啟用"], None, "停用", "HostUsers", {}),
+    ("UserDelete", "HostUsers", "刪除 intern？", ["刪除帳號 intern", "不會中斷，沒有服務用這個帳號", "家目錄 /home/intern 和裡面的檔案", "救不回來，重建同名的帳號也不是原本那一個"], None, "刪除", "", {"kind": "dng off", "opt": ("連同家目錄一起刪除", "/home/intern，1.2 GB，也救不回來"), "need": ("輸入 intern 確認", "int", "這樣才不會刪錯人"), "alt": ("改成停用", "ConfirmUserOff")}),
     # ---- 網站、資料庫、安全
     ("Runtime", "Runtimes", "移除 PHP 7.4？", ["移除 PHP 7.4 和它的 6 個擴充套件", "不會中斷，沒有網站在用", "PHP 8.3 和 docs.hazelnut.tw", "按「新增環境」可以再裝回來"], None, "移除", "Runtimes", {"kind": "dng"}),
     ("SiteBack", "SiteSettings", "換回上週三的設定？", ["上傳上限從 50 MB 改回 20 MB", "網站不中斷，立刻生效", "網址、憑證和轉送規則", "目前這份也會留在「以前的設定」"],
@@ -88,6 +95,8 @@ def confirm(base, title, four, more, ok, to, x):
     body = (note("warn", x["warn"]) if "warn" in x else "") + kv(list(zip(KEYS, four)))
     if more:
         body += adv(more[0], more[1], "看細節")
+    if "opt" in x:
+        body += onoff([(*x["opt"], False)])
     if "need" in x:
         body += field(*x["need"])
     return modal(title, body, foot)
@@ -104,7 +113,7 @@ def job(title, cur, when, steps, log, text, stop, tip, full, back):
 
 
 # 畫布上一列最多 9 張，照用途分列：從這個名稱開始換到這一列。
-ROWS = {"Deploy": "變更確認：專案與容器", "HostRestart": "變更確認：主機", "Runtime": "變更確認：網站、資料庫、安全", "Updates": "變更確認：更新與備份", "Token": "變更確認：設定與活動"}
+ROWS = {"Deploy": "變更確認：專案與容器", "HostRestart": "變更確認：主機", "ProcEnd": "變更確認：程序與使用者", "Runtime": "變更確認：網站、資料庫、安全", "Updates": "變更確認：更新與備份", "Token": "變更確認：設定與活動"}
 
 
 def boards(pages):

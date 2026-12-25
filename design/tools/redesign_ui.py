@@ -467,7 +467,7 @@ GOTO = {
     "看日誌": "E-ProjectLogs", "開終端機": "E-HostTerminal",
     "還原": "E-Restore", "備份": "E-Backups", "升級版本": "E-DbSettings", "看規則": "E-Waf",
 }
-DANGER = ("移除", "刪除", "撤銷", "清空", "格式化")
+DANGER = ("移除", "刪除", "撤銷", "清空", "格式化", "結束程序", "強制結束")
 
 
 def menu_items(items):

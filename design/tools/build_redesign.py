@@ -346,9 +346,9 @@ def host():
             ("30 天", chart([31, 33, 30, 35, 34, 38, 40, 39, 44, 48, 52, 58], 100, "%", ["10/30", "11/06", "11/13", "11/21", "現在"], 90))], label="時間範圍") +
             adv("最近 1 小時，每 5 分鐘一筆", table([("時間", ""), ("CPU", "r")], [["13:%02d" % (46 + i * 5) if i < 3 else "14:%02d" % (i * 5 - 14), N("%d%%" % v)] for i, v in enumerate(c)]), "改看表格")) + \
         panel("最吃資源的程序", table([("程序", ""), ("CPU", "r"), ("記憶體", "r hm"), ("屬於", "hm"), ("", "act")], [
-            [M("node server.js"), N("38%"), N("1.6 GB"), a("shop", "E-Project"), more(["看日誌", "結束程序"])],
+            [M("node"), N("38%"), N("1.6 GB"), a("shop", "E-Project"), more(["看日誌", "結束程序"])],
             [M("postgres"), N("9%"), N("3.1 GB"), a("shop", "E-Project"), more(["看日誌"])],
-            [M("dockerd"), N("4%"), N("210 MB"), "系統", more(["看日誌"])]]), a("全部程序", "E-HostSystem"), pad=False)
+            [M("dockerd"), N("4%"), N("210 MB"), "系統", more(["看日誌"])]]), a("全部程序", "E-HostProcs"), pad=False)
     right = panel("這台上的專案", lst(
             li(st("ok", ""), a("shop", "E-Project"), "運作中，最新一版沒上線"), li(st("ok", ""), a("wiki", "E-Project"), "運作中，沒有備份")), pad=False) + \
         panel("基本資料", kv([("位址", M("203.0.113.10")), ("系統", "Ubuntu 24.04"), ("已開機", "41 天"), ("容器引擎", "Docker 27.3"), ("GPU", "沒有")]))
@@ -411,7 +411,7 @@ def host_files():
     return shell("hosts", body)
 
 
-def host_system():
+def host_system(on=0):
     sv = "重啟、停止、看日誌、改設定檔、開機不啟動"
     svc = '<div class="bar">%s<span class="sp"></span>%s</div>' % (pills(chip("全部", True, 42), chip("失敗", count=1), chip("已停止", count=9)), searchbox("搜尋服務")) + \
         tb([("服務", ""), ("狀態", ""), ("開機時", "hm"), ("", "act")], [
@@ -425,15 +425,32 @@ def host_system():
         [nm("curl"), M("8.5.0"), more("更新、移除")], [nm("openssl"), M("3.0.13"), btn("更新", "sm", href=link("E-Updates"))], [nm("vim"), M("9.1.0016"), more("更新、移除")]])),
         ("套件來源", tb([("來源", ""), ("簽章", "hm"), ("", "act")], [[nm("Ubuntu 官方", "noble main"), st("ok", "有效"), more("停用")], [nm("Docker", "download.docker.com"), st("ok", "有效"), more("停用、換簽章、移除")]]))], label="套件") + \
         '<div>%s</div>' % btn("安裝套件", icon="plus")
-    proc = tb([("程序", ""), ("CPU", "r"), ("記憶體", "r hm"), ("使用者", "hm"), ("", "act")], [
-        [M("node server.js"), N("38%"), N("1.6 GB"), M("shop"), more("調整優先順序、結束程序")], [M("postgres"), N("9%"), N("3.1 GB"), M("postgres"), more("調整優先順序、結束程序")]])
-    us = tb([("帳號", ""), ("能不能用 sudo", ""), ("上次登入", "hm"), ("", "act")], [
-        [nm("tim"), "可以", "今天 09:15", more("換密碼、改群組、停用、刪除")], [nm("deploy"), "不行", "3 天前", more("換密碼、改群組、停用、刪除")]]) + '<div>%s</div>' % btn("新增使用者", icon="plus")
+    end = [("結束程序", "E-ConfirmProcEnd"), ("強制結束", "E-ConfirmProcKill")]
+    proc = '<div class="bar">%s<span class="sp"></span>%s</div>' % (pills(chip("CPU 高的在前", True), chip("記憶體多的在前")), searchbox("搜尋程序")) + \
+        tb([("程序", ""), ("CPU", "r"), ("記憶體", "r hm"), ("使用者", "hm"), ("", "act")], [
+            [nm("node", "PID 2211，在容器 shop-web-1 裡"), N("38%"), N("1.6 GB"), M("shop"), more("調整優先順序、結束程序、強制結束")],
+            [nm("python3", "PID 48211，今天 09:20 啟動"), N("22%"), N("640 MB"), M("tim"), more(["調整優先順序"] + end)],
+            [nm("postgres", "PID 2304，在容器 shop-db-1 裡"), N("9%"), N("3.1 GB"), M("postgres"), more("調整優先順序、結束程序、強制結束")],
+            [nm("hazelminx-agent", "PID 812"), N("1%"), N("46 MB"), M("root"), more([("cap", "這是 HazelminX 自己的程序，不能動")])]])
+    who = [("帳號", ""), ("怎麼登入", "hm"), ("能不能用 sudo", ""), ("上次登入", "hl"), ("", "act")]
+    kept = more([("cap", "系統或服務要用這個帳號，不能動")])
+    us = switch([
+        ("一般帳號", tb(who, [
+            [nm("tim"), "密碼、2 把 SSH 金鑰", "可以", "今天 09:15", more(["換密碼", "改群組", "停用", "刪除", ("cap", "sudo 是從群組來的，要改請按「改群組」")])],
+            [nm("mei", "Mei Lin"), "密碼", "可以", "昨天 18:02", more(["換密碼", "改群組", ("取消 sudo", "E-ConfirmSudoTake"), "停用", "刪除"])],
+            [nm("deploy"), "密碼、1 把 SSH 金鑰", "不行", "3 天前", more(["換密碼", "改群組", ("允許 sudo", "E-ConfirmSudoAllow"), "停用", "刪除"])],
+            [nm("intern"), "密碼", "不行", "5 個月前", more(["換密碼", "改群組", "允許 sudo", ("停用", "E-ConfirmUserOff"), ("刪除", "E-ConfirmUserDelete")])],
+            [nm("old-ci"), st("off", "已停用"), "不行", "沒有紀錄", more("換密碼、改群組、允許 sudo、啟用、刪除")]])),
+        ("系統帳號", tb(who, [
+            [nm("root"), "1 把 SSH 金鑰", "可以", "12 天前", more(["換密碼", ("cap", "root 只能換密碼")])],
+            [nm("www-data"), st("off", "不能登入"), "不行", "沒有紀錄", kept],
+            [nm("postfix"), st("off", "不能登入"), "不行", "沒有紀錄", kept]]) + '<p class="mute">另外 29 個由系統建立，都不能登入。</p>')], label="帳號種類") + \
+        '<div>%s</div>' % btn("新增使用者", icon="plus")
     ssh = panel("SSH", onoff([("用密碼登入", "關掉後只能用金鑰，比較安全", False), ("root 直接登入", "關掉後要先用一般帳號登入", False)]) + '<div class="frow">%s</div>' % field("Port", "22") +
                 '<p class="mute">誰的金鑰能進來，在 %s 管理。</p>' % a("安全 › SSH 金鑰", "E-SshKeys"))
     tm = panel("時間與名稱", '<div class="form"><div class="frow">%s%s</div>%s</div>' % (field("主機名稱", "hazel-tw-01"), select("時區", "Asia/Taipei"), onoff([("自動校時", "和 time.stdtime.gov.tw 同步，目前誤差 3 毫秒", True)])))
     lg = '<div class="log"><div class="e">12:30:44 postfix  fatal: bind 0.0.0.0 port 25: Address already in use</div><div class="d">12:30:45 systemd  postfix.service: Failed</div><div class="d">13:00:01 cron     session opened for user root</div></div>'
-    body = host_head(4) + switch([("系統服務", svc), ("套件", pk), ("程序", proc), ("使用者", us), ("SSH", ssh), ("時間與名稱", tm), ("日誌", lg)], "nav", 0, "系統分類")
+    body = host_head(4) + switch([("系統服務", svc), ("套件", pk), ("程序", proc), ("使用者", us), ("SSH", ssh), ("時間與名稱", tm), ("日誌", lg)], "nav", on, "系統分類")
     return shell("hosts", body)
 
 
@@ -696,6 +713,8 @@ SCREENS = [
     ("E-Containers", "容器", containers, "主機"),
     ("E-HostFiles", "主機 · 檔案", host_files, "主機詳細"),
     ("E-HostSystem", "主機 · 系統", host_system, "主機詳細"),
+    ("E-HostProcs", "主機 · 系統 · 程序", lambda: host_system(2), "主機詳細"),
+    ("E-HostUsers", "主機 · 系統 · 使用者", lambda: host_system(3), "主機詳細"),
     ("E-HostDisks", "主機 · 磁碟", host_disks, "主機詳細"),
     ("E-HostNetwork", "主機 · 網路", host_network, "主機詳細"),
     ("E-Updates", "更新", updates, "主機詳細"),

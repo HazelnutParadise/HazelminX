@@ -19,7 +19,7 @@
 | `gap-analysis.md` | 規格 vs 畫面、參考專案 vs 我們的缺口盤點，與「圖形為主」第二輪的改動清單 |
 | `screens/` | 方向 B 定稿的 83 個畫板，以及方向 D 現代化畫板（Claude Design 畫布格式 `.dc.html`） |
 | `modern/` | 方向 D「ServerOS 現代化」完整獨立畫布目錄（參考 serveroshq/panel，含 `canvas.json`、9 個核心畫面 `.dc.html` 與本機預覽 `index.html`） |
-| `redesign/` | 方向 E：現行的頁面架構（決策 0037）。`ia.md` 是每一頁的清單、站點地圖與主要流程，`screens/` 是 132 個畫板，`canvas.json` 是畫布版面，`screenshots/` 是渲染結果 |
+| `redesign/` | 方向 E：現行的頁面架構（決策 0037）。`ia.md` 是每一頁的清單、站點地圖與主要流程，`screens/` 是 140 個畫板，`canvas.json` 是畫布版面，`screenshots/` 是渲染結果 |
 | `tools/hxui.py` | 共用 token CSS、導覽、圖表元件（純 SVG，CSS hover，不用 JavaScript） |
 | `tools/build_screens.py` | 示例資料與各畫面內容；執行後重建 `screens/` |
 | `tools/build_modern_screens.py` | 方向 D「ServerOS 現代化」畫板產生器，執行後產出 `modern/` 並更新畫布 |
