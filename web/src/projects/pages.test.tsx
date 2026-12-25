@@ -203,6 +203,16 @@ function renderAt(path: string) {
   return router;
 }
 
+/** The four answers of a confirmation, by question (DESIGN.md 確認框的內容). */
+function factsOf(dialog: HTMLElement): Record<string, string> {
+  const out: Record<string, string> = {};
+  dialog.querySelectorAll(".hx-facts dt").forEach((dt) => {
+    out[dt.textContent ?? ""] = dt.nextElementSibling?.textContent ?? "";
+  });
+  return out;
+}
+const QUESTIONS = ["會改什麼", "會不會中斷", "不受影響", "反悔的話"];
+
 describe("projects list", () => {
   it("lists projects with links to each environment", async () => {
     core();
@@ -609,9 +619,13 @@ describe("deploying", () => {
     await userEvent.click(await within(panel).findByRole("button", { name: "批准" }));
     const dialog = await screen.findByRole("dialog", { name: /批准部署 shop-production-app 到 hazel-tw-01/ });
     const submit = within(dialog).getByRole("button", { name: "批准 production" });
-    expect(submit).toBeDisabled();
+    // A deployment can be brought back, so no name has to be typed.
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    const facts = factsOf(dialog);
+    expect(Object.keys(facts)).toEqual(QUESTIONS);
+    for (const q of QUESTIONS) expect(facts[q], q).not.toBe("");
+    expect(within(dialog).getByText("看細節").closest("details")).not.toHaveAttribute("open");
     expect(within(dialog).getByText("runs privileged")).toBeInTheDocument();
-    await userEvent.type(within(dialog).getByLabelText("輸入環境名稱 production 確認"), "production");
     await userEvent.click(submit);
     await waitFor(() =>
       expect(c.callsTo(`POST ${B}/change-plans/pln_1/approve`)[0]!.body).toEqual({ digest: "sha256:abc" }),
@@ -869,25 +883,23 @@ describe("managing a project and its environments (ticket 044.4)", () => {
     const c = core();
     renderAt("/projects/prj_1/env_p");
     await openMenu("shop 的更多操作", "刪除專案");
-    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop" });
+    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop？" });
     expect(within(dialog).getByText("這個專案還有 2 個環境，先刪除它們才能刪專案。")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "刪除" })).toBeDisabled();
     expect(c.callsTo(`DELETE ${B}/projects/prj_1`)).toHaveLength(0);
   });
 
-  it("an empty project is deleted only after its name is typed, with If-Match, then the list opens", async () => {
+  it("an empty project is deleted after its four answers, with If-Match, then the list opens", async () => {
     const c = core("owner", {
       [`GET ${B}/projects/prj_1/environments`]: { status: 200, body: page([]) },
       [`DELETE ${B}/projects/prj_1`]: { status: 204 },
     });
     const router = renderAt("/projects/prj_1");
     await openMenu("shop 的更多操作", "刪除專案");
-    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop" });
+    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop？" });
     const del = within(dialog).getByRole("button", { name: "刪除" });
-    expect(del).toBeDisabled();
-    await userEvent.type(within(dialog).getByLabelText("輸入 shop 確認"), "sho");
-    expect(del).toBeDisabled();
-    await userEvent.type(within(dialog).getByLabelText("輸入 shop 確認"), "p");
+    expect(Object.keys(factsOf(dialog))).toEqual(QUESTIONS);
+    expect(c.callsTo(`DELETE ${B}/projects/prj_1`)).toHaveLength(0);
     await userEvent.click(del);
     await waitFor(() => expect(c.callsTo(`DELETE ${B}/projects/prj_1`)).toHaveLength(1));
     expect(ifMatchOf("DELETE")).toBe('"v1"');
@@ -908,8 +920,7 @@ describe("managing a project and its environments (ticket 044.4)", () => {
     const router = renderAt("/projects");
     await userEvent.click(await screen.findByRole("link", { name: "shop" }));
     await openMenu("shop 的更多操作", "刪除專案");
-    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop" });
-    await userEvent.type(within(dialog).getByLabelText("輸入 shop 確認"), "shop");
+    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop？" });
     const before = c.callsTo(`GET ${B}/projects/prj_1/environments`).length;
     await userEvent.click(within(dialog).getByRole("button", { name: "刪除" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects"));
@@ -925,8 +936,7 @@ describe("managing a project and its environments (ticket 044.4)", () => {
     });
     const router = renderAt("/projects/prj_1");
     await openMenu("shop 的更多操作", "刪除專案");
-    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop" });
-    await userEvent.type(within(dialog).getByLabelText("輸入 shop 確認"), "shop");
+    const dialog = await screen.findByRole("dialog", { name: "刪除專案 shop？" });
     await userEvent.click(within(dialog).getByRole("button", { name: "刪除" }));
     expect(await within(dialog).findByText("沒有刪除：這個專案還有環境，先刪除環境。")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/projects/prj_1");
@@ -952,13 +962,13 @@ describe("managing a project and its environments (ticket 044.4)", () => {
     const c = core();
     renderAt("/projects/prj_1/env_p");
     await openMenu("環境 production 的更多操作", "刪除環境");
-    const dialog = await screen.findByRole("dialog", { name: "刪除環境 production" });
+    const dialog = await screen.findByRole("dialog", { name: "刪除環境 production？" });
     expect(within(dialog).getByText("這個環境還有 Compose，先移除 Compose 才能刪環境。")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "刪除" })).toBeDisabled();
     expect(c.callsTo(`DELETE ${E}`)).toHaveLength(0);
   });
 
-  it("an environment without a unit is deleted after its name is typed; it offers no Compose to remove", async () => {
+  it("an environment without a unit is deleted; it offers no Compose to remove", async () => {
     const S = `${B}/projects/prj_1/environments/env_s`;
     let left = [prod, staging];
     const c = core("owner", {
@@ -973,8 +983,7 @@ describe("managing a project and its environments (ticket 044.4)", () => {
     expect(await screen.findByRole("menuitem", { name: "刪除環境" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "移除 Compose" })).toBeNull();
     await userEvent.click(screen.getByRole("menuitem", { name: "刪除環境" }));
-    const dialog = await screen.findByRole("dialog", { name: "刪除環境 staging" });
-    await userEvent.type(within(dialog).getByLabelText("輸入 staging 確認"), "staging");
+    const dialog = await screen.findByRole("dialog", { name: "刪除環境 staging？" });
     await userEvent.click(within(dialog).getByRole("button", { name: "刪除" }));
     await waitFor(() => expect(c.callsTo(`DELETE ${S}`)).toHaveLength(1));
     expect(ifMatchOf("DELETE")).toBe('"v1"');
@@ -987,11 +996,24 @@ describe("managing a project and its environments (ticket 044.4)", () => {
     const c = core("owner", { [`DELETE ${E}/compose`]: { status: 204 } });
     renderAt("/projects/prj_1/env_p");
     await openMenu("環境 production 的更多操作", "移除 Compose");
-    const dialog = await screen.findByRole("dialog", { name: "移除 Compose shop-production-app" });
+    const dialog = await screen.findByRole("dialog", { name: "移除 Compose shop-production-app？" });
     expect(within(dialog).getByText(/主機上的容器、映像與資料不會被動到/)).toBeInTheDocument();
     expect(c.callsTo(`DELETE ${E}/compose`)).toHaveLength(0);
     c.on(`GET ${E}/compose`, apiError(404, "NOT_FOUND"));
-    await userEvent.click(within(dialog).getByRole("button", { name: "移除" }));
+    // Files, secrets and records are gone for good: the name is typed, and the files are one click away.
+    expect(Object.keys(factsOf(dialog))).toEqual(QUESTIONS);
+    const rm = within(dialog).getByRole("button", { name: "移除" });
+    expect(rm).toBeDisabled();
+    expect(within(dialog).getByRole("link", { name: "先看 Compose 檔案" })).toHaveAttribute(
+      "href",
+      "/projects/prj_1/env_p/compose",
+    );
+    const field = within(dialog).getByLabelText("輸入 shop-production-app 確認");
+    await userEvent.type(field, "shop-production-ap{Enter}");
+    expect(rm).toBeDisabled();
+    expect(c.callsTo(`DELETE ${E}/compose`)).toHaveLength(0);
+    await userEvent.type(field, "p");
+    await userEvent.click(rm);
     await waitFor(() => expect(c.callsTo(`DELETE ${E}/compose`)).toHaveLength(1));
     expect(ifMatchOf("DELETE")).toBe('"v3"');
     expect(await screen.findByRole("heading", { name: "匯入 Compose" })).toBeInTheDocument();

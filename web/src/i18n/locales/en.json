@@ -209,6 +209,13 @@
     "discard": "Close without saving",
     "saveAndClose": "Save and close"
   },
+  "confirm": {
+    "changes": "What changes",
+    "interrupts": "Interruption",
+    "untouched": "Not affected",
+    "undo": "Going back",
+    "details": "Details"
+  },
   "approvals": {
     "tab": "Awaiting approval",
     "jobsTab": "Jobs",
@@ -633,10 +640,10 @@
       "save": "Save"
     },
     "maintenance": {
-      "startTitle": "Put {{name}} into maintenance",
+      "startTitle": "Put {{name}} into maintenance?",
       "start": "Start maintenance on {{name}}",
       "effectNew": "From now on, new jobs for this host are refused.",
-      "effectRunning": "Jobs already running finish.",
+      "effectRunning": "None. Jobs already running finish.",
       "effectBar": "A host in maintenance that stops responding is left out of the host bar at the top.",
       "reason": "Reason",
       "startedTitle": "{{name}} is in maintenance",
@@ -644,10 +651,14 @@
       "jobs": "Affected jobs",
       "jobsCount": "Unfinished jobs · {{count}}",
       "noJobs": "No unfinished jobs on this host.",
-      "endTitle": "End maintenance on {{name}}",
+      "endTitle": "End maintenance on {{name}}?",
       "end": "End maintenance on {{name}}",
       "endEffectReconnect": "The agent reconnects and declares what it can do again.",
-      "endEffectRecheck": "A check follows by itself: the agent answering is this host's, and uptime, load, memory and the root filesystem are read."
+      "endEffectRecheck": "A check follows by itself: the agent answering is this host's, and uptime, load, memory and the root filesystem are read.",
+      "untouched": "Applications and data on the host",
+      "undo": "End maintenance at any time",
+      "endInterrupts": "None, applications keep running",
+      "endUndo": "Start maintenance again"
     },
     "recheck": {
       "pending": "Waiting for the host",
@@ -657,26 +668,32 @@
       "inconclusive": "Inconclusive"
     },
     "rotate": {
-      "title": "Rotate the certificate of {{name}}",
+      "title": "Rotate the certificate of {{name}}?",
       "confirm": "Rotate the certificate of {{name}}",
-      "effectBoth": "Both certificates stay valid until the host connects with the new one.",
+      "effectBoth": "None. Both certificates stay valid until the host connects with the new one.",
       "effectOnline": "The host is connected; the new certificate is sent now.",
       "effectOffline": "The host is not connected; the new certificate is sent on its next connection.",
-      "effectCurrent": "Current certificate: serial {{serial}}, expires {{date}}"
+      "effectCurrent": "Current certificate: serial {{serial}}, expires {{date}}",
+      "changes": "A new connection certificate replaces the current one.",
+      "untouched": "Applications and data on the host",
+      "undo": "The old one does not come back; you can rotate again",
+      "detailsHint": "Current certificate"
     },
     "revoke": {
-      "title": "Revoke {{name}}",
+      "title": "Revoke {{name}}?",
       "confirm": "Revoke {{name}}",
-      "effectSession": "The host's connection is closed now.",
-      "effectReconnect": "It cannot connect again afterwards.",
+      "effectSession": "The host's connection is closed now. Applications keep running.",
       "effectJobs": "New jobs for it are refused.",
-      "effectKey": "Its key cannot enroll again; to rejoin, the host needs a new key.",
-      "effectOffline": "The host is not connected; the revocation reaches it on its next connection and shows as not delivered until then.",
+      "effectKey": "This cannot be undone. To rejoin, the host needs a new key.",
+      "effectOffline": "The host is not connected; the revocation reaches it on its next connection. Applications keep running.",
       "reason": "Reason",
-      "typeName": "Type {{name}} to confirm"
+      "typeName": "Type {{name}} to confirm",
+      "changes": "Its certificate stops working and it cannot connect again.",
+      "untouched": "Applications and data on the host",
+      "maintenanceInstead": "Start maintenance instead"
     },
     "remove": {
-      "title": "Stop managing {{name}}",
+      "title": "Stop managing {{name}}?",
       "confirm": "Stop managing {{name}}",
       "how": "How to remove",
       "mode": {
@@ -685,8 +702,12 @@
         "remove-cluster-node": "Remove the cluster node",
         "delete-workloads": "Delete workloads"
       },
-      "unmanageEffect": "The HazelminX server stops trusting this host. The host, the agent and its applications are left untouched.",
-      "unavailable": "Not possible yet: the HazelminX server does not have this action; ticket {{ticket}} brings it."
+      "unmanageEffect": "The host leaves the list and the HazelminX server stops trusting it.",
+      "unavailable": "Not possible yet: the HazelminX server does not have this action; ticket {{ticket}} brings it.",
+      "interrupts": "None, applications keep running",
+      "untouched": "The host itself, the agent, its applications and data",
+      "undo": "Add it back with “Add host”",
+      "undoRetired": "This host's key is retired; it needs a new key before “Add host” can bring it back"
     },
     "errors": {
       "versionMismatch": "Someone changed this host after you opened it. Load the current values and change it again.",
@@ -1179,16 +1200,15 @@
       "refusedDetail": "{{when}} this host refused this server's commands because it accepted a newer server. This server sends it no more work."
     },
     "power": {
-      "title": "{{verb}} {{name}}",
+      "title": "{{verb}} {{name}}?",
       "verb": {
         "reboot": "Restart",
         "poweroff": "Power off"
       },
       "effect": {
-        "reboot": "The host restarts. Everything on it is down while it boots.",
-        "poweroff": "The host powers off. Someone has to switch it on again, on site or from the data centre console."
+        "reboot": "The whole host restarts. Whether applications start by themselves depends on their restart settings.",
+        "poweroff": "The whole host powers off."
       },
-      "effectJobs": "Jobs that have not finished are cut off and checked one by one when the host is back.",
       "effectPlan": "The next step makes a plan. Nothing reaches the host until you have read its checks and approved it.",
       "reading": "Reading the jobs and applications on this host…",
       "impactUnreadable": "The jobs and applications on this host could not be read, so this cannot go on. Try again later.",
@@ -1203,7 +1223,7 @@
       "apps": "Applications deployed to this host",
       "noApps": "No application is deployed to this host.",
       "makePlan": "Make plan",
-      "planTitle": "Confirm: {{verb}} {{name}}",
+      "planTitle": "{{verb}} {{name}}? Review the plan",
       "planReady": "The plan is ready. Once approved, “{{verb}}” goes to the host at once.",
       "planBlocked": "A check did not pass, so this plan cannot run.",
       "checks": "Checks",
@@ -1221,7 +1241,6 @@
         "hosts-platform": "It is not known whether the HazelminX server runs on this host too. If it does, the platform is unavailable until the host is back.",
         "hosts-platform-yes": "The HazelminX server runs on this host too: the whole platform is unavailable until the host is back."
       },
-      "approveRun": "Approve and run",
       "approveElsewhere": "This plan may need someone else's approval.",
       "approvals": "See waiting approvals",
       "sentTitle": "{{verb}} requested: {{name}}",
@@ -1239,7 +1258,23 @@
       "unknownMode": "Restart or power-off",
       "askedAt": "Requested",
       "endedAt": "Ended",
-      "seeJob": "See how it was verified"
+      "seeJob": "See how it was verified",
+      "interruptApps": {
+        "reboot": "Down until the host is back: {{apps}}.",
+        "poweroff": "Down until someone switches the host on: {{apps}}."
+      },
+      "interruptJobs_one": "{{count}} unfinished job is cut off.",
+      "interruptJobs_other": "{{count}} unfinished jobs are cut off.",
+      "interruptOther": "Services not deployed from here stop too; HazelminX does not know which.",
+      "interruptUnknown": "Not known: the jobs and applications on this host could not be read.",
+      "untouched": "Other hosts, and the data on this host's disks",
+      "undo": {
+        "reboot": "Once sent, it cannot be stopped",
+        "poweroff": "Someone has to switch it on, on site or from the provider's console"
+      },
+      "noRemoteOn": "HazelminX cannot switch it on remotely. If you only want a restart, do not choose this.",
+      "rebootInstead": "Restart instead",
+      "detailsHint": "Jobs and applications that are cut off"
     }
   },
   "projects": {
@@ -1482,14 +1517,18 @@
       "high": "High risk"
     },
     "approve": {
-      "title": "Approve deploying {{name}} to {{host}}",
-      "what": "After approval, the Compose of {{env}} is deployed to {{host}}.",
+      "title": "Approve deploying {{name}} to {{host}}?",
+      "what": "The Compose of {{env}} is deployed to {{host}}; services no longer in the files are removed.",
       "noRollback": "A failed deployment rolls back to the last healthy version; a first deployment has none to go back to and may be left partly updated.",
-      "typeEnv": "Type the environment name {{env}} to confirm",
       "submit": "Approve {{env}}",
-      "titleRestore": "Approve restoring {{name}} on {{host}} to an earlier revision",
-      "whatRestore": "After approval, the services of {{env}} on {{host}} are recreated from that revision. The Compose files stored in HazelminX are not changed back.",
-      "noRollbackRestore": "A failed restore does not go on to another revision by itself; containers may be left partly updated."
+      "titleRestore": "Approve restoring {{name}} on {{host}} to an earlier revision?",
+      "whatRestore": "The services of {{env}} on {{host}} are recreated from that revision.",
+      "noRollbackRestore": "A failed restore does not go on to another revision by itself; containers may be left partly updated.",
+      "interrupts": "Changed services are down while they are recreated, for how long is not known:",
+      "interruptsUnknown": "It is not known which services are touched.",
+      "untouched": "Other projects on the same host, and volumes",
+      "untouchedRestore": "Volumes; the Compose files stored in HazelminX are not changed back",
+      "detailsHint": "Command to run, changes"
     },
     "deployments": {
       "title": "Deployments · {{count}}",
@@ -1715,20 +1754,30 @@
       "save": "Save",
       "renameKeepsCompose": "Renaming does not change the Compose project name already deployed; the containers on the host stay as they are.",
       "typeName": "Type {{name}} to confirm",
-      "deleteProject": "Delete project {{name}}",
-      "deleteProjectWhat": "The project is removed from HazelminX and cannot be brought back.",
-      "deleteEnv": "Delete environment {{name}}",
-      "deleteEnvWhat": "The environment is removed from the project and cannot be brought back.",
+      "deleteProject": "Delete project {{name}}?",
+      "deleteProjectWhat": "The project's name, description and member permissions leave HazelminX.",
+      "deleteEnv": "Delete environment {{name}}?",
+      "deleteEnvWhat": "The environment's name, description and purpose level leave the project.",
       "deleteSubmit": "Delete",
       "hasEnvironments_one": "The project still has {{count}} environment; delete it first.",
       "hasEnvironments_other": "The project still has {{count}} environments; delete them first.",
       "hasUnit": "The environment still has a Compose unit; remove it first.",
       "refusedEnvironments": "Not deleted: the project still has environments. Delete them first.",
       "refusedUnit": "Not deleted: the environment still has a Compose unit. Remove it first.",
-      "removeUnit": "Remove Compose {{name}}",
+      "removeUnit": "Remove Compose {{name}}?",
       "removeUnitWhat": "The Compose files, secret files and deployment records are removed from HazelminX.",
-      "removeUnitKeeps": "Containers, images and data on the host are not touched and keep running. Stopping them is done on the host.",
-      "removeUnitSubmit": "Remove"
+      "removeUnitKeeps": "Containers, images and data on the host are not touched. Stopping them is done on the host.",
+      "removeUnitSubmit": "Remove",
+      "deleteInterrupts": "None, nothing is deployed in it",
+      "deleteBlockedInterrupts": "It cannot be deleted yet; nothing is touched now",
+      "deleteProjectUntouched": "Other projects",
+      "deleteEnvUntouched": "The project's other environments",
+      "deleteProjectUndo": "Create a project with the same name; member permissions have to be set again",
+      "deleteEnvUndo": "Create an environment with the same name",
+      "removeUnitInterrupts": "None, containers on the host keep running",
+      "removeUnitUndo": "This cannot be undone; Compose and secrets have to be imported again",
+      "removeUnitWarn": "Files, secrets and deployment records cannot be recovered once removed.",
+      "viewCompose": "View the Compose files first"
     }
   },
   "settings": {

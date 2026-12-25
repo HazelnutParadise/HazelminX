@@ -1,5 +1,6 @@
 import { PowerDialog } from "./PowerDialog";
 import { AppDialog } from "../components/AppDialog";
+import { ConfirmDetails, ConfirmFacts } from "../components/ConfirmFacts";
 import { Button } from "@cloudflare/kumo/components/button";
 import { Input } from "@cloudflare/kumo/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -11,7 +12,7 @@ import type { ApiError } from "../api/client";
 import { PurposeSelect } from "../components/Purpose";
 import { VersionConflict } from "../components/VersionConflict";
 import { StatusPill } from "../components/StatusPill";
-import { nodeKeys, nodesApi, REMOVAL_MODES, type AffectedJob, type Node, type RemovalMode } from "./api";
+import { nodeKeys, nodesApi, NODE_STATE, REMOVAL_MODES, type AffectedJob, type Node, type RemovalMode } from "./api";
 import { NodeError } from "./parts";
 import { at, parseTags, type NodeAction } from "./status";
 
@@ -40,7 +41,10 @@ export function NodeActionDialog({
   action: NodeAction | null;
   onClose: () => void;
 }) {
-  switch (action) {
+  // A confirmation can offer a safer action instead (maintenance instead of revoking): it opens in its place.
+  const [instead, setInstead] = useState<NodeAction | null>(null);
+  const shown = instead ?? action;
+  switch (shown) {
     case "edit":
       return <EditDialog node={node} onClose={onClose} />;
     case "maintenanceOn":
@@ -51,9 +55,11 @@ export function NodeActionDialog({
       return <RotateDialog node={node} onClose={onClose} />;
     case "reboot":
     case "poweroff":
-      return <PowerDialog node={node} mode={action} onClose={onClose} />;
+      return (
+        <PowerDialog key={shown} node={node} mode={shown} onReboot={() => setInstead("reboot")} onClose={onClose} />
+      );
     case "revoke":
-      return <RevokeDialog node={node} onClose={onClose} />;
+      return <RevokeDialog node={node} onMaintenance={() => setInstead("maintenanceOn")} onClose={onClose} />;
     case "remove":
       return <RemoveDialog node={node} onClose={onClose} />;
     default:
@@ -237,11 +243,17 @@ function MaintenanceOnDialog({ node, onClose }: { node: Node; onClose: () => voi
         </>
       }
     >
-      <ul className="hx-consequences">
-        <li>{t("nodes.maintenance.effectNew")}</li>
-        <li>{t("nodes.maintenance.effectRunning")}</li>
-        <li>{t("nodes.maintenance.effectBar")}</li>
-      </ul>
+      <ConfirmFacts
+        changes={
+          <>
+            <div>{t("nodes.maintenance.effectNew")}</div>
+            <div>{t("nodes.maintenance.effectBar")}</div>
+          </>
+        }
+        interrupts={t("nodes.maintenance.effectRunning")}
+        untouched={t("nodes.maintenance.untouched")}
+        undo={t("nodes.maintenance.undo")}
+      />
       <Input
         label={t("nodes.maintenance.reason")}
         value={reason}
@@ -279,10 +291,17 @@ function MaintenanceOffDialog({ node, onClose }: { node: Node; onClose: () => vo
         </>
       }
     >
-      <ul className="hx-consequences">
-        <li>{t("nodes.maintenance.endEffectReconnect")}</li>
-        <li>{t("nodes.maintenance.endEffectRecheck")}</li>
-      </ul>
+      <ConfirmFacts
+        changes={
+          <>
+            <div>{t("nodes.maintenance.endEffectReconnect")}</div>
+            <div>{t("nodes.maintenance.endEffectRecheck")}</div>
+          </>
+        }
+        interrupts={t("nodes.maintenance.endInterrupts")}
+        untouched={t("nodes.maintenance.untouched")}
+        undo={t("nodes.maintenance.endUndo")}
+      />
       <NodeError error={end.error} />
     </AppDialog>
   );
@@ -316,19 +335,36 @@ function RotateDialog({ node, onClose }: { node: Node; onClose: () => void }) {
         </>
       }
     >
-      <ul className="hx-consequences">
-        <li>{t("nodes.rotate.effectBoth")}</li>
-        <li>{online ? t("nodes.rotate.effectOnline") : t("nodes.rotate.effectOffline")}</li>
-        <li>
+      <ConfirmFacts
+        changes={
+          <>
+            <div>{t("nodes.rotate.changes")}</div>
+            <div>{online ? t("nodes.rotate.effectOnline") : t("nodes.rotate.effectOffline")}</div>
+          </>
+        }
+        interrupts={t("nodes.rotate.effectBoth")}
+        untouched={t("nodes.rotate.untouched")}
+        undo={t("nodes.rotate.undo")}
+      />
+      <ConfirmDetails hint={t("nodes.rotate.detailsHint")}>
+        <p>
           {t("nodes.rotate.effectCurrent", { serial: node.certificate.serial, date: at(node.certificate.notAfter) })}
-        </li>
-      </ul>
+        </p>
+      </ConfirmDetails>
       <NodeError error={rotate.error} />
     </AppDialog>
   );
 }
 
-function RevokeDialog({ node, onClose }: { node: Node; onClose: () => void }) {
+function RevokeDialog({
+  node,
+  onMaintenance,
+  onClose,
+}: {
+  node: Node;
+  onMaintenance: () => void;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const refresh = useRefresh();
   const [typed, setTyped] = useState("");
@@ -352,6 +388,11 @@ function RevokeDialog({ node, onClose }: { node: Node; onClose: () => void }) {
       busy={revoke.isPending}
       actions={
         <>
+          {!node.maintenance?.enabled && (
+            <Button variant="secondary" onClick={onMaintenance} disabled={revoke.isPending}>
+              {t("nodes.revoke.maintenanceInstead")}
+            </Button>
+          )}
           <Button variant="secondary" onClick={onClose} disabled={revoke.isPending}>
             {t("nodes.cancel")}
           </Button>
@@ -361,13 +402,17 @@ function RevokeDialog({ node, onClose }: { node: Node; onClose: () => void }) {
         </>
       }
     >
-      <ul className="hx-consequences hx-consequences--danger">
-        {online && <li>{t("nodes.revoke.effectSession")}</li>}
-        <li>{t("nodes.revoke.effectReconnect")}</li>
-        <li>{t("nodes.revoke.effectJobs")}</li>
-        <li>{t("nodes.revoke.effectKey")}</li>
-        {!online && <li>{t("nodes.revoke.effectOffline")}</li>}
-      </ul>
+      <ConfirmFacts
+        changes={
+          <>
+            <div>{t("nodes.revoke.changes")}</div>
+            <div>{t("nodes.revoke.effectJobs")}</div>
+          </>
+        }
+        interrupts={online ? t("nodes.revoke.effectSession") : t("nodes.revoke.effectOffline")}
+        untouched={t("nodes.revoke.untouched")}
+        undo={t("nodes.revoke.effectKey")}
+      />
       <Input
         label={t("nodes.revoke.reason")}
         value={reason}
@@ -420,6 +465,16 @@ function RemoveDialog({ node, onClose }: { node: Node; onClose: () => void }) {
         </>
       }
     >
+      <ConfirmFacts
+        changes={t("nodes.remove.unmanageEffect")}
+        interrupts={t("nodes.remove.interrupts")}
+        untouched={t("nodes.remove.untouched")}
+        undo={
+          node.state === NODE_STATE.revoked || node.state === NODE_STATE.conflict
+            ? t("nodes.remove.undoRetired")
+            : t("nodes.remove.undo")
+        }
+      />
       <fieldset className="hx-choices">
         <legend className="hx-visually-hidden">{t("nodes.remove.how")}</legend>
         {REMOVAL_MODES.map((m) => {
@@ -434,19 +489,19 @@ function RemoveDialog({ node, onClose }: { node: Node; onClose: () => void }) {
                 value={m}
                 checked={mode === m}
                 disabled={!available}
-                aria-describedby={`${id}-note`}
+                aria-describedby={available ? undefined : `${id}-note`}
                 onChange={() => setMode(m)}
               />
               <span className="hx-choice-mark" aria-hidden="true" />
               <span className="hx-choice-text">
                 <strong>{t(`nodes.remove.mode.${m}`)}</strong>
-                <span id={`${id}-note`} className="hx-sub">
-                  {available
-                    ? t("nodes.remove.unmanageEffect")
-                    : t("nodes.remove.unavailable", {
-                        ticket: MODE_TICKET[m as Exclude<RemovalMode, "unmanage">].join(t("nodes.listSeparator")),
-                      })}
-                </span>
+                {!available && (
+                  <span id={`${id}-note`} className="hx-sub">
+                    {t("nodes.remove.unavailable", {
+                      ticket: MODE_TICKET[m as Exclude<RemovalMode, "unmanage">].join(t("nodes.listSeparator")),
+                    })}
+                  </span>
+                )}
               </span>
             </label>
           );

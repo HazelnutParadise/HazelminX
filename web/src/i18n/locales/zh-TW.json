@@ -201,6 +201,13 @@
     "discard": "不儲存，關閉",
     "saveAndClose": "儲存並關閉"
   },
+  "confirm": {
+    "changes": "會改什麼",
+    "interrupts": "會不會中斷",
+    "untouched": "不受影響",
+    "undo": "反悔的話",
+    "details": "看細節"
+  },
   "approvals": {
     "tab": "待批准",
     "jobsTab": "工作",
@@ -620,10 +627,10 @@
       "save": "儲存"
     },
     "maintenance": {
-      "startTitle": "讓 {{name}} 進入維護",
+      "startTitle": "讓 {{name}} 進入維護？",
       "start": "進入維護 {{name}}",
       "effectNew": "從現在起，這台主機的新工作會被擋下。",
-      "effectRunning": "已經在跑的工作會繼續跑完。",
+      "effectRunning": "不會。已經在跑的工作會繼續跑完。",
       "effectBar": "維護中的主機沒有回應時，不會出現在頂端的主機狀態列。",
       "reason": "原因",
       "startedTitle": "{{name}} 已進入維護",
@@ -631,10 +638,14 @@
       "jobs": "受影響的工作",
       "jobsCount": "還沒完成的工作 · {{count}}",
       "noJobs": "這台主機上沒有還沒完成的工作。",
-      "endTitle": "結束 {{name}} 的維護",
+      "endTitle": "結束 {{name}} 的維護？",
       "end": "結束維護 {{name}}",
       "endEffectReconnect": "Agent 會重新連線，並重新宣告它能做的事。",
-      "endEffectRecheck": "接著自動重新檢查：確認回應的是這台主機的 Agent，並讀開機時間、負載、記憶體與根目錄。"
+      "endEffectRecheck": "接著自動重新檢查：確認回應的是這台主機的 Agent，並讀開機時間、負載、記憶體與根目錄。",
+      "untouched": "主機上的應用和資料",
+      "undo": "隨時可以結束維護",
+      "endInterrupts": "不會，應用照常跑",
+      "endUndo": "再次進入維護"
     },
     "recheck": {
       "pending": "等待主機連線",
@@ -644,26 +655,32 @@
       "inconclusive": "無法判定"
     },
     "rotate": {
-      "title": "輪替 {{name}} 的憑證",
+      "title": "輪替 {{name}} 的憑證？",
       "confirm": "輪替 {{name}} 的憑證",
-      "effectBoth": "新憑證送達且主機用它連線之前，新舊兩張都有效。",
+      "effectBoth": "不會。新憑證送達且主機用它連線之前，新舊兩張都有效。",
       "effectOnline": "主機在線，新憑證會馬上送出。",
       "effectOffline": "主機不在線，新憑證會在它下次連線時送出。",
-      "effectCurrent": "目前的憑證：序號 {{serial}}，到期 {{date}}"
+      "effectCurrent": "目前的憑證：序號 {{serial}}，到期 {{date}}",
+      "changes": "換一張新的連線憑證。",
+      "untouched": "主機上的應用和資料",
+      "undo": "換不回舊的那張，可以再輪替一次",
+      "detailsHint": "目前的憑證"
     },
     "revoke": {
-      "title": "撤銷 {{name}}",
+      "title": "撤銷 {{name}}？",
       "confirm": "撤銷 {{name}}",
-      "effectSession": "這台主機的連線立刻中斷。",
-      "effectReconnect": "之後它再也連不回來。",
+      "effectSession": "這台主機的連線立刻中斷，應用照常跑。",
       "effectJobs": "送給它的新工作一律被擋下。",
-      "effectKey": "它的金鑰不能再用來註冊，要重新加入必須在主機上換一把新金鑰。",
-      "effectOffline": "主機現在不在線，撤銷會在它下次連線時送達，畫面會顯示「待送達」。",
+      "effectKey": "救不回來。要重新加入，必須在主機上換一把新金鑰。",
+      "effectOffline": "主機現在不在線，撤銷會在它下次連線時送達。應用照常跑。",
       "reason": "原因",
-      "typeName": "輸入 {{name}} 確認"
+      "typeName": "輸入 {{name}} 確認",
+      "changes": "停用它的憑證，之後它再也連不回來。",
+      "untouched": "主機上的應用和資料",
+      "maintenanceInstead": "改成進入維護"
     },
     "remove": {
-      "title": "不再管理 {{name}}",
+      "title": "不再管理 {{name}}？",
       "confirm": "不再管理 {{name}}",
       "how": "移除方式",
       "mode": {
@@ -672,8 +689,12 @@
         "remove-cluster-node": "移除叢集節點",
         "delete-workloads": "刪除工作負載"
       },
-      "unmanageEffect": "HazelminX 伺服器不再信任這台主機。主機本身、Agent 與上面的應用都不會被動到。",
-      "unavailable": "目前做不到：HazelminX 伺服器還沒有這項動作，由票 {{ticket}} 提供。"
+      "unmanageEffect": "從清單拿掉這台，HazelminX 伺服器不再信任它。",
+      "unavailable": "目前做不到：HazelminX 伺服器還沒有這項動作，由票 {{ticket}} 提供。",
+      "interrupts": "不會，應用照常跑",
+      "untouched": "主機本身、Agent 和上面的應用與資料",
+      "undo": "用「新增主機」加回來",
+      "undoRetired": "這台的金鑰已停用，要換新金鑰才能用「新增主機」加回來"
     },
     "errors": {
       "versionMismatch": "這台主機在你開啟後被別人改過。載入目前的值後再改一次。",
@@ -1156,16 +1177,15 @@
       "refusedDetail": "{{when}} 這台主機拒絕了這台伺服器的命令，因為它接受過較新的伺服器。這台伺服器不再對它送工作。"
     },
     "power": {
-      "title": "{{verb}} {{name}}",
+      "title": "{{verb}} {{name}}？",
       "verb": {
         "reboot": "重新開機",
         "poweroff": "關機"
       },
       "effect": {
-        "reboot": "主機會重新開機。開機期間上面的服務都會中斷。",
-        "poweroff": "主機會關機，之後要有人到現場或從機房介面開機。"
+        "reboot": "整台主機重新開機。應用會不會自己啟動，看它們的重啟設定。",
+        "poweroff": "整台主機關機。"
       },
-      "effectJobs": "還沒跑完的工作會被中斷，主機回來之後再逐一核對結果。",
       "effectPlan": "下一步先產生計畫，看過檢查結果並批准之後才會送到主機。",
       "reading": "正在讀取這台主機上的工作與應用…",
       "impactUnreadable": "讀不到這台主機上的工作與應用，不能繼續。請稍後再試。",
@@ -1178,7 +1198,7 @@
       "apps": "部署在這台主機的應用",
       "noApps": "這台主機上沒有部署應用。",
       "makePlan": "產生計畫",
-      "planTitle": "確認{{verb}} {{name}}",
+      "planTitle": "{{verb}} {{name}}？確認計畫",
       "planReady": "計畫已產生。批准後會立刻送到主機{{verb}}。",
       "planBlocked": "有檢查沒通過，這個計畫不能執行。",
       "checks": "檢查結果",
@@ -1196,7 +1216,6 @@
         "hosts-platform": "無法確認 HazelminX 伺服器是不是也在這台主機上。如果是，主機回來之前平台會無法使用。",
         "hosts-platform-yes": "HazelminX 伺服器也在這台主機上，主機回來之前整個平台都無法使用。"
       },
-      "approveRun": "批准並執行",
       "approveElsewhere": "這個計畫可能需要其他人批准。",
       "approvals": "到「待批准」查看",
       "sentTitle": "已送出{{verb}}：{{name}}",
@@ -1214,7 +1233,22 @@
       "unknownMode": "重新開機或關機",
       "askedAt": "送出時間",
       "endedAt": "結束時間",
-      "seeJob": "查看核對結果"
+      "seeJob": "查看核對結果",
+      "interruptApps": {
+        "reboot": "{{apps}} 會中斷，直到主機開回來。",
+        "poweroff": "{{apps}} 會打不開，直到有人把主機開機。"
+      },
+      "interruptJobs_other": "{{count}} 個還沒跑完的工作會被中斷。",
+      "interruptOther": "不是從這裡部署的服務也會停，HazelminX 不知道有哪些。",
+      "interruptUnknown": "不知道，讀不到這台主機上的工作與應用。",
+      "untouched": "其他主機，以及這台磁碟裡的資料",
+      "undo": {
+        "reboot": "送出後就停不下來了",
+        "poweroff": "要到現場或主機商的後台才能開機"
+      },
+      "noRemoteOn": "HazelminX 沒辦法從遠端把它打開。只是想重新開機的話，不要選這個。",
+      "rebootInstead": "改成重新開機",
+      "detailsHint": "會被中斷的工作與應用"
     }
   },
   "projects": {
@@ -1457,14 +1491,18 @@
       "high": "高風險"
     },
     "approve": {
-      "title": "批准部署 {{name}} 到 {{host}}",
-      "what": "批准後，{{env}} 環境的 Compose 會部署到 {{host}}。",
+      "title": "批准部署 {{name}} 到 {{host}}？",
+      "what": "{{env}} 環境的 Compose 會部署到 {{host}}，檔案裡已經拿掉的服務會被移除。",
       "noRollback": "部署失敗會自動回到上一個健康的版本；第一次部署沒有上一版可回，容器可能停在部分更新的狀態。",
-      "typeEnv": "輸入環境名稱 {{env}} 確認",
       "submit": "批准 {{env}}",
-      "titleRestore": "批准把 {{name}} 在 {{host}} 回到較早的版本",
-      "whatRestore": "批准後，{{host}} 上 {{env}} 環境的服務會用那個修訂版重新建立。HazelminX 裡存的 Compose 檔案不會跟著改回去。",
-      "noRollbackRestore": "還原失敗時不會自動再回到別的版本，容器可能停在部分更新的狀態。"
+      "titleRestore": "批准把 {{name}} 在 {{host}} 回到較早的版本？",
+      "whatRestore": "{{host}} 上 {{env}} 環境的服務會用那個修訂版重新建立。",
+      "noRollbackRestore": "還原失敗時不會自動再回到別的版本，容器可能停在部分更新的狀態。",
+      "interrupts": "有改到的服務重建時會中斷，要多久不知道：",
+      "interruptsUnknown": "不知道會動到哪些服務。",
+      "untouched": "同一台主機上的其他專案，以及儲存卷",
+      "untouchedRestore": "儲存卷，以及 HazelminX 裡存的 Compose 檔案不會跟著改回去",
+      "detailsHint": "會跑的指令、變更"
     },
     "deployments": {
       "title": "部署紀錄 · {{count}}",
@@ -1690,20 +1728,30 @@
       "save": "儲存",
       "renameKeepsCompose": "改名不會改到已經部署的 Compose 專案名稱，主機上的容器照舊。",
       "typeName": "輸入 {{name}} 確認",
-      "deleteProject": "刪除專案 {{name}}",
-      "deleteProjectWhat": "專案會從 HazelminX 移除，之後不能復原。",
-      "deleteEnv": "刪除環境 {{name}}",
-      "deleteEnvWhat": "這個環境會從專案移除，之後不能復原。",
+      "deleteProject": "刪除專案 {{name}}？",
+      "deleteProjectWhat": "從 HazelminX 拿掉這個專案的名稱、說明和成員權限。",
+      "deleteEnv": "刪除環境 {{name}}？",
+      "deleteEnvWhat": "從專案拿掉這個環境的名稱、說明和用途等級。",
       "deleteSubmit": "刪除",
       "hasEnvironments_one": "這個專案還有 {{count}} 個環境，先刪除它才能刪專案。",
       "hasEnvironments_other": "這個專案還有 {{count}} 個環境，先刪除它們才能刪專案。",
       "hasUnit": "這個環境還有 Compose，先移除 Compose 才能刪環境。",
       "refusedEnvironments": "沒有刪除：這個專案還有環境，先刪除環境。",
       "refusedUnit": "沒有刪除：這個環境還有 Compose，先移除 Compose。",
-      "removeUnit": "移除 Compose {{name}}",
+      "removeUnit": "移除 Compose {{name}}？",
       "removeUnitWhat": "Compose 檔案、機密檔案與部署紀錄會從 HazelminX 移除。",
-      "removeUnitKeeps": "主機上的容器、映像與資料不會被動到，會照常運作。要停掉它們得在主機上處理。",
-      "removeUnitSubmit": "移除"
+      "removeUnitKeeps": "主機上的容器、映像與資料不會被動到。要停掉它們得在主機上處理。",
+      "removeUnitSubmit": "移除",
+      "deleteInterrupts": "不會，裡面沒有部署任何東西",
+      "deleteBlockedInterrupts": "還不能刪，現在不會動到任何東西",
+      "deleteProjectUntouched": "其他專案",
+      "deleteEnvUntouched": "這個專案的其他環境",
+      "deleteProjectUndo": "重建一個同名的專案，成員權限要重新設定",
+      "deleteEnvUndo": "重建一個同名的環境",
+      "removeUnitInterrupts": "不會，主機上的容器會照常運作",
+      "removeUnitUndo": "救不回來，要重新匯入 Compose 和機密",
+      "removeUnitWarn": "檔案、機密和部署紀錄刪掉之後救不回來。",
+      "viewCompose": "先看 Compose 檔案"
     }
   },
   "settings": {

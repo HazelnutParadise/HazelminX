@@ -78,3 +78,21 @@ test("a dialog with typed input stays on a backdrop click and asks on Esc; an em
   await expect(page.getByRole("link", { name: "half-typed", exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("a dialog taller than the screen scrolls inside, and its buttons stay in reach", async ({ page }) => {
+  await page.goto("/projects");
+  await page.getByRole("button", { name: "新增專案" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "新增專案" });
+  await expect(dialog).toBeVisible();
+  // A phone held sideways, or with its keyboard open.
+  await page.setViewportSize({ width: 640, height: 260 });
+  await expect(dialog.getByRole("button", { name: "建立專案" })).toBeInViewport({ ratio: 1 });
+  expect(await dialog.evaluate((el) => el.scrollHeight > el.clientHeight), "the content does not fit").toBe(true);
+  const last = dialog.getByRole("textbox").last();
+  await last.focus();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  // In view is not enough: the row of buttons lies over the content that scrolls under it.
+  const field = await last.boundingBox();
+  const save = await dialog.getByRole("button", { name: "建立專案" }).boundingBox();
+  expect(field!.y + field!.height).toBeLessThanOrEqual(save!.y);
+});

@@ -680,3 +680,52 @@
 .hx-ansi-underline {
   text-decoration: underline;
 }
+
+/* A confirmation's four answers and its closed details (components/ConfirmFacts, boards E-Confirm*). */
+.hx-facts {
+  display: grid;
+  grid-template-columns: minmax(72px, auto) minmax(0, 1fr);
+  gap: 9px 22px;
+  margin: 0;
+}
+.hx-facts dt {
+  color: var(--hx-faint);
+}
+.hx-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hx-facts-more summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 24px;
+  font-weight: 500;
+  color: var(--text-color-kumo-subtle);
+  cursor: pointer;
+  list-style: none;
+}
+.hx-facts-more summary::-webkit-details-marker {
+  display: none;
+}
+.hx-facts-more summary:hover {
+  color: var(--text-color-kumo-default);
+}
+.hx-facts-more summary small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--hx-faint);
+}
+.hx-facts-more[open] summary svg {
+  transform: rotate(90deg);
+}
+.hx-facts-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
