@@ -101,6 +101,9 @@ impl Probe for HostProbe {
                 } => crate::handlers::compose::project_state(&sysroot, &environment, &project)
                     .await
                     .map(TargetState::ComposeProject),
+                Target::Process { pid, start_ticks } => Ok(TargetState::Process(
+                    crate::handlers::processes::state(&sysroot, pid, start_ticks),
+                )),
             }
         })
     }

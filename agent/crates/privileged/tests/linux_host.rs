@@ -12,8 +12,8 @@
 use ed25519_dalek::SigningKey;
 use ed25519_dalek::pkcs8::EncodePublicKey;
 use hazelminx_privileged::action::{
-    Action, PERM_HOST_LEDGER_READ, PERM_HOST_POWER, PERM_HOST_SERVICES_MANAGE,
-    PERM_HOST_SERVICES_READ, PowerMode,
+    Action, PERM_HOST_LEDGER_READ, PERM_HOST_POWER, PERM_HOST_PROCESSES_MANAGE,
+    PERM_HOST_PROCESSES_READ, PERM_HOST_SERVICES_MANAGE, PERM_HOST_SERVICES_READ, PowerMode,
 };
 use hazelminx_privileged::client::Client;
 use hazelminx_privileged::command::HostRunner;
@@ -992,4 +992,157 @@ async fn unit_settings_are_checked_written_and_put_back() {
     for v in ["Nice=5", "Nice=6", "Nice=7", "Nice=abc", "hunter2"] {
         assert!(!ledger.contains(v), "the ledger holds {v}: {log}");
     }
+}
+
+/// Ends its process however the test ends.
+struct Spawned(std::process::Child);
+
+impl Drop for Spawned {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+#[tokio::test]
+#[ignore = "changes the host; see the module docs"]
+async fn a_process_is_ended_only_while_it_is_the_one_that_was_named() {
+    require_disposable_root_host();
+    let base = fresh_root_dir("hzx-processes");
+    let key = SigningKey::generate(&mut rand::rngs::OsRng);
+    let ledger_dir = base.join("state").join("ledger");
+    let out = Command::new(BIN)
+        .arg("--ledger-dir")
+        .arg(&ledger_dir)
+        .args(["snapshot", "capture"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let ex = Executor::start(&base, &ledger_dir, &key, "p");
+    let run_with = async |id: &str, perms: &[&str], action: Action| {
+        let mut g = grant(&key, &format!("g-{id}"), perms);
+        g.binding = action.binding();
+        g.sign(&key);
+        ex.client
+            .execute(&format!("req-{id}"), &g, &action, |_, _| {})
+            .await
+    };
+    let all = &[PERM_HOST_PROCESSES_READ, PERM_HOST_PROCESSES_MANAGE];
+    let action = |process: &serde_json::Value, act: serde_json::Value| -> Action {
+        serde_json::from_value(
+            serde_json::json!({"kind": "process_control", "process": process, "act": act}),
+        )
+        .unwrap()
+    };
+    let term = || serde_json::json!({"verb": "terminate"});
+    let spawn = |cmd: &str| {
+        Spawned(
+            Command::new("/bin/sh")
+                .args(["-c", cmd, "S3cretArgument"])
+                .stdin(Stdio::null())
+                .spawn()
+                .unwrap(),
+        )
+    };
+
+    let mut gentle = spawn("while :; do sleep 0.1; done");
+    let mut stubborn = spawn("trap '' TERM; while :; do sleep 0.1; done");
+    let list = run_with("list", all, Action::ProcessList {}).await.unwrap();
+    let text = list.to_string();
+    assert!(
+        !text.contains("S3cret") && !text.contains("while"),
+        "arguments left the host"
+    );
+    let find = |pid: u32| {
+        list["processes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["process"]["pid"] == pid)
+            .unwrap_or_else(|| panic!("{pid} is not listed"))
+            .clone()
+    };
+    println!(
+        "PROCESSES listed: {}",
+        list["processes"].as_array().unwrap().len()
+    );
+    let g = find(gentle.0.id());
+    assert_eq!(g["user"], "root");
+    assert!(g["memoryBytes"].as_u64().unwrap() > 0);
+    assert!(g["cpuPercent"].is_number() && g["protection"].is_null());
+    let started = OffsetDateTime::parse(
+        g["startedAt"].as_str().unwrap(),
+        &time::format_description::well_known::Rfc3339,
+    )
+    .unwrap();
+    assert!(
+        (OffsetDateTime::now_utc() - started).whole_seconds().abs() < 30,
+        "{started}"
+    );
+    assert_eq!(find(1)["protection"], "init");
+    assert_eq!(find(std::process::id())["protection"], "platform");
+
+    // PID 1 and the platform stay, and reading is not managing.
+    for pid in [1, std::process::id()] {
+        let e = run_with(
+            &format!("no-{pid}"),
+            all,
+            action(&find(pid)["process"], term()),
+        )
+        .await
+        .unwrap_err();
+        assert!(e.to_string().contains("nothing was done"), "{e}");
+    }
+    let read_only = &[PERM_HOST_PROCESSES_READ];
+    run_with("read", read_only, action(&g["process"], term()))
+        .await
+        .unwrap_err();
+    assert!(gentle.0.try_wait().unwrap().is_none());
+
+    // The priority, as `ps` reads it back.
+    let nice = serde_json::json!({"verb": "priority", "nice": 7});
+    let r = run_with("nice", all, action(&g["process"], nice))
+        .await
+        .unwrap();
+    assert_eq!(r["nice"], 7);
+    let ps = sh(&format!("ps -o ni= -p {}", gentle.0.id()));
+    assert_eq!(String::from_utf8_lossy(&ps.stdout).trim(), "7");
+
+    // One that ignores the request is reported as still there.
+    let s = find(stubborn.0.id())["process"].clone();
+    let r = run_with("term", all, action(&s, term())).await.unwrap();
+    assert_eq!(r["exited"], false);
+    let kill = serde_json::json!({"verb": "kill"});
+    let r = run_with("kill", all, action(&s, kill.clone()))
+        .await
+        .unwrap();
+    assert_eq!(r["exited"], true);
+    stubborn.0.wait().unwrap();
+
+    let r = run_with("gentle", all, action(&g["process"], term()))
+        .await
+        .unwrap();
+    assert_eq!(r["exited"], true);
+    gentle.0.wait().unwrap();
+
+    // The same PID for another process: the kernel is told which to give out.
+    let pid = gentle.0.id();
+    let mut heir = None;
+    for _ in 0..200 {
+        std::fs::write("/proc/sys/kernel/ns_last_pid", (pid - 1).to_string()).unwrap();
+        let p = Spawned(Command::new("/bin/sleep").arg("60").spawn().unwrap());
+        if p.0.id() == pid {
+            heir = Some(p);
+            break;
+        }
+    }
+    let mut heir = heir.expect("the PID was given out again");
+    for (id, act) in [("heir-1", term()), ("heir-2", kill)] {
+        let e = run_with(id, all, action(&g["process"], act))
+            .await
+            .unwrap_err();
+        assert!(e.to_string().contains("belongs to another process"), "{e}");
+    }
+    assert!(heir.0.try_wait().unwrap().is_none(), "the heir was harmed");
+    println!("PID {pid} was reused and its new owner left alone");
 }

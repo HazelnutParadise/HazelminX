@@ -152,6 +152,11 @@ impl Executor for HostExecutor {
                     handlers::unit_config::write(runner, &sysroot, backups, unit, expected, content)
                         .await
                 }
+                Action::ProcessList {} => handlers::processes::list(&sysroot).await,
+                Action::ProcessControl { process, act } => {
+                    let kernel = Arc::new(handlers::processes::HostKernel);
+                    handlers::processes::control(&sysroot, kernel, process, act).await
+                }
                 Action::HostPower { mode } => handlers::power::run(runner, sink, mode).await,
                 Action::EngineInspect {} => handlers::engines::run(runner, &sysroot).await,
                 Action::StorageUsage {} => handlers::storage_usage::run(&sysroot).await,
