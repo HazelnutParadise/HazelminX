@@ -1,0 +1,28 @@
+{
+  "type": "unit_config_report",
+  "requestId": "unr_7a2e1c9b0d3e5f68",
+  "report": {
+    "collectedAt": "2026-12-25T03:05:00Z",
+    "unit": "nginx.service",
+    "files": [
+      {
+        "path": "/usr/lib/systemd/system/nginx.service",
+        "sha256": "8fe842c958035dbbf2417850016ba06d0564481cddf90eba8077e1473ea52e1e",
+        "content": "[Service]\nExecStart=/usr/sbin/nginx\n"
+      },
+      {
+        "path": "/etc/systemd/system/nginx.service.d/override.conf",
+        "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+        "content": null
+      }
+    ],
+    "ownPath": "/etc/systemd/system/nginx.service.d/90-hazelminx.conf",
+    "own": {
+      "path": "/etc/systemd/system/nginx.service.d/90-hazelminx.conf",
+      "sha256": "2cfd947f5bfeff00d6444f3ba38f1a0730bf7bebab7e975b52a922d97a14fbed",
+      "content": "[Service]\nNice=5\n"
+    },
+    "needsReload": false,
+    "refusal": null
+  }
+}

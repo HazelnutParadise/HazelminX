@@ -339,15 +339,14 @@ async fn complaints(
 }
 
 /// systemd quotes the assignment it cannot read, and an environment variable
-/// can be a password.
+/// or a credential can be a password.
 fn without_values(line: &str) -> String {
-    match line.to_ascii_lowercase().find("environment") {
-        Some(_) => {
-            let place = line.split(": ").next().unwrap_or_default();
-            format!("{place}: an environment setting cannot be read")
-        }
-        None => line.to_string(),
+    let low = line.to_ascii_lowercase();
+    if low.contains("environment") || low.contains("credential") {
+        let place = line.split(": ").next().unwrap_or_default();
+        return format!("{place}: an environment or credential setting cannot be read");
     }
+    line.to_string()
 }
 
 /// Puts `bytes` in place in one step, or removes the file.

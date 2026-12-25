@@ -47,6 +47,7 @@ pub fn sample_params(name: &str) -> Option<Map<String, Value>> {
         crate::compose::RESTORE => Some(crate::compose::sample_restore_params()),
         crate::power::NAME => Some(crate::power::sample_params()),
         crate::units::NAME => Some(crate::units::sample_params()),
+        crate::units::CONFIG => Some(crate::units::sample_config_params()),
         _ => None,
     }
 }
@@ -103,6 +104,12 @@ pub fn specs() -> &'static [ActionSpec] {
             validate: crate::units::validate,
             touches: crate::units::touches,
         },
+        ActionSpec {
+            name: crate::units::CONFIG,
+            version: 1,
+            validate: crate::units::validate_config,
+            touches: crate::units::touches,
+        },
         #[cfg(feature = "test-actions")]
         ActionSpec {
             name: test_actions::SLEEP,
@@ -144,7 +151,8 @@ pub fn capabilities() -> Vec<Capability> {
         },
         Capability {
             name: CAP_HOST_UNITS.to_string(),
-            version: 1,
+            // 2: also answers unit_config_request (ticket 022.3).
+            version: 2,
         },
     ];
     caps.extend(specs().iter().map(|s| Capability {
