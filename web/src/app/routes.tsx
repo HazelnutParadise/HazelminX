@@ -15,6 +15,7 @@ import { CallbackPage } from "../github/CallbackPage";
 import { NewFromGitHubPage } from "../github/NewFromGitHubPage";
 import { CALLBACK_PATH, PICK_REPO_PATH } from "../github/paths";
 import { ActivityPage } from "../jobs/ActivityPage";
+import { OldJobAddress } from "../jobs/OldJobAddress";
 import { INVITE_PATH } from "../members/api";
 import { InvitePage } from "../members/InvitePage";
 import { SettingsPage } from "../settings/SettingsPage";
@@ -91,6 +92,7 @@ export const routes: RouteObject[] = [
                 },
               ]
             : []),
+          { path: "jobs/:id", element: <OldJobAddress /> },
           // Old direction-B addresses (decision 0037) land on their new page instead of 找不到頁面.
           ...Object.entries(LEGACY_REDIRECTS).map(([from, to]) => ({
             path: from.slice(1) + "/*",

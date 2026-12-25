@@ -299,7 +299,7 @@ systemctl daemon-reload && systemctl restart hzx-e2e-web hzx-e2e-dep`);
     const followed = async (title: string) => {
       const sent = page.getByRole("dialog", { name: title });
       const href = await sent.getByRole("link", { name: "查看這個工作" }).getAttribute("href");
-      return finished(decodeURIComponent(href!.split("/").pop()!));
+      return finished(decodeURIComponent(href!.split("job=").pop()!));
     };
     const choose = async (action: string) => {
       await page.getByRole("button", { name: "hzx-e2e-web 的更多操作" }).click();

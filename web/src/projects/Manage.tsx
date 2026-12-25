@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
+import { jobHref } from "../jobs/paths";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
 import { ActionMenu } from "../components/ActionMenu";
@@ -426,7 +427,7 @@ export function RemoveUnitDialog({
         <Notice tone="danger">
           {t("projects.manage.refusedJobs")}{" "}
           {busyJobs.map((id) => (
-            <Link key={id} className="hx-text-link" to={`/jobs/${encodeURIComponent(id)}`}>
+            <Link key={id} className="hx-text-link" to={jobHref(id)}>
               {t("projects.manage.refusedJobsSee")}
             </Link>
           ))}

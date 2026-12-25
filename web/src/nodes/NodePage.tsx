@@ -15,7 +15,7 @@ import { useDocumentTitle } from "../shell/useDocumentTitle";
 import { jobKeys, jobsApi } from "../jobs/api";
 import { useCanReadJobs } from "../jobs/hooks";
 import { stateLabel, stateTone } from "../jobs/model";
-import { POWER_PLAN_PARAM } from "../jobs/paths";
+import { POWER_PLAN_PARAM, jobHref } from "../jobs/paths";
 import { NODE_STATE, nodeKeys, nodesApi, powerApi, type Node, type NodeControl, type PowerMode } from "./api";
 import { PowerDialog } from "./PowerDialog";
 import { REFRESH_MS, useCanWriteNodes } from "./hooks";
@@ -400,7 +400,7 @@ function PowerPanel({ node: n }: { node: Node }) {
         {job.finishedAt && <Field label={t("nodes.power.endedAt")}>{at(job.finishedAt)}</Field>}
       </dl>
       <p>
-        <Link className="hx-text-link" to={`/jobs/${encodeURIComponent(job.id)}`}>
+        <Link className="hx-text-link" to={jobHref(job.id)}>
           {t("nodes.power.seeJob")}
         </Link>
       </p>

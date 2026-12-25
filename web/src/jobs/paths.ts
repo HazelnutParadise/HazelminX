@@ -6,6 +6,9 @@ import { deploysHref } from "../projects/paths";
 /** 活動 › 待批准. */
 export const APPROVALS_PATH = `${PAGES.activity.path}/approvals`;
 
+/** The job panel, open over 活動. */
+export const jobHref = (id: string) => `${PAGES.activity.path}?${new URLSearchParams({ job: id }).toString()}`;
+
 /** Plan.state of a plan still waiting for its approval (plans.StateAwaitingApproval). */
 export const AWAITING = "awaiting_approval";
 /** Plan.kind of a Compose deployment (composedeploy.KindDeploy). */

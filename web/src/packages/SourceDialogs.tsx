@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { jobHref } from "../jobs/paths";
 import { AppDialog } from "../components/AppDialog";
 import { ConfirmFacts } from "../components/ConfirmFacts";
 import { StatusLabel } from "../components/StatusLabel";
@@ -168,7 +169,7 @@ export function SourcePlanDialog({
           <>
             <p>{t(adds ? "packages.source.sentAdd" : "packages.source.sentRemove")}</p>
             <p>
-              <Link className="hx-text-link" to={`/jobs/${encodeURIComponent(jobId)}`}>
+              <Link className="hx-text-link" to={jobHref(jobId)}>
                 {t("nodes.power.followJob")}
               </Link>
             </p>

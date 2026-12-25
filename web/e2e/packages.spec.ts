@@ -53,6 +53,8 @@ const UPDATES = [
   update("docker-ce", false, false, "5:29.0.1-1~debian.13~trixie", "5:29.0.2-1~debian.13~trixie"),
   update(LONG, false, false),
 ];
+/** What a repository or a key could carry. It is shown as text and never runs. */
+const HOSTILE = '<img src=x onerror="window.pwned=91234"> \u202Etxt';
 const PRINT = "9DC858229FC7DD38854AE2D88D81803C0EBFCD88";
 
 /** A host in Core's list whose packages, sources and plans are answered here instead of by an agent. */
@@ -121,7 +123,7 @@ async function fakePackages(page: Page) {
         more: true,
         packages: [
           { name: "htop", summary: "interactive processes viewer", installed: null, candidate: "3.4.1-5" },
-          { name: "openssl", summary: "TLS toolkit", installed: "3.5.1-1", candidate: "3.5.1-1+deb13u1" },
+          { name: "openssl", summary: HOSTILE, installed: "3.5.1-1", candidate: "3.5.1-1+deb13u1" },
         ],
       }),
     }),
@@ -131,7 +133,7 @@ async function fakePackages(page: Page) {
       json: answer({
         sources: [
           { name: "Debian trixie main", url: "http://deb.debian.org/debian", file: "a", trust: "verified", own: null },
-          { name: "old", url: "http://old.example.test/debian", file: "b", trust: "unverified", own: null },
+          { name: "old", url: "javascript:window.pwned=91234", file: "b", trust: "unverified", own: null },
           {
             name: "Docker",
             url: "https://download.docker.com/linux/debian",
@@ -147,7 +149,7 @@ async function fakePackages(page: Page) {
     r.fulfill({
       json: {
         key: "ARMORED",
-        keys: [{ fingerprint: PRINT, users: ["Docker Release <docker@docker.com>"], expiresAt: null }],
+        keys: [{ fingerprint: PRINT, users: ["Docker Release <docker@docker.com>", HOSTILE], expiresAt: null }],
       },
     }),
   );
@@ -251,6 +253,7 @@ test("a host's 套件: what can be updated, a search, the sources and adding one
   await scanScreen(page, errors, "host");
   await page.getByLabel("搜尋套件").fill("htop");
   await expect(page.getByText("interactive processes viewer")).toBeVisible();
+  await expect(page.getByText(/<img src=x onerror=/)).toBeVisible();
   await scanScreen(page, errors, "search");
   await page.getByRole("button", { name: "套件來源" }).click();
   await expect(page.getByText("沒有有效的簽章")).toBeVisible();
@@ -265,6 +268,8 @@ test("a host's 套件: what can be updated, a search, the sources and adding one
   await form.getByRole("button", { name: "檢查金鑰" }).click();
   const trust = page.getByRole("dialog", { name: "信任來源 docker2？" });
   await expect(trust.getByText("9DC8 5822 9FC7 DD38 854A E2D8 8D81 803C 0EBF CD88")).toBeVisible();
+  await expect(trust.getByText(/<img src=x onerror=/)).toBeVisible();
+  expect(await page.evaluate(() => (window as { pwned?: number }).pwned)).toBeUndefined();
   await scanScreen(page, errors, "source-review");
   await trust.getByRole("button", { name: "回去改" }).click();
   await page.keyboard.press("Escape");
@@ -279,6 +284,7 @@ test("on a real host: find, install and remove a package, with the package manag
   orb("apt-get -qq update && apt-get -qq -y purge hello >/dev/null 2>&1 || true");
   const status = () => orb("dpkg-query -W -f '${db:Status-Status}' hello 2>/dev/null || true").trim();
   expect(status()).not.toBe("installed");
+  page.setDefaultTimeout(20_000);
   await seedPrefs(page, { mode: "dark", lang: "zh-TW" });
   await page.setViewportSize({ width: 1440, height: 900 });
   const name = `pkg-${Date.now().toString(36)}`;
@@ -298,7 +304,7 @@ test("on a real host: find, install and remove a package, with the package manag
       await expect(dialog.getByText("會改什麼")).toBeVisible({ timeout: 60_000 });
       await dialog.getByRole("button", { name: action }).click();
       const link = page.getByRole("dialog", { name: "已送出" }).getByRole("link", { name: "查看這個工作" });
-      const jobId = decodeURIComponent((await link.getAttribute("href"))!.split("/").pop()!);
+      const jobId = decodeURIComponent((await link.getAttribute("href"))!.split("job=").pop()!);
       await expect
         .poll(async () => ((await call(owner, "GET", `/jobs/${jobId}`)) as { job: { state: string } }).job.state, {
           timeout: 180_000,
@@ -309,9 +315,11 @@ test("on a real host: find, install and remove a package, with the package manag
     await run("安裝", "安裝 hello？");
     expect(status()).toBe("installed");
     // apt's own words, in the job panel.
+    await page.locator("details.hx-job-output > summary").click();
     await expect(page.getByText(/Unpacking hello/).first()).toBeVisible();
     await run("移除", "移除 hello？");
     expect(status()).not.toBe("installed");
+    await page.locator("details.hx-job-output > summary").click();
     await expect(page.getByText(/Removing hello/).first()).toBeVisible();
     // The page that puts every host together reads this one too.
     await page.goto("/updates");

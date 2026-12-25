@@ -7,7 +7,7 @@ import { AppDialog } from "../components/AppDialog";
 import { ConfirmDetails, ConfirmFacts } from "../components/ConfirmFacts";
 import { StatusLabel } from "../components/StatusLabel";
 import { UntrustedName } from "../components/UntrustedText";
-import { APPROVALS_PATH, AWAITING } from "../jobs/paths";
+import { APPROVALS_PATH, AWAITING, jobHref } from "../jobs/paths";
 import { powerApi, type Node } from "../nodes/api";
 import { NodeError } from "../nodes/parts";
 import { at } from "../nodes/status";
@@ -338,7 +338,7 @@ function SentList({ items, sent, several }: { items: Item[]; sent: Sent; several
             <li key={plan.id}>
               {several && t("packages.onHost", { host: nodeName(node) })}
               {plan.schedule && `${t("packages.at", { time: at(plan.schedule.notBefore) })} `}
-              <Link className="hx-text-link" to={`/jobs/${encodeURIComponent(s.jobId)}`}>
+              <Link className="hx-text-link" to={jobHref(s.jobId)}>
                 {t("nodes.power.followJob")}
               </Link>
             </li>

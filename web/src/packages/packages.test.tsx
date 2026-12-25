@@ -216,6 +216,10 @@ describe("更新", () => {
     await u.click(within(dialog).getByRole("button", { name: "照建議安裝" }));
     const sent = await screen.findByRole("dialog", { name: "已送出" });
     expect(within(sent).getAllByRole("link", { name: "查看這個工作" })).toHaveLength(3);
+    expect(within(sent).getAllByRole("link", { name: "查看這個工作" })[0]).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/activity\?job=job-p\d$/),
+    );
     expect(planned(c).map((p) => [p.nodeId, p.when ?? "now", p.change.names])).toEqual(
       expect.arrayContaining([
         ["tw-01", "window", ["linux-image"]],

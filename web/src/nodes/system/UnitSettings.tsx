@@ -15,7 +15,7 @@ import { AnsiLog, UntrustedName } from "../../components/UntrustedText";
 import { useJob } from "../../jobs/hooks";
 import { groupOf } from "../../jobs/api";
 import { stateLabel, stateTone } from "../../jobs/model";
-import { APPROVALS_PATH } from "../../jobs/paths";
+import { APPROVALS_PATH, jobHref } from "../../jobs/paths";
 import type { Node } from "../api";
 import { NodeError } from "../parts";
 import { unitKeys, unitsApi, type UnitConfig, type UnitPlan } from "./api";
@@ -82,7 +82,7 @@ function Outcome({ jobId }: { jobId: string }) {
         />
       )}
       <p>
-        <Link className="hx-text-link" to={`/jobs/${encodeURIComponent(jobId)}`}>
+        <Link className="hx-text-link" to={jobHref(jobId)}>
           {t("nodes.power.followJob")}
         </Link>
       </p>
