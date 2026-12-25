@@ -1,9 +1,9 @@
 package hostaccounts
 
 // End to end on a real Linux host: Core (hub, grants, job engine) ← real
-// hazelminx-agent ← real hazelminx-privileged ← the kernel. Setup as in
-// internal/hostunits/interop_test.go; it needs root, systemd and
-// HAZELMINX_DISPOSABLE_HOST=1.
+// hazelminx-agent ← real hazelminx-privileged ← the kernel. It
+// needs root, systemd and HAZELMINX_DISPOSABLE_HOST=1; interop.sh runs it in
+// a throwaway container.
 
 import (
 	"bytes"
