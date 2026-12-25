@@ -400,10 +400,20 @@ pub async fn state(
     sysroot: &Path,
     names: PlanNames,
 ) -> ActionResult {
-    let manager = detect(sysroot)?;
     // Asked first: a change that ends in between is then read as still
     // running, and read again.
-    let mut changing = AT_WORK.load(Ordering::SeqCst) > 0;
+    let at_work = AT_WORK.load(Ordering::SeqCst) > 0;
+    state_while(runner, sysroot, names, at_work).await
+}
+
+async fn state_while(
+    runner: Arc<dyn CommandRunner>,
+    sysroot: &Path,
+    names: PlanNames,
+    at_work: bool,
+) -> ActionResult {
+    let manager = detect(sysroot)?;
+    let mut changing = at_work;
     if !changing && sysroot.join("run/systemd/system").is_dir() {
         let spec = CommandSpec::new(crate::handlers::units::SYSTEMCTL)
             .arg("show")
@@ -995,7 +1005,8 @@ mod tests {
                 output(0, "arm64\n"),
             ]));
             let names = serde_json::from_value(json!(["jq", "libx", "gone"])).unwrap();
-            serde_json::from_value(state(runner, dir.path(), names).await.unwrap()).unwrap()
+            serde_json::from_value(state_while(runner, dir.path(), names, false).await.unwrap())
+                .unwrap()
         };
         let s = ask("inactive\n").await;
         assert_eq!(

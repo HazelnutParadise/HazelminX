@@ -1,0 +1,22 @@
+{
+  "type": "packages_report",
+  "requestId": "pkr_7a2e1c9b0d3e5f68",
+  "collectedAt": "2026-12-25T03:05:01Z",
+  "answer": {
+    "updates": {
+      "manager": "apt",
+      "updates": [
+        {
+          "name": "openssl",
+          "current": "3.5.1-1",
+          "candidate": "3.5.4-1~deb13u1",
+          "security": true,
+          "sources": [
+            "Debian-Security:13/stable-security"
+          ]
+        }
+      ],
+      "listsRefreshedAt": "2026-12-25T01:00:00Z"
+    }
+  }
+}

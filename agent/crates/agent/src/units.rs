@@ -18,7 +18,7 @@ pub const NAME: &str = "host.unit";
 pub const CONFIG: &str = "host.unit-config";
 pub const RESOURCE_KIND: &str = "systemd-unit";
 
-fn grant_of(g: Value) -> Result<Grant, String> {
+pub fn grant_of(g: Value) -> Result<Grant, String> {
     let g: ExecutorGrant = serde_json::from_value(g).map_err(|e| format!("grant: {e}"))?;
     serde_json::to_value(&g)
         .and_then(serde_json::from_value)
@@ -78,7 +78,8 @@ async fn read(
     ask(client, request_id, grant, action).await
 }
 
-async fn ask<T: serde::de::DeserializeOwned>(
+/// Runs one reading on the executor and reads its answer as `T`.
+pub async fn ask<T: serde::de::DeserializeOwned>(
     client: &Client,
     request_id: &str,
     grant: ExecutorGrant,

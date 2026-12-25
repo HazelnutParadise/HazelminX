@@ -1,0 +1,19 @@
+{
+  "type": "packages_report",
+  "requestId": "pkr_7a2e1c9b0d3e5f68",
+  "collectedAt": "2026-12-25T03:05:01Z",
+  "answer": {
+    "search": {
+      "manager": "dnf",
+      "packages": [
+        {
+          "name": "jq",
+          "summary": "Command-line JSON processor",
+          "installed": null,
+          "candidate": "1.7.1-11.fc42"
+        }
+      ],
+      "more": false
+    }
+  }
+}

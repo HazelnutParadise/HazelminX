@@ -1,0 +1,44 @@
+{
+  "type": "packages_report",
+  "requestId": "pkr_7a2e1c9b0d3e5f68",
+  "collectedAt": "2026-12-25T03:05:01Z",
+  "answer": {
+    "simulation": {
+      "manager": "apt",
+      "install": [
+        {
+          "name": "libjq1",
+          "from": null,
+          "to": "1.7.1-6"
+        },
+        {
+          "name": "jq",
+          "from": null,
+          "to": "1.7.1-6"
+        }
+      ],
+      "upgrade": [
+        {
+          "name": "libssl3t64",
+          "from": "3.5.1-1",
+          "to": "3.5.4-1~deb13u1"
+        }
+      ],
+      "remove": [
+        {
+          "name": "mawk",
+          "from": "1.3.4-3",
+          "to": null
+        }
+      ],
+      "essential": [],
+      "downloadBytes": 411000,
+      "diskBytes": -1024,
+      "services": [
+        "nginx.service"
+      ],
+      "reboot": [],
+      "refusal": null
+    }
+  }
+}

@@ -204,3 +204,38 @@ pub struct PackagesApplied {
     /// restart brings them to the new version. `None`: could not be read.
     pub outdated: Option<Vec<String>>,
 }
+
+/// What to do with which packages, as the privileged executor reads it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+pub enum PackageChangeRequest {
+    Install { names: Vec<String> },
+    Upgrade { names: Vec<String> },
+    UpgradeAll {},
+    Remove { names: Vec<String> },
+}
+
+/// One question of Core's, written like the executor's action of that kind.
+/// The executor checks names and words.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum PackageQuestion {
+    ListPackageUpdates {},
+    PackageSearch { query: String },
+    PackageShow { name: String },
+    PackageSources {},
+    PackageSimulate { change: PackageChangeRequest },
+    PackageState { names: Vec<String> },
+}
+
+/// The answer, under the name of its kind.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PackageAnswer {
+    Updates(PackageUpdates),
+    Search(PackageSearch),
+    Detail(PackageDetail),
+    Sources(PackageSources),
+    Simulation(PackageSimulation),
+    State(PackageState),
+}

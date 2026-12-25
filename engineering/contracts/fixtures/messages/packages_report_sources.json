@@ -1,0 +1,21 @@
+{
+  "type": "packages_report",
+  "requestId": "pkr_7a2e1c9b0d3e5f68",
+  "collectedAt": "2026-12-25T03:05:01Z",
+  "answer": {
+    "sources": {
+      "manager": "apt",
+      "sources": [
+        {
+          "name": "trixie main",
+          "url": "http://deb.debian.org/debian",
+          "trust": "verified",
+          "keys": [
+            "/usr/share/keyrings/debian-archive-keyring.pgp"
+          ],
+          "file": "/etc/apt/sources.list.d/debian.sources"
+        }
+      ]
+    }
+  }
+}
