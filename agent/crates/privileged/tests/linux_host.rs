@@ -229,7 +229,7 @@ async fn executor_records_refuses_and_snapshots_on_a_real_host() {
         )
         .await
         .unwrap();
-    assert_eq!(r["active_state"], "active");
+    assert_eq!(r["activeState"], "active");
     let batch: LedgerBatch = serde_json::from_value(
         ex.client
             .execute(
@@ -653,11 +653,11 @@ async fn unit_actions_do_what_systemd_then_reports() {
     println!("UNITS listed: {}", units.len());
     let full = find("hzx-u-full.service").unwrap();
     assert_eq!(full["description"], "hzx full");
-    assert_eq!(full["unit_file_state"], "disabled");
-    assert_eq!(full["active_state"], "inactive");
-    assert_eq!(full["can_reload"], true);
+    assert_eq!(full["unitFileState"], "disabled");
+    assert_eq!(full["activeState"], "inactive");
+    assert_eq!(full["canReload"], true);
     assert_eq!(
-        find("hzx-u-static.service").unwrap()["unit_file_state"],
+        find("hzx-u-static.service").unwrap()["unitFileState"],
         "static"
     );
     assert_eq!(
@@ -675,12 +675,12 @@ async fn unit_actions_do_what_systemd_then_reports() {
 
     // Every verb.
     for (verb, field, want) in [
-        (UnitVerb::Start, "active_state", "active"),
-        (UnitVerb::Reload, "active_state", "active"),
-        (UnitVerb::Restart, "active_state", "active"),
-        (UnitVerb::Enable, "unit_file_state", "enabled"),
-        (UnitVerb::Disable, "unit_file_state", "disabled"),
-        (UnitVerb::Stop, "active_state", "inactive"),
+        (UnitVerb::Start, "activeState", "active"),
+        (UnitVerb::Reload, "activeState", "active"),
+        (UnitVerb::Restart, "activeState", "active"),
+        (UnitVerb::Enable, "unitFileState", "enabled"),
+        (UnitVerb::Disable, "unitFileState", "disabled"),
+        (UnitVerb::Stop, "activeState", "inactive"),
     ] {
         let r = run(verb.verb(), control("hzx-u-full.service", verb))
             .await
@@ -702,14 +702,17 @@ async fn unit_actions_do_what_systemd_then_reports() {
     .await
     .unwrap();
     println!("UNITS timer: {t}");
-    assert!(t["next_run"].as_str().unwrap().ends_with("UTC"), "{t}");
+    assert!(
+        t["units"][0]["nextRun"].as_str().unwrap().ends_with("UTC"),
+        "{t}"
+    );
     run("svc", control("hzx-u-static.service", UnitVerb::Start))
         .await
         .unwrap();
     let r = run("svc-stop", control("hzx-u-static.service", UnitVerb::Stop))
         .await
         .unwrap();
-    assert_eq!(r["triggered_by"], serde_json::json!(["hzx-u-static.timer"]));
+    assert_eq!(r["triggeredBy"], serde_json::json!(["hzx-u-static.timer"]));
 
     // Refused, or failed, with the reason. The alias is asked to reload, so
     // that a broken check could not power this host off.
@@ -799,9 +802,11 @@ async fn unit_actions_do_what_systemd_then_reports() {
     .await
     .unwrap();
     assert_eq!(
-        d["also_stops"],
+        d["dependencies"]["alsoStops"],
         serde_json::json!(["hazelminx-agent.service", "hzx-u-mid.service"])
     );
+    assert_eq!(d["dependencies"]["carriesPlatform"], true);
+    assert_eq!(t["dependencies"]["carriesPlatform"], false);
 
     // Reading is not managing.
     let stop = control("hzx-u-full.service", UnitVerb::Stop);

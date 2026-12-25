@@ -16,6 +16,7 @@ mod monitor;
 mod power;
 mod steps;
 mod storage;
+mod units;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};

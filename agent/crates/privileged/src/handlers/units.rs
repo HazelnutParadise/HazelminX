@@ -17,11 +17,13 @@
 use crate::command::{CommandRunner, CommandSpec, OutputSink};
 use crate::executor::{ActionError, ActionResult};
 use crate::params::{RestartableUnit, UnitName};
+use hazelminx_protocol::units::{Unit, UnitDependencies, UnitReport};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
+use time::OffsetDateTime;
 
 pub const SYSTEMCTL: &str = "/usr/bin/systemctl";
 /// More units than this are not listed; the answer says how many were left.
@@ -75,58 +77,8 @@ impl UnitVerb {
     }
 }
 
-/// One service or timer as systemd reports it.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
-pub struct Unit {
-    pub name: String,
-    pub description: String,
-    pub load_state: String,
-    pub active_state: String,
-    pub sub_state: String,
-    /// `enabled`, `disabled`, `static`, `masked`, ...; empty when the unit
-    /// has no unit file.
-    pub unit_file_state: String,
-    pub can_start: bool,
-    pub can_stop: bool,
-    pub can_reload: bool,
-    /// Timers: the text systemd gives, in UTC; absent when there is none.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub next_run: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub last_run: Option<String>,
-    /// What this unit starts (a timer's service).
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub triggers: Vec<String>,
-    /// What can start this unit again after it was stopped.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub triggered_by: Vec<String>,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct UnitList {
-    pub units: Vec<Unit>,
-    /// Units past [`MAX_UNITS`].
-    pub skipped: usize,
-}
-
-/// One unit with its dependencies.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct UnitDetail {
-    #[serde(flatten)]
-    pub unit: Unit,
-    /// The unit file, when there is one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub fragment_path: Option<String>,
-    pub drop_in_paths: Vec<String>,
-    pub requires: Vec<String>,
-    pub wants: Vec<String>,
-    pub required_by: Vec<String>,
-    pub wanted_by: Vec<String>,
-    /// Every running unit that stops when this one stops, direct or not.
-    pub also_stops: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ControlResult {
     pub unit: String,
     pub verb: UnitVerb,
@@ -134,7 +86,6 @@ pub struct ControlResult {
     pub sub_state: String,
     pub unit_file_state: String,
     /// What can start the unit again, after a stop.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub triggered_by: Vec<String>,
 }
 
@@ -291,11 +242,21 @@ pub async fn list(runner: Arc<dyn CommandRunner>) -> ActionResult {
             units.insert(u.name.clone(), u);
         }
     }
-    let list = UnitList {
-        units: units.into_values().collect(),
-        skipped,
+    report(units.into_values().collect(), skipped, None)
+}
+
+fn report(
+    units: Vec<Unit>,
+    skipped: usize,
+    dependencies: Option<UnitDependencies>,
+) -> ActionResult {
+    let r = UnitReport {
+        collected_at: OffsetDateTime::now_utc(),
+        units,
+        skipped: skipped as u64,
+        dependencies,
     };
-    Ok(serde_json::to_value(list).expect("UnitList serializes"))
+    Ok(serde_json::to_value(r).expect("UnitReport serializes"))
 }
 
 async fn one(
@@ -310,19 +271,28 @@ async fn one(
     }
 }
 
-pub async fn inspect(runner: Arc<dyn CommandRunner>, unit: UnitName) -> ActionResult {
+pub async fn inspect(
+    runner: Arc<dyn CommandRunner>,
+    sysroot: &Path,
+    unit: UnitName,
+) -> ActionResult {
     let p = one(&runner, DETAIL_PROPERTIES, unit.as_str()).await?;
-    let detail = UnitDetail {
-        unit: unit_of(&p),
+    let unit = unit_of(&p);
+    let also_stops = dependents(&runner, &p).await?;
+    let own = own_unit(sysroot);
+    let own = own.as_deref();
+    let detail = UnitDependencies {
+        carries_platform: is_platform(&unit.name, own)
+            || also_stops.iter().any(|u| is_platform(u, own)),
         fragment_path: Some(text(&p, "FragmentPath")).filter(|s| !s.is_empty()),
         drop_in_paths: words(&p, &["DropInPaths"]),
         requires: words(&p, &["Requires", "Requisite", "BindsTo"]),
         wants: words(&p, &["Wants"]),
         required_by: words(&p, &["RequiredBy", "RequisiteOf", "BoundBy", "ConsistsOf"]),
         wanted_by: words(&p, &["WantedBy"]),
-        also_stops: dependents(&runner, &p).await?,
+        also_stops,
     };
-    Ok(serde_json::to_value(detail).expect("UnitDetail serializes"))
+    report(vec![unit], 0, Some(detail))
 }
 
 /// The running units that stop when `p`'s unit stops, followed to the end.

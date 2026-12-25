@@ -4,7 +4,8 @@
 
 use hazelminx_protocol::{
     CAP_AGENT_INFO, CAP_HOST_ENGINES, CAP_HOST_LEDGER, CAP_HOST_METRICS, CAP_HOST_STORAGE,
-    CAP_JOBS, CAP_NODE_CERTIFICATE, Capability, JOBS_VERSION, Resource, StepFailure,
+    CAP_HOST_UNITS, CAP_JOBS, CAP_NODE_CERTIFICATE, Capability, JOBS_VERSION, Resource,
+    StepFailure,
 };
 use serde_json::{Map, Value, json};
 
@@ -45,6 +46,7 @@ pub fn sample_params(name: &str) -> Option<Map<String, Value>> {
         crate::compose::CHECK | crate::compose::DEPLOY => Some(crate::compose::sample_params()),
         crate::compose::RESTORE => Some(crate::compose::sample_restore_params()),
         crate::power::NAME => Some(crate::power::sample_params()),
+        crate::units::NAME => Some(crate::units::sample_params()),
         _ => None,
     }
 }
@@ -95,6 +97,12 @@ pub fn specs() -> &'static [ActionSpec] {
             validate: crate::power::validate,
             touches: crate::power::touches,
         },
+        ActionSpec {
+            name: crate::units::NAME,
+            version: 1,
+            validate: crate::units::validate,
+            touches: crate::units::touches,
+        },
         #[cfg(feature = "test-actions")]
         ActionSpec {
             name: test_actions::SLEEP,
@@ -132,6 +140,10 @@ pub fn capabilities() -> Vec<Capability> {
         },
         Capability {
             name: CAP_HOST_ENGINES.to_string(),
+            version: 1,
+        },
+        Capability {
+            name: CAP_HOST_UNITS.to_string(),
             version: 1,
         },
     ];

@@ -1,0 +1,48 @@
+{
+  "type": "units_report",
+  "requestId": "unr_7a2e1c9b0d3e5f68",
+  "report": {
+    "collectedAt": "2026-12-25T03:05:00Z",
+    "units": [
+      {
+        "name": "docker.service",
+        "description": "Docker Application Container Engine",
+        "loadState": "loaded",
+        "activeState": "active",
+        "subState": "running",
+        "unitFileState": "enabled",
+        "canStart": true,
+        "canStop": true,
+        "canReload": true,
+        "nextRun": null,
+        "lastRun": null,
+        "triggers": [],
+        "triggeredBy": [
+          "docker.socket"
+        ]
+      }
+    ],
+    "skipped": 0,
+    "dependencies": {
+      "fragmentPath": "/usr/lib/systemd/system/docker.service",
+      "dropInPaths": [],
+      "requires": [
+        "docker.socket",
+        "sysinit.target"
+      ],
+      "wants": [
+        "containerd.service"
+      ],
+      "requiredBy": [
+        "shop.service"
+      ],
+      "wantedBy": [
+        "multi-user.target"
+      ],
+      "alsoStops": [
+        "shop.service"
+      ],
+      "carriesPlatform": false
+    }
+  }
+}

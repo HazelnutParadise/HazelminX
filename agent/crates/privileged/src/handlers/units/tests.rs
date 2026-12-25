@@ -85,10 +85,10 @@ async fn lists_each_unit_once_with_what_it_can_do() {
         .map(|u| u["name"].as_str().unwrap())
         .collect();
     assert_eq!(names, ["logrotate.timer", "nginx.service", "ssh.service"]);
-    assert_eq!(v["units"][0]["next_run"], "Sat 2026-12-26 00:00:00 UTC");
-    assert!(v["units"][0].get("last_run").is_none());
-    assert_eq!(v["units"][0]["can_reload"], false);
-    assert_eq!(v["units"][1]["can_reload"], true);
+    assert_eq!(v["units"][0]["nextRun"], "Sat 2026-12-26 00:00:00 UTC");
+    assert!(v["units"][0]["lastRun"].is_null());
+    assert_eq!(v["units"][0]["canReload"], false);
+    assert_eq!(v["units"][1]["canReload"], true);
     assert_eq!(v["skipped"], 0);
     // Templates and names that are not unit names are never asked about.
     let asked = &runner.calls()[2].args[3..];
@@ -140,23 +140,27 @@ async fn inspect_reads_dependencies_both_ways() {
     ]));
     let v = inspect(
         runner,
+        Path::new("/nonexistent"),
         UnitName::try_from("docker.service".to_string()).unwrap(),
     )
     .await
     .unwrap();
-    assert_eq!(v["name"], "docker.service");
+    assert_eq!(v["units"][0]["name"], "docker.service");
     assert_eq!(
-        v["requires"],
+        v["dependencies"]["requires"],
         serde_json::json!(["containerd.service", "docker.socket", "sysinit.target"])
     );
     assert_eq!(
-        v["required_by"],
+        v["dependencies"]["requiredBy"],
         serde_json::json!(["part.service", "shop.service"])
     );
-    assert_eq!(v["triggered_by"], serde_json::json!(["docker.socket"]));
+    assert_eq!(
+        v["units"][0]["triggeredBy"],
+        serde_json::json!(["docker.socket"])
+    );
     // Through part to far; shop is not running, so nothing stops with it.
     assert_eq!(
-        v["also_stops"],
+        v["dependencies"]["alsoStops"],
         serde_json::json!(["far.service", "part.service"])
     );
 }
@@ -378,7 +382,7 @@ async fn a_stop_names_what_can_start_the_unit_again() {
     )
     .await;
     assert_eq!(
-        r.unwrap()["triggered_by"],
+        r.unwrap()["triggeredBy"],
         serde_json::json!(["docker.socket"])
     );
 }
