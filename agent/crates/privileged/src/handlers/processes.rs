@@ -354,8 +354,10 @@ fn cpu_sample(sysroot: &Path) -> Result<Sample, ActionError> {
         .collect())
 }
 
+/// Every process, or the one that has the PID `only`.
 fn collect(
     sysroot: &Path,
+    only: Option<u32>,
     before: &Sample,
     elapsed: Duration,
     scale: Scale,
@@ -368,6 +370,9 @@ fn collect(
     let mut kernel_threads = 0;
     let mut processes = Vec::new();
     for pid in pids(sysroot)? {
+        if only.is_some_and(|p| p != pid) {
+            continue;
+        }
         // One that ended since the directory was read is simply not there.
         let Some(s) = stat_of(sysroot, pid) else {
             continue;
@@ -424,7 +429,7 @@ fn collect(
     })
 }
 
-pub async fn list(sysroot: &Path) -> ActionResult {
+pub async fn list(sysroot: &Path, only: Option<u32>) -> ActionResult {
     let root = sysroot.to_path_buf();
     let report = tokio::task::spawn_blocking(move || {
         let start = Instant::now();
@@ -432,6 +437,7 @@ pub async fn list(sysroot: &Path) -> ActionResult {
         std::thread::sleep(SAMPLE);
         collect(
             &root,
+            only,
             &before,
             start.elapsed(),
             Scale::host(),

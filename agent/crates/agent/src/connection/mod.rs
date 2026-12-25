@@ -938,6 +938,24 @@ fn handle(shared: &Arc<Shared>, msg: Message) -> Vec<Message> {
             });
             vec![]
         }
+        Message::ProcessesRequest {
+            request_id,
+            grant,
+            pid,
+        } => {
+            let shared = shared.clone();
+            let (request_id, grant, pid) = (request_id.clone(), grant.clone(), *pid);
+            tokio::spawn(async move {
+                let answer =
+                    crate::processes::answer(&shared.privileged, request_id, grant, pid).await;
+                if let Message::ProcessesUnavailable { code, message, .. } = &answer {
+                    warn!(%code, %message, "cannot read processes for the core");
+                }
+                shared.outbox.lock().unwrap().push(answer);
+                shared.changed.notify_one();
+            });
+            vec![]
+        }
         Message::PackagesRequest {
             request_id,
             grant,
@@ -1067,6 +1085,14 @@ fn spawn_action(shared: Arc<Shared>, ticket: RunTicket) {
                 &ticket.job_id,
                 &ticket.params,
                 |_| {},
+            )
+            .await
+        } else if ticket.action == crate::processes::NAME {
+            crate::processes::run(
+                &shared.privileged,
+                &ticket.request_id,
+                &ticket.job_id,
+                &ticket.params,
             )
             .await
         } else if ticket.action == crate::units::NAME || ticket.action == crate::units::CONFIG {

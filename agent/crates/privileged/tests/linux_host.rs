@@ -1047,7 +1047,9 @@ async fn a_process_is_ended_only_while_it_is_the_one_that_was_named() {
 
     let mut gentle = spawn("while :; do sleep 0.1; done");
     let mut stubborn = spawn("trap '' TERM; while :; do sleep 0.1; done");
-    let list = run_with("list", all, Action::ProcessList {}).await.unwrap();
+    let list = run_with("list", all, Action::ProcessList { pid: None })
+        .await
+        .unwrap();
     let text = list.to_string();
     assert!(
         !text.contains("S3cret") && !text.contains("while"),

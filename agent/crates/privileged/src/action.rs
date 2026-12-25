@@ -144,8 +144,12 @@ pub enum Action {
         #[serde(default)]
         content: Option<UnitSettings>,
     },
-    /// The host's processes, without their arguments (ticket 023.1).
-    ProcessList {},
+    /// The host's processes, or the one that has `pid` now, without their
+    /// arguments (ticket 023.1).
+    ProcessList {
+        #[serde(default)]
+        pid: Option<u32>,
+    },
     /// Ends one process or changes its priority, only while it is still the
     /// one `process` names.
     ProcessControl {
@@ -241,7 +245,7 @@ impl Action {
             Action::UnitControl { .. } => "unit_control",
             Action::UnitConfigRead { .. } => "unit_config_read",
             Action::UnitConfigWrite { .. } => "unit_config_write",
-            Action::ProcessList {} => "process_list",
+            Action::ProcessList { .. } => "process_list",
             Action::ProcessControl { .. } => "process_control",
             Action::LedgerExport { .. } => "ledger_export",
             Action::EngineInspect {} => "engine_inspect",
@@ -269,7 +273,7 @@ impl Action {
             | Action::UnitList {}
             | Action::UnitInspect { .. }
             | Action::UnitConfigRead { .. }
-            | Action::ProcessList {}
+            | Action::ProcessList { .. }
             | Action::LedgerExport { .. }
             | Action::EngineInspect {}
             | Action::StorageUsage {}

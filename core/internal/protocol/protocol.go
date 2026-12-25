@@ -72,6 +72,9 @@ const (
 	// packages_unavailable, and the step action of the same name that carries
 	// out one approved package change (ticket 021).
 	CapHostPackages = "host.packages"
+	// CapHostProcesses: processes_request / processes_report /
+	// processes_unavailable, the host's processes (ticket 023.1).
+	CapHostProcesses = "host.processes"
 )
 
 // certificate_refused codes.
@@ -166,6 +169,9 @@ const (
 	TypeUnitsUnavailable     = "units_unavailable"
 	TypeUnitConfigRequest    = "unit_config_request"
 	TypeUnitConfigReport     = "unit_config_report"
+	TypeProcessesRequest     = "processes_request"
+	TypeProcessesReport      = "processes_report"
+	TypeProcessesUnavailable = "processes_unavailable"
 	TypePackagesRequest      = "packages_request"
 	TypePackagesReport       = "packages_report"
 	TypePackagesUnavailable  = "packages_unavailable"
@@ -505,6 +511,9 @@ var sessionTypes = map[string]func() any{
 	TypeUnitsUnavailable:     func() any { return &UnitsUnavailable{} },
 	TypeUnitConfigRequest:    func() any { return &UnitConfigRequest{} },
 	TypeUnitConfigReport:     func() any { return &UnitConfigReport{} },
+	TypeProcessesRequest:     func() any { return &ProcessesRequest{} },
+	TypeProcessesReport:      func() any { return &ProcessesReport{} },
+	TypeProcessesUnavailable: func() any { return &ProcessesUnavailable{} },
 	TypePackagesRequest:      func() any { return &PackagesRequest{} },
 	TypePackagesReport:       func() any { return &PackagesReport{} },
 	TypePackagesUnavailable:  func() any { return &PackagesUnavailable{} },

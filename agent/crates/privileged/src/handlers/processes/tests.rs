@@ -149,7 +149,15 @@ fn act(
 }
 
 fn report(h: &Host, before: &Sample) -> ProcessReport {
-    collect(h.root(), before, Duration::from_millis(500), SCALE, OWN).unwrap()
+    collect(
+        h.root(),
+        None,
+        before,
+        Duration::from_millis(500),
+        SCALE,
+        OWN,
+    )
+    .unwrap()
 }
 
 #[test]
@@ -227,6 +235,24 @@ fn the_list_has_what_the_ticket_asks_and_the_busiest_first() {
     assert_eq!(by(1), Some(Protection::Init));
     assert_eq!(by(OWN), Some(Protection::Platform));
     assert_eq!(by(200), None);
+}
+
+#[test]
+fn asked_for_one_pid_the_answer_is_that_one_or_nothing() {
+    let h = Host::new();
+    h.process(200, 1, 300, "a", &["a"], "0::/");
+    h.process(201, 1, 400, "b", &["b"], "0::/");
+    h.stat(300, 2, 5, "kworker/0:1", (0, KERNEL_THREAD));
+    let ask = |pid| {
+        let before = cpu_sample(h.root()).unwrap();
+        let took = Duration::from_millis(500);
+        let r = collect(h.root(), Some(pid), &before, took, SCALE, OWN).unwrap();
+        let pids: Vec<_> = r.processes.iter().map(|p| p.process.pid).collect();
+        (pids, r.kernel_threads, r.skipped)
+    };
+    assert_eq!(ask(201), (vec![201], 0, 0));
+    assert_eq!(ask(999), (vec![], 0, 0));
+    assert_eq!(ask(300), (vec![], 1, 0));
 }
 
 #[test]

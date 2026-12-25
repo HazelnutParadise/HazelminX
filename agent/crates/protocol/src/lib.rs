@@ -63,6 +63,10 @@ pub const CAP_HOST_ENGINES: &str = "host.engines";
 /// and timers (ticket 022), read by the privileged executor.
 pub const CAP_HOST_UNITS: &str = "host.units";
 
+/// `processes_request` / `processes_report` / `processes_unavailable`: the
+/// host's processes (ticket 023.1), read by the privileged executor.
+pub const CAP_HOST_PROCESSES: &str = "host.processes";
+
 /// `packages_request` / `packages_report` / `packages_unavailable`: operating
 /// system packages (ticket 021.3).
 pub const CAP_HOST_PACKAGES: &str = "host.packages";
@@ -496,6 +500,27 @@ pub enum Message {
         code: String,
         message: String,
     },
+    /// Core asks for the host's processes, or for the one that has `pid` now;
+    /// the agent passes `grant` to the privileged executor's `process_list`.
+    ProcessesRequest {
+        request_id: String,
+        grant: ExecutorGrant,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pid: Option<u32>,
+    },
+    /// The executor's reading, unchanged except that a list too long for one
+    /// message is cut and says so in `skipped`.
+    ProcessesReport {
+        request_id: String,
+        report: Box<processes::ProcessReport>,
+    },
+    /// The agent could not get a reading. Codes are those of
+    /// `storage_usage_unavailable`.
+    ProcessesUnavailable {
+        request_id: String,
+        code: String,
+        message: String,
+    },
     /// Core asks about the host's packages; the agent passes `grant` and the
     /// question to the privileged executor.
     PackagesRequest {
@@ -637,6 +662,9 @@ const SESSION_TYPES: &[&str] = &[
     "unit_config_request",
     "unit_config_report",
     "units_unavailable",
+    "processes_request",
+    "processes_report",
+    "processes_unavailable",
     "packages_request",
     "packages_report",
     "packages_unavailable",

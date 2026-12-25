@@ -3,9 +3,9 @@
 //! strict parameter check; anything else is refused before it runs.
 
 use hazelminx_protocol::{
-    CAP_AGENT_INFO, CAP_HOST_ENGINES, CAP_HOST_LEDGER, CAP_HOST_METRICS, CAP_HOST_STORAGE,
-    CAP_HOST_UNITS, CAP_JOBS, CAP_NODE_CERTIFICATE, Capability, JOBS_VERSION, Resource,
-    StepFailure,
+    CAP_AGENT_INFO, CAP_HOST_ENGINES, CAP_HOST_LEDGER, CAP_HOST_METRICS, CAP_HOST_PROCESSES,
+    CAP_HOST_STORAGE, CAP_HOST_UNITS, CAP_JOBS, CAP_NODE_CERTIFICATE, Capability, JOBS_VERSION,
+    Resource, StepFailure,
 };
 use serde_json::{Map, Value, json};
 
@@ -48,6 +48,7 @@ pub fn sample_params(name: &str) -> Option<Map<String, Value>> {
         crate::power::NAME => Some(crate::power::sample_params()),
         crate::units::NAME => Some(crate::units::sample_params()),
         crate::units::CONFIG => Some(crate::units::sample_config_params()),
+        crate::processes::NAME => Some(crate::processes::sample_params()),
         crate::packages::NAME => Some(crate::packages::sample_params()),
         crate::packages::SOURCE => Some(crate::packages::sample_source_params()),
         _ => None,
@@ -112,6 +113,12 @@ pub fn specs() -> &'static [ActionSpec] {
             validate: crate::units::validate_config,
             touches: crate::units::touches,
         },
+        ActionSpec {
+            name: crate::processes::NAME,
+            version: 1,
+            validate: crate::processes::validate,
+            touches: crate::processes::touches,
+        },
         // Its name also declares `packages_request` (CAP_HOST_PACKAGES).
         ActionSpec {
             name: crate::packages::NAME,
@@ -168,6 +175,10 @@ pub fn capabilities() -> Vec<Capability> {
             name: CAP_HOST_UNITS.to_string(),
             // 2: also answers unit_config_request (ticket 022.3).
             version: 2,
+        },
+        Capability {
+            name: CAP_HOST_PROCESSES.to_string(),
+            version: 1,
         },
     ];
     caps.extend(specs().iter().map(|s| Capability {
