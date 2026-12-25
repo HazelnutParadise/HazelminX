@@ -390,7 +390,7 @@ impl Drop for RunningGuard {
 /// The host's own view: the executor's unit hides `/home` (`ProtectHome`)
 /// and `/tmp` in its mount namespace, so it reads PID 1's mountinfo and
 /// walks through `/proc/1/root` when it can, and its own otherwise.
-pub(super) fn host_view(sysroot: &Path) -> (PathBuf, std::io::Result<String>) {
+pub(crate) fn host_view(sysroot: &Path) -> (PathBuf, std::io::Result<String>) {
     let init = sysroot.join("proc/1/root");
     if let Ok(t) = std::fs::read_to_string(sysroot.join("proc/1/mountinfo"))
         && std::fs::read_dir(&init).is_ok()

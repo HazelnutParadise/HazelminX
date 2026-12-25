@@ -15,6 +15,7 @@ use crate::handlers::packages::apply::{self, PackagePlan, PlanNames};
 use crate::handlers::packages::source::{self, NewSource, SourceName};
 use crate::handlers::packages::{PackageChange, PackageQuery};
 use crate::handlers::processes::ProcessAct;
+use crate::handlers::ssh::{self, KeyAct};
 use crate::handlers::unit_config::{self, UnitSettings};
 use crate::handlers::units::UnitVerb;
 use crate::ledger::entry::{ChangeKind, Target};
@@ -43,6 +44,9 @@ pub const PERM_HOST_ACCOUNTS_READ: &str = "host.accounts.read";
 /// Changing accounts, their groups, passwords and sudo: whoever has it can
 /// make himself root.
 pub const PERM_HOST_ACCOUNTS_MANAGE: &str = "host.accounts.manage";
+pub const PERM_HOST_SSH_READ: &str = "host.ssh.read";
+/// Changing who gets in with a key, root among them.
+pub const PERM_HOST_SSH_KEYS_MANAGE: &str = "host.ssh.keys.manage";
 pub const PERM_HOST_LEDGER_READ: &str = "host.ledger.read";
 pub const PERM_HOST_ENGINES_READ: &str = "host.engines.read";
 pub const PERM_HOST_STORAGE_READ: &str = "host.storage.read";
@@ -174,6 +178,23 @@ pub enum Action {
         uid: Option<u32>,
         act: AccountAct,
     },
+    /// How sshd is set, its host keys and the keys of one account or all
+    /// (ticket 026.1).
+    SshRead {
+        #[serde(default)]
+        name: Option<UserName>,
+    },
+    /// One change to one public key in `file`, which must be a file sshd
+    /// reads this account's keys from. `expected` is the digest the change
+    /// was made from; without it there must be no such file.
+    SshKeyApply {
+        name: UserName,
+        uid: u32,
+        file: HostPath,
+        #[serde(default)]
+        expected: Option<Sha256Hex>,
+        act: KeyAct,
+    },
     /// Raw host-ledger lines after `after_seq`, for Core's copy (55.1).
     LedgerExport {
         after_seq: u64,
@@ -238,6 +259,8 @@ impl Action {
         "account_list",
         "account_inspect",
         "account_apply",
+        "ssh_read",
+        "ssh_key_apply",
         "ledger_export",
         "engine_inspect",
         "storage_usage",
@@ -271,6 +294,8 @@ impl Action {
             Action::AccountList {} => "account_list",
             Action::AccountInspect { .. } => "account_inspect",
             Action::AccountApply { .. } => "account_apply",
+            Action::SshRead { .. } => "ssh_read",
+            Action::SshKeyApply { .. } => "ssh_key_apply",
             Action::LedgerExport { .. } => "ledger_export",
             Action::EngineInspect {} => "engine_inspect",
             Action::StorageUsage {} => "storage_usage",
@@ -300,6 +325,7 @@ impl Action {
             | Action::ProcessList { .. }
             | Action::AccountList {}
             | Action::AccountInspect { .. }
+            | Action::SshRead { .. }
             | Action::LedgerExport { .. }
             | Action::EngineInspect {}
             | Action::StorageUsage {}
@@ -392,6 +418,14 @@ impl Action {
             Action::AccountApply { name, act, .. } => {
                 LedgerDecl::Changes(account::declared(name, act))
             }
+            Action::SshKeyApply { file, act, .. } => LedgerDecl::Changes(vec![Declared {
+                target: Target::Path { path: file.clone() },
+                change: match act {
+                    KeyAct::Disable { .. } => ChangeKind::Disable,
+                    KeyAct::Enable { .. } => ChangeKind::Enable,
+                    _ => ChangeKind::Modify,
+                },
+            }]),
             Action::HostPower { mode } => LedgerDecl::Changes(vec![Declared {
                 target: Target::SystemdUnit {
                     unit: mode.target(),
@@ -484,6 +518,13 @@ impl Action {
                 Some(hex::encode(Sha256::digest(text.as_bytes())))
             }
             Action::AccountApply { name, uid, act } => Some(account::binding(name, *uid, act)),
+            Action::SshKeyApply {
+                name,
+                uid,
+                file,
+                expected,
+                act,
+            } => Some(ssh::binding(name, *uid, file, expected.as_ref(), act)),
             Action::PackageApply { change, plan } => Some(apply::binding(change, plan)),
             Action::PackageSourceAdd { source } => Some(source::add_binding(source)),
             Action::PackageSourceRemove {
@@ -535,6 +576,8 @@ impl Action {
             "process_control" => Some(PERM_HOST_PROCESSES_MANAGE),
             "account_list" | "account_inspect" => Some(PERM_HOST_ACCOUNTS_READ),
             "account_apply" => Some(PERM_HOST_ACCOUNTS_MANAGE),
+            "ssh_read" => Some(PERM_HOST_SSH_READ),
+            "ssh_key_apply" => Some(PERM_HOST_SSH_KEYS_MANAGE),
             "ledger_export" => Some(PERM_HOST_LEDGER_READ),
             "engine_inspect" => Some(PERM_HOST_ENGINES_READ),
             "storage_usage" | "disk_health" => Some(PERM_HOST_STORAGE_READ),

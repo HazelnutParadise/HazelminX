@@ -182,28 +182,6 @@ fn a_password_field_and_an_expiry_date_are_told_apart() {
 }
 
 #[test]
-fn a_key_counts_only_where_sshd_takes_it() {
-    let base = "pubkeyauthentication yes\npermitrootlogin prohibit-password\nauthorizedkeysfile .ssh/authorized_keys .ssh/authorized_keys2\n";
-    let lets = |extra: &str, name: &str, uid| {
-        SshKeys::parse(&format!("{base}{extra}")).lets_in(name, uid, &["ops".to_string()])
-    };
-    assert!(lets("", "ann", 1000) && lets("", "root", 0));
-    assert!(!lets("permitrootlogin no\n", "root", 0));
-    assert!(!lets("permitrootlogin forced-commands-only\n", "root", 0));
-    assert!(!lets("pubkeyauthentication no\n", "ann", 1000));
-    assert!(!lets("authorizedkeysfile /etc/keys/%u\n", "ann", 1000));
-    assert!(
-        !lets("allowusers bob\n", "ann", 1000)
-            && lets("allowusers bob\nallowusers ann\n", "ann", 1000)
-    );
-    assert!(!lets("denyusers a*\n", "ann", 1000) && !lets("denygroups ops\n", "ann", 1000));
-    assert!(
-        !lets("allowgroups staff\n", "ann", 1000) && lets("allowgroups staff ops\n", "ann", 1000)
-    );
-    assert!(!SshKeys::parse("").lets_in("ann", 1000, &[]));
-}
-
-#[test]
 fn the_last_login_is_read_from_either_record() {
     let l = parse_lastlog2(
         "Username  Port  From  Latest\nann  pts/0  192.0.2.1  Fri Dec 26 10:00:00 +0200 2026\nbob   Sat Jan  3 01:02:03 +0000 2026\nroot  **Never logged in**\n",

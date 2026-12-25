@@ -5,8 +5,8 @@
 //! host again and says what is there now, not what was asked for.
 
 use super::{
-    collect, first_line, others_reach_root, read_db, run, run_outside, shares_home, shells,
-    sudo_rules,
+    collect, first_line, may_reach_root, others_reach_root, read_db, run, run_outside, shares_home,
+    shells, sudo_rules,
 };
 use crate::command::{CommandOutput, CommandRunner, CommandSpec, OutputSink, Secret};
 use crate::executor::{ActionError, ActionResult};
@@ -37,7 +37,8 @@ const HOME_NOT_REMOVED: i32 = 12;
 const MAX_GROUPS: usize = 32;
 
 /// One change at a time: each decides from what it read a moment before.
-static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+pub(in crate::handlers) static ONE_AT_A_TIME: tokio::sync::Mutex<()> =
+    tokio::sync::Mutex::const_new(());
 
 /// A person's name for a new account; `/etc/passwd` keeps it.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -264,7 +265,7 @@ impl Change<'_> {
     /// Taking `what` from the only account that leads to root would leave
     /// nobody who could give it back.
     fn keeps_a_way_in(&self, what: &str) -> Result<(), ActionError> {
-        if self.account().reaches_root
+        if may_reach_root(self.account())
             && !others_reach_root(&self.report.accounts, self.name.as_str())
         {
             return refuse(format!(

@@ -174,6 +174,21 @@ impl Executor for HostExecutor {
                     )
                     .await
                 }
+                Action::SshRead { name } => {
+                    handlers::ssh::read(runner, &sysroot, compose.agent_uid, name).await
+                }
+                Action::SshKeyApply {
+                    name,
+                    uid,
+                    file,
+                    expected,
+                    act,
+                } => {
+                    let who = (name, uid);
+                    let was = expected;
+                    handlers::ssh::apply(runner, &sysroot, compose.agent_uid, who, file, was, act)
+                        .await
+                }
                 Action::HostPower { mode } => handlers::power::run(runner, sink, mode).await,
                 Action::EngineInspect {} => handlers::engines::run(runner, &sysroot).await,
                 Action::StorageUsage {} => handlers::storage_usage::run(&sysroot).await,

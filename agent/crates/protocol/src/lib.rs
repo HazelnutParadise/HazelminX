@@ -17,6 +17,7 @@ pub mod enroll;
 pub mod metrics;
 pub mod packages;
 pub mod processes;
+pub mod ssh;
 pub mod storage;
 pub mod units;
 

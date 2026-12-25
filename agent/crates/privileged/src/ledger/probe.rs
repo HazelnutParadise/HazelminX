@@ -13,7 +13,7 @@ use crate::BoxFuture;
 use crate::command::{CommandRunner, CommandSpec, OutputSink};
 use crate::handlers::units::SYSTEMCTL;
 use sha2::{Digest, Sha256};
-use std::fs::{File, OpenOptions};
+use std::fs::OpenOptions;
 use std::io::{self, Read, Write};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
@@ -77,7 +77,7 @@ impl Probe for HostProbe {
         Box::pin(async move {
             match target {
                 Target::Path { path } => {
-                    let full = under(&sysroot, path.as_path());
+                    let full = under(&seen_root(&sysroot, path.as_path()), path.as_path());
                     tokio::task::spawn_blocking(move || probe_path(&full, backups.as_deref()))
                         .await
                         .map_err(|e| format!("path probe task: {e}"))?
@@ -113,6 +113,15 @@ impl Probe for HostProbe {
 /// `sysroot` + an absolute host path.
 pub fn under(sysroot: &Path, abs: &Path) -> PathBuf {
     sysroot.join(abs.strip_prefix("/").unwrap_or(abs))
+}
+
+/// Where to look for `path`: the executor's own unit hides people's homes.
+fn seen_root(sysroot: &Path, path: &Path) -> PathBuf {
+    if ["/home", "/root"].iter().any(|h| path.starts_with(h)) {
+        crate::handlers::storage_usage::host_view(sysroot).0
+    } else {
+        sysroot.to_path_buf()
+    }
 }
 
 /// Reads a path without following it. Regular files are hashed; with
@@ -162,7 +171,12 @@ fn hash_file(
     lstat: &std::fs::Metadata,
     backups: Option<&Path>,
 ) -> Result<(String, u64, Option<Backup>), String> {
-    let mut f = File::open(full).map_err(|e| format!("open {}: {e}", full.display()))?;
+    // Whoever owns the directory may put a pipe there in the meantime.
+    let mut f = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(full)
+        .map_err(|e| format!("open {}: {e}", full.display()))?;
     let md = f
         .metadata()
         .map_err(|e| format!("fstat {}: {e}", full.display()))?;

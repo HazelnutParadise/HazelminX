@@ -1,16 +1,17 @@
 #!/bin/sh
-# Runs accounts_host.rs, built as one static binary, with each distribution's
+# Runs accounts_host.rs or ssh_host.rs, built as one static binary, with each distribution's
 # own account tools and sudo, and again where systemd is, inside the sandbox
 # of the executor's own service. All at the same time; every container is
 # thrown away.
 #
-#   accounts_host.sh <static test binary> [log directory]
+#   accounts_host.sh <static test binary> [log directory] [accounts|ssh]
 set -eu
 bin=$1
 logs=${2:-$(mktemp -d)}
+what=${3:-accounts}
 apt="apt-get update && apt-get install -y systemd systemd-sysv dbus sudo cron openssh-server"
-dnf="dnf -y install systemd dbus-broker sudo shadow-utils cronie openssh-server && ssh-keygen -A"
-rm -f "$logs"/accounts-*
+dnf="dnf -y install systemd dbus-broker sudo shadow-utils cronie openssh-server openssh-clients && ssh-keygen -A"
+rm -f "$logs/$what"-*
 
 build() { # name, image, install command
   printf 'FROM %s\nRUN export DEBIAN_FRONTEND=noninteractive; { %s; } >/dev/null 2>&1\nSTOPSIGNAL SIGRTMIN+3\nCMD ["/sbin/init"]\n' "$2" "$3" |
@@ -34,13 +35,13 @@ sandbox() { # name
   return "$code"
 }
 try() { # how, name
-  log="$logs/accounts-$1-$2.log"
+  log="$logs/$what-$1-$2.log"
   if "$@" >"$log" 2>&1 && grep -q "^test result: ok. 1 passed" "$log"; then
-    echo "ok      $1: $(grep 'ACCOUNTS ok' "$log")"
+    echo "ok      $1: $(grep -E '^(ACCOUNTS|SSH) ok' "$log")"
   else
     echo "FAILED  $1 $2"
     tail -n 40 "$log"
-    touch "$logs/accounts-failed"
+    touch "$logs/$what-failed"
   fi
 }
 build debian debian:13 "$apt" &
@@ -55,4 +56,4 @@ done
 try sandbox debian &
 try sandbox rocky &
 wait
-test ! -e "$logs/accounts-failed"
+test ! -e "$logs/$what-failed"

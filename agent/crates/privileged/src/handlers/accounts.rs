@@ -9,6 +9,7 @@
 use crate::command::{CommandOutput, CommandRunner, CommandSpec, OutputSink};
 use crate::executor::{ActionError, ActionResult};
 use crate::handlers::packages::apply::SYSTEMD_RUN;
+use crate::handlers::ssh;
 use crate::handlers::storage_usage::host_view;
 use crate::handlers::{processes, units};
 use crate::ledger::entry::UserState;
@@ -20,7 +21,7 @@ use hazelminx_protocol::accounts::{
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{Read, Seek, SeekFrom};
-use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -29,7 +30,6 @@ use time::OffsetDateTime;
 pub mod apply;
 
 const SUDO: &str = "/usr/bin/sudo";
-const SSHD: &str = "/usr/sbin/sshd";
 const LASTLOG2: &str = "/usr/bin/lastlog2";
 /// The kernel's account for ids it cannot map.
 const NOBODY: u32 = 65534;
@@ -56,13 +56,13 @@ const WALK_ROOTS: &[&str] = &["home", "etc", "opt", "srv", "tmp", "usr/local", "
 const WALK_SKIPS: &[&str] = &["var/lib/docker", "var/lib/containers", "var/lib/containerd"];
 const MAX_FILE: u64 = 1024 * 1024;
 
-struct Passwd {
-    name: String,
-    uid: u32,
-    gid: u32,
+pub(super) struct Passwd {
+    pub(super) name: String,
+    pub(super) uid: u32,
+    pub(super) gid: u32,
     full_name: String,
-    home: String,
-    shell: String,
+    pub(super) home: String,
+    pub(super) shell: String,
 }
 
 /// What `/etc/shadow` says about one account.
@@ -100,9 +100,9 @@ fn today() -> i64 {
 }
 
 /// The account files of the host, read once.
-struct Db {
-    users: Vec<Passwd>,
-    groups: Accounts,
+pub(super) struct Db {
+    pub(super) users: Vec<Passwd>,
+    pub(super) groups: Accounts,
     shadow: HashMap<String, Shadow>,
     uid_min: u32,
 }
@@ -134,7 +134,7 @@ fn parse_shadow(text: &str) -> HashMap<String, Shadow> {
         .collect()
 }
 
-fn read_db(sysroot: &Path) -> Result<Db, String> {
+pub(super) fn read_db(sysroot: &Path) -> Result<Db, String> {
     let passwd = read_text(sysroot, "etc/passwd")?;
     let users = passwd
         .lines()
@@ -165,7 +165,11 @@ fn read_db(sysroot: &Path) -> Result<Db, String> {
 }
 
 impl Db {
-    fn protection(&self, u: &Passwd, agent_uid: Option<u32>) -> Option<AccountProtection> {
+    pub(super) fn protection(
+        &self,
+        u: &Passwd,
+        agent_uid: Option<u32>,
+    ) -> Option<AccountProtection> {
         if u.uid == 0 {
             Some(AccountProtection::Root)
         } else if PLATFORM_ACCOUNTS.contains(&u.name.as_str()) || Some(u.uid) == agent_uid {
@@ -194,7 +198,7 @@ pub fn user_state(sysroot: &Path, name: &str) -> Result<UserState, String> {
     Ok(s)
 }
 
-async fn run(
+pub(super) async fn run(
     runner: &Arc<dyn CommandRunner>,
     program: &str,
     args: &[&str],
@@ -211,7 +215,7 @@ async fn run(
 
 /// Runs a tool that works on people's homes. The executor's own unit cannot
 /// see them (`ProtectHome`), so systemd runs it as a unit of its own.
-async fn run_outside(
+pub(super) async fn run_outside(
     runner: &Arc<dyn CommandRunner>,
     sysroot: &Path,
     program: &str,
@@ -237,31 +241,6 @@ async fn run_outside(
     let args: Vec<String> = args.iter().map(|a| a.replace('$', "$$")).collect();
     all.extend(args.iter().map(String::as_str));
     run(runner, SYSTEMD_RUN, &all).await
-}
-
-/// What sshd's settings come to.
-async fn ssh_policy(
-    runner: &Arc<dyn CommandRunner>,
-    sysroot: &Path,
-) -> Result<SshKeys, ActionError> {
-    if !under(sysroot, Path::new(SSHD)).exists() {
-        return Ok(SshKeys::default());
-    }
-    let mut out = run(runner, SSHD, &["-T"]).await?;
-    // Where a socket starts it, this directory is made with the first login
-    // since the boot, and until then sshd does not even show its settings.
-    let missing = "/run/sshd";
-    if !out.success() && out.stderr_lossy().contains(missing) {
-        let _ = std::fs::DirBuilder::new()
-            .mode(0o755)
-            .create(under(sysroot, Path::new(missing)));
-        out = run(runner, SSHD, &["-T"]).await?;
-    }
-    Ok(SshKeys::parse(&if out.success() {
-        out.stdout_lossy()
-    } else {
-        String::new()
-    }))
 }
 
 /// Reads `sudo -ll -U <account>`. `None` when it is not an answer.
@@ -330,67 +309,9 @@ async fn sudo_rules(
         })
 }
 
-fn first_line(s: &str) -> String {
+pub(super) fn first_line(s: &str) -> String {
     let l = s.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
     l.trim().chars().take(200).collect()
-}
-
-/// Whom sshd lets in with a key, from `sshd -T`. Where it cannot be told, a
-/// key counts for nothing: that errs towards keeping an account.
-#[derive(Default)]
-struct SshKeys {
-    accepted: bool,
-    root: bool,
-    allow_users: Vec<String>,
-    allow_groups: Vec<String>,
-    deny_users: Vec<String>,
-    deny_groups: Vec<String>,
-}
-
-impl SshKeys {
-    fn parse(text: &str) -> Self {
-        let mut s = SshKeys::default();
-        let mut own_file = false;
-        for l in text.lines() {
-            let mut w = l.split_whitespace();
-            let key = w.next().unwrap_or("").to_ascii_lowercase();
-            let values: Vec<String> = w.map(str::to_string).collect();
-            let first = values.first().map_or("", String::as_str);
-            match key.as_str() {
-                "pubkeyauthentication" => s.accepted = first == "yes",
-                "permitrootlogin" => {
-                    s.root = matches!(first, "yes" | "without-password" | "prohibit-password")
-                }
-                "authorizedkeysfile" => {
-                    own_file = values
-                        .iter()
-                        .any(|v| v.trim_start_matches("%h/") == ".ssh/authorized_keys")
-                }
-                "allowusers" => s.allow_users.extend(values),
-                "allowgroups" => s.allow_groups.extend(values),
-                "denyusers" => s.deny_users.extend(values),
-                "denygroups" => s.deny_groups.extend(values),
-                _ => {}
-            }
-        }
-        s.accepted &= own_file;
-        s
-    }
-
-    fn lets_in(&self, name: &str, uid: u32, groups: &[String]) -> bool {
-        // A pattern that is not a plain name denies and never allows.
-        let denied =
-            |list: &[String], n: &str| list.iter().any(|p| p == n || p.contains(['*', '?', '@']));
-        let allowed =
-            |list: &[String], n: &str| list.is_empty() || list.iter().any(|p| p == n || p == "*");
-        self.accepted
-            && (uid != 0 || self.root)
-            && !denied(&self.deny_users, name)
-            && !groups.iter().any(|g| denied(&self.deny_groups, g))
-            && allowed(&self.allow_users, name)
-            && (self.allow_groups.is_empty()
-                || groups.iter().any(|g| allowed(&self.allow_groups, g)))
-    }
 }
 
 /// Reads a file an account's owner controls: never through a link, never a
@@ -413,23 +334,27 @@ fn read_theirs(full: &Path) -> std::io::Result<Option<Vec<u8>>> {
     Ok(Some(b))
 }
 
-fn ssh_keys(homes: &Path, home: &str) -> Option<u32> {
-    let file = under(homes, Path::new(home)).join(".ssh/authorized_keys");
-    let bytes = match read_theirs(&file) {
-        Ok(b) => b.unwrap_or_default(),
-        // No home at all, or something else where the directory should be.
-        Err(e) if e.kind() == std::io::ErrorKind::NotADirectory => return Some(0),
-        Err(_) => return None,
-    };
-    let n = String::from_utf8_lossy(&bytes)
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        .count();
-    Some(n as u32)
+fn types_password(a: &Account) -> bool {
+    matches!(a.password, PasswordState::Set | PasswordState::Empty)
 }
 
-fn is_login_shell(shell: &str) -> bool {
+/// Once it is logged in.
+fn becomes_root(a: &Account) -> bool {
+    a.uid == 0
+        || a.sudo
+            .iter()
+            .flatten()
+            .any(|r| r.all && (r.no_password || types_password(a)))
+}
+
+/// Whether it could be a way to root. `reaches_root` is only for what is
+/// certain, which is right for the accounts that would be left; the one that
+/// is to go is kept when there is doubt about its keys.
+pub(super) fn may_reach_root(a: &Account) -> bool {
+    a.reaches_root || (a.login_shell && !a.expired && a.ssh_keys != Some(0) && becomes_root(a))
+}
+
+pub(super) fn is_login_shell(shell: &str) -> bool {
     // An empty field stands for /bin/sh.
     !matches!(
         shell.rsplit('/').next().unwrap_or(""),
@@ -531,7 +456,7 @@ fn parse_lastlog2(text: &str) -> HashMap<String, OffsetDateTime> {
 }
 
 /// Reads every account. `agent_uid` is who HazelminX's agent runs as.
-async fn collect(
+pub(super) async fn collect(
     runner: &Arc<dyn CommandRunner>,
     sysroot: &Path,
     agent_uid: Option<u32>,
@@ -543,7 +468,7 @@ async fn collect(
             db.users.len()
         )));
     }
-    let keys = ssh_policy(runner, sysroot).await?;
+    let sshd = ssh::Sshd::ask(runner, sysroot).await?;
     let (homes, _) = host_view(sysroot);
     let mut logins = Logins::read(runner, sysroot).await;
     let mut sudo_unavailable = (!under(sysroot, Path::new(SUDO)).exists())
@@ -570,19 +495,15 @@ async fn collect(
         };
         let password = shadow.state();
         let expired = shadow.expired(now);
-        let ssh_keys = ssh_keys(&homes, &u.home);
         let login_shell = is_login_shell(&u.shell);
+        let policy = sshd.about(runner, &u.name, login_shell).await?;
+        let ssh_keys = ssh::count(&homes, &policy, u);
         let types_password = matches!(password, PasswordState::Set | PasswordState::Empty);
         let logs_in = login_shell
             && !expired
             && (types_password
-                || (ssh_keys.is_some_and(|n| n > 0) && keys.lets_in(&u.name, u.uid, &groups)));
-        let becomes_root = u.uid == 0
-            || sudo
-                .iter()
-                .flatten()
-                .any(|r| r.all && (r.no_password || types_password));
-        accounts.push(Account {
+                || (ssh_keys.opening > 0 && policy.lets_in(&u.name, u.uid, &groups)));
+        let mut account = Account {
             protection: db.protection(u, agent_uid),
             last_login: logins.of(u),
             name: u.name.clone(),
@@ -595,10 +516,12 @@ async fn collect(
             login_shell,
             password,
             expired,
-            ssh_keys,
+            ssh_keys: ssh_keys.all,
             sudo,
-            reaches_root: logs_in && becomes_root,
-        });
+            reaches_root: false,
+        };
+        account.reaches_root = logs_in && becomes_root(&account);
+        accounts.push(account);
     }
     let named = sudo_groups(sysroot);
     let mut groups: Vec<Group> = db
@@ -773,7 +696,7 @@ fn shares_home(accounts: &[Account], a: &Account) -> Vec<String> {
         .collect()
 }
 
-fn others_reach_root(accounts: &[Account], name: &str) -> bool {
+pub(super) fn others_reach_root(accounts: &[Account], name: &str) -> bool {
     accounts.iter().any(|a| a.name != name && a.reaches_root)
 }
 
@@ -819,6 +742,20 @@ pub async fn inspect(
         files_complete,
     };
     Ok(serde_json::to_value(r).expect("AccountUse serializes"))
+}
+
+#[cfg(test)]
+impl Passwd {
+    pub(super) fn for_test(name: &str, uid: u32, home: &str) -> Self {
+        Passwd {
+            name: name.into(),
+            uid,
+            gid: uid,
+            full_name: String::new(),
+            home: home.into(),
+            shell: "/bin/bash".into(),
+        }
+    }
 }
 
 #[cfg(test)]
