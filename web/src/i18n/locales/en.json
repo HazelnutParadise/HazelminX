@@ -894,7 +894,8 @@
         "overview": "Overview",
         "disks": "Disks",
         "notFound": "This host has no such tab",
-        "settings": "Settings"
+        "settings": "Settings",
+        "system": "System"
       },
       "facts": "Host facts",
       "collected": "Collected {{time}}",
@@ -1275,6 +1276,177 @@
       "noRemoteOn": "HazelminX cannot switch it on remotely. If you only want a restart, do not choose this.",
       "rebootInstead": "Restart instead",
       "detailsHint": "Jobs and applications that are cut off"
+    },
+    "system": {
+      "title": "System services",
+      "needRead": "Seeing system services needs host:read on this host",
+      "needWrite": "Controlling services and changing settings need host:write on this host",
+      "needOnline": "The host is offline, so services cannot be controlled or changed now",
+      "loadFailed": "The system services could not be read",
+      "loadFailedImpact": "This host's services cannot be seen or controlled. The services themselves are not affected.",
+      "retry": "Read again",
+      "empty": "This host reported no services",
+      "noMatch": "No service matches",
+      "filterLabel": "Filter by state",
+      "filter": {
+        "all": "All",
+        "failed": "Failed",
+        "stopped": "Stopped",
+        "timers": "Timers"
+      },
+      "search": "Search services",
+      "col": {
+        "unit": "Service",
+        "state": "State",
+        "boot": "At boot",
+        "actions": "Actions"
+      },
+      "state": {
+        "running": "Running",
+        "done": "Finished",
+        "waiting": "Waiting for its next run",
+        "failed": "Failed",
+        "stopped": "Stopped",
+        "activating": "Starting",
+        "deactivating": "Stopping",
+        "reloading": "Reloading"
+      },
+      "boot": {
+        "on": "Starts",
+        "off": "Does not start",
+        "masked": "Masked",
+        "none": "Decided by other services"
+      },
+      "next": "Next {{time}}",
+      "foot": "{{shown}} of {{total}} shown. Read at {{time}}",
+      "skipped_one": "The list is too long: {{count}} more service is not shown",
+      "skipped_other": "The list is too long: {{count}} more services are not shown",
+      "none": "None",
+      "reading": "Reading from the host…",
+      "field": {
+        "description": "Description",
+        "nextRun": "Next run",
+        "lastRun": "Last run",
+        "triggers": "Starts",
+        "triggeredBy": "Started by",
+        "files": "Settings files",
+        "requires": "Needs",
+        "requiredBy": "Needed by",
+        "alsoStops": "Stops along with it"
+      },
+      "verb": {
+        "start": "Start",
+        "stop": "Stop",
+        "restart": "Restart",
+        "reload": "Reload",
+        "enable": "Start at boot",
+        "disable": "Do not start at boot"
+      },
+      "why": {
+        "cannotStart": "systemd does not let this service be started by hand",
+        "cannotStop": "systemd does not let this service be stopped by hand",
+        "masked": "This service is masked and cannot be started",
+        "cannotReload": "This service does not support reload; restart it instead",
+        "noBoot": "This service has no start-at-boot setting of its own"
+      },
+      "confirmTitle": "{{verb}}: {{name}}?",
+      "sentTitle": "{{verb}} requested: {{name}}",
+      "sent": "The job shows success only once the host has done it and the state was checked.",
+      "effect": {
+        "start": "{{name}} starts now",
+        "stop": "{{name}} stops now",
+        "restart": "{{name}} stops and starts again",
+        "reload": "{{name}} reads its own settings again",
+        "enable": "{{name}} starts by itself when the host boots; nothing changes now",
+        "disable": "{{name}} no longer starts by itself when the host boots; nothing changes now"
+      },
+      "startedAgain": "It can be started again. To keep it stopped, stop this too:",
+      "interruptNone": "No",
+      "interruptUnknown": "Not known: the service's state could not be read",
+      "interrupt": {
+        "stop": "Yes, {{name}} is unavailable once stopped",
+        "restart": "Yes, {{name}} is unavailable until it is back"
+      },
+      "along": {
+        "stop": "Stops along with it:",
+        "restart": "Restarts along with it:"
+      },
+      "untouched": "Other services, and this service's settings files",
+      "undo": {
+        "start": "Stop it again",
+        "stop": "Start it again",
+        "restart": "A restart cannot be taken back; the settings do not change",
+        "reload": "Put the settings back and reload again",
+        "enable": "Choose “Do not start at boot”",
+        "disable": "Choose “Start at boot”"
+      },
+      "undoStopAll": "Start it again; the services that stopped with it have to be started one by one",
+      "waitsForOwner": "An owner has to approve this plan. It is now in the waiting approvals.",
+      "planGone": "The plan in the address is not for a service of this host, or it has been handled or has expired.",
+      "readFailed": {
+        "NODE_OFFLINE": "The host is not connected, so its services cannot be read.",
+        "AGENT_UNSUPPORTED": "The agent on the host is too old to read services. Update the agent first.",
+        "NO_ANSWER": "The host did not answer in time.",
+        "INVALID_REPORT": "The host's answer could not be understood.",
+        "BUSY": "The host is busy with other readings. Try again in a moment.",
+        "other": "The host could not read its services."
+      },
+      "checkStatus": {
+        "failed": "Failed",
+        "high_risk": "High risk",
+        "warning": "Note",
+        "pass": "Passed"
+      },
+      "check": {
+        "node-active": "This host is no longer managed and takes no work.",
+        "unit-readable": "The service's state could not be read. Try again.",
+        "own-name": "This is another name for a different service. Use that one instead.",
+        "carries-platform": "HazelminX reaches this host through this service, so it cannot be stopped or restarted from here.",
+        "supported": "This service cannot do this now.",
+        "started-again": "This service can be started again by something else.",
+        "changeable": "This service's settings cannot be changed from here.",
+        "unchanged-on-host": "Someone changed the settings on the host after you read them. Read them again and redo the change.",
+        "comparable": "The current file on the host is not text, so only the new content is listed.",
+        "changes-something": "The host already has these settings.",
+        "runs-programs": "Service settings decide which programs the host runs and as which user. Read every line of the difference before approving.",
+        "takes-effect-later": "The service keeps its old settings until it is restarted."
+      },
+      "settings": {
+        "action": "Change settings",
+        "title": "Settings of {{name}}",
+        "reviewTitle": "Apply to {{name}}?",
+        "sentTitle": "Settings sent: {{name}}",
+        "label": "Settings you add",
+        "hint": "Write only what you want to change. What is written here replaces the original setting.",
+        "savedAs": "Kept on the host at",
+        "emptied": "Emptying it has no effect. To drop these settings, choose “Remove settings”.",
+        "filesHint_one": "{{count}} original settings file, read-only",
+        "filesHint_other": "{{count}} original settings files, read-only",
+        "notShown": "This file is not text or too long, so it is not shown",
+        "notText": "These settings on the host are not text. They cannot be edited here, only removed.",
+        "refused": "This service's settings cannot be changed from here.",
+        "needsReload": "Settings files on the host were changed, but systemd has not read them yet. Applying settings here makes it read them too.",
+        "review": "See the difference",
+        "back": "Edit again",
+        "apply": "Apply",
+        "remove": "Remove settings",
+        "diff": "Before and after",
+        "noDiff": "There is no difference to list.",
+        "added": "Added",
+        "removed": "Removed",
+        "hidden": "(may be a password, not shown)",
+        "writes": "Writes",
+        "removes": "Deletes",
+        "interrupts": "No. The service keeps its old settings until it is restarted",
+        "untouched": "The packages' own settings files, and settings others added",
+        "undo": "The old content is backed up on the host first; the job's result says where",
+        "undoAdd": "There were no such settings before: removing them restores the original state",
+        "sent": "The host checks the settings first and writes them only when they pass. They apply once the service is restarted.",
+        "backupAt": "The old content is kept on the host at ",
+        "noBackup": "There were no such settings before, so there is no backup.",
+        "conflict": "Someone changed the settings on the host after you read them",
+        "noFile": "The host has no such settings now."
+      }
     }
   },
   "projects": {
@@ -2227,7 +2399,9 @@
       "node.recheck": "Re-check host",
       "node.inspect": "Read host details",
       "list.query": "Background query",
-      "host.power": "Restart or power off"
+      "host.power": "Restart or power off",
+      "host.unit": "Control a system service",
+      "host.unit-config": "Change service settings"
     },
     "state": {
       "created": "Submitted",
