@@ -179,6 +179,7 @@ pub async fn updates(runner: &dyn CommandRunner) -> Result<PackageUpdates, Actio
                 PackageUpdate {
                     current: installed.get(&key).cloned(),
                     security: fixes.contains(&key),
+                    reboot: super::usage::restarts_host(&key.0),
                     name: key.0,
                     candidate: r.evr,
                     sources: vec![r.repo],

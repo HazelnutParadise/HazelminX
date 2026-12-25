@@ -61,6 +61,10 @@ pub struct PackageUpdate {
     /// apt: the version comes from a security suite. dnf: a security
     /// advisory covers the update. Never decided from the package's name.
     pub security: bool,
+    /// The new version is in full use only after the host restarts. Left out
+    /// by an executor older than this field.
+    #[serde(default)]
+    pub reboot: bool,
     pub sources: Vec<String>,
 }
 

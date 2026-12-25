@@ -11,6 +11,7 @@
           "current": "3.5.1-1",
           "candidate": "3.5.4-1~deb13u1",
           "security": true,
+          "reboot": false,
           "sources": [
             "Debian-Security:13/stable-security"
           ]
