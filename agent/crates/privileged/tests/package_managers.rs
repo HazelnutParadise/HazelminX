@@ -468,26 +468,30 @@ async fn a_change_does_exactly_what_was_approved() {
 
 /// A signed repository of one package, served over https by this container.
 const SERVE: &str = r#"set -e
+# The executor's service makes private files; this stands for somebody else's server.
+umask 022
+mkdir -p /srv; exec 3>&1 2>/srv/setup.log
+trap '[ $? = 0 ] || tail -n 20 /srv/setup.log >&3' EXIT
 if command -v apt-get >/dev/null; then
   { command -v gpg && command -v python3 && command -v openssl && command -v apt-ftparchive && command -v update-ca-certificates; } || {
     apt-get update -qq; apt-get install -y -qq --no-install-recommends gnupg python3 openssl ca-certificates apt-utils dpkg-dev; }
 else
   { command -v gpg && command -v python3 && command -v openssl && command -v createrepo_c && command -v rpmbuild; } ||
     dnf -y -q install --allowerasing gnupg2 python3 openssl ca-certificates createrepo_c rpm-build
-fi >/dev/null 2>&1
+fi >/dev/null
 mkdir -p /srv/tls /srv/www/unsigned /srv/www/inside; cd /srv/tls
-openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout ca.key -out ca.pem -subj /CN=t-ca 2>/dev/null
-openssl req -newkey rsa:2048 -nodes -keyout s.key -out s.csr -subj /CN=repo.hzx.test 2>/dev/null
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout ca.key -out ca.pem -subj /CN=t-ca
+openssl req -newkey rsa:2048 -nodes -keyout s.key -out s.csr -subj /CN=repo.hzx.test
 printf 'subjectAltName=DNS:repo.hzx.test\nauthorityKeyIdentifier=keyid\n' > ext
-openssl x509 -req -in s.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -extfile ext -out s.pem 2>/dev/null
+openssl x509 -req -in s.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -extfile ext -out s.pem
 echo '127.0.0.1 repo.hzx.test' >> /etc/hosts
 export GNUPGHOME=/srv/gnupg; mkdir -p -m 700 $GNUPGHOME
 for k in good bad; do
-  gpg --batch -q --passphrase '' --quick-gen-key "$k@example.test" rsa3072 sign never 2>/dev/null
+  gpg --batch -q --passphrase '' --quick-gen-key "$k@example.test" rsa3072 sign never
   gpg --armor --export "$k@example.test" > /srv/$k.asc
 done
 if command -v apt-get >/dev/null; then
-  cp ca.pem /usr/local/share/ca-certificates/hzx.crt; update-ca-certificates
+  cp ca.pem /usr/local/share/ca-certificates/hzx.crt; update-ca-certificates >&2
   a=$(dpkg --print-architecture); d=/srv/www/signed/dists/stable; mkdir -p $d/main/binary-$a /srv/deb/DEBIAN
   printf 'Package: hzxhello\nVersion: 1\nArchitecture: all\nMaintainer: t <t@example.test>\nDescription: t\n' > /srv/deb/DEBIAN/control
   dpkg-deb -b /srv/deb /srv/www/signed/hzxhello.deb
@@ -502,7 +506,7 @@ else
   mkdir -p /srv/www/signed; cp /srv/rpm/RPMS/noarch/*.rpm /srv/www/signed/
   createrepo_c -q /srv/www/signed; cp -r /srv/www/signed/. /srv/www/unsigned/
   gpg --batch -q -u good@example.test --detach-sign --armor /srv/www/signed/repodata/repomd.xml
-fi >/dev/null 2>&1
+fi >/dev/null
 cat > /srv/serve.py <<'EOS'
 import http.server, os, ssl
 os.chdir("/srv/www")
@@ -527,7 +531,7 @@ c.load_cert_chain("/srv/tls/s.pem", "/srv/tls/s.key")
 s.socket = c.wrap_socket(s.socket, server_side=True)
 s.serve_forever()
 EOS
-nohup python3 /srv/serve.py >/srv/serve.log 2>&1 &
+nohup python3 /srv/serve.py >/srv/serve.log 2>&1 3>&- &
 echo $! > /srv/serve.pid
 for i in $(seq 50); do
   python3 -c 'import socket; socket.create_connection(("127.0.0.1", 443), 1)' 2>/dev/null && break
