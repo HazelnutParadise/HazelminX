@@ -53,5 +53,6 @@
 @media (max-width: 900px) {
   .hx-unit-name {
     min-height: 44px;
+    min-width: 44px;
   }
 }

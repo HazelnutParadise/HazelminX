@@ -1443,6 +1443,8 @@
         "undoAdd": "There were no such settings before: removing them restores the original state",
         "sent": "The host checks the settings first and writes them only when they pass. They apply once the service is restarted.",
         "backupAt": "The old content is kept on the host at ",
+        "applied": "The settings are written and take effect after a restart.",
+        "notApplied": "The settings were not applied. The host says:",
         "noBackup": "There were no such settings before, so there is no backup.",
         "conflict": "Someone changed the settings on the host after you read them",
         "noFile": "The host has no such settings now."

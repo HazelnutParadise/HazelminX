@@ -404,6 +404,12 @@ func (h ConfigHandler) Execute(ctx context.Context, job *jobs.Job, step *jobs.St
 	}
 	raw, err := h.S.Steps.Execute(ctx, job, step, rep, nodes.Action{Name: ConfigKind, Version: 1,
 		Params: map[string]any{"grant": g, "unit": p.Unit, "expected": want.Expected, "content": want.Content}})
+	var failed *jobs.StepError
+	if errors.As(err, &failed) && !failed.NothingChanged && h.notWritten(ctx, p, want) {
+		e := *failed
+		e.NothingChanged = true
+		return &e
+	}
 	if err != nil {
 		return err
 	}
@@ -426,6 +432,22 @@ func (h ConfigHandler) Execute(ctx context.Context, job *jobs.Job, step *jobs.St
 		rep.Log(fmt.Sprintf("%s was not restarted (%s): it uses the settings from its next start", p.Unit, out.ActiveState))
 	}
 	return nil
+}
+
+// notWritten reads the host again after a refusal, so the job says nothing
+// was changed only when the approved settings are really not there: refused
+// before the write, or written and put back with systemd told.
+func (h ConfigHandler) notWritten(ctx context.Context, p ConfigParams, want Settings) bool {
+	now, err := h.S.ReadConfig(ctx, p.Fingerprint, p.Unit)
+	if err != nil {
+		return false
+	}
+	becomes := "none"
+	if want.Content != nil {
+		becomes = shaOf(*want.Content)
+	}
+	is := orNone(ownDigest(now))
+	return is != becomes && (is != orNone(want.Expected) || !now.NeedsReload)
 }
 
 func (ConfigHandler) Rollback(context.Context, *jobs.Job, *jobs.Step, jobs.Reporter) error {

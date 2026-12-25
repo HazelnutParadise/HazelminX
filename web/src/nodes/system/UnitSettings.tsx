@@ -9,6 +9,7 @@ import { isApiError } from "../../auth/api";
 import { Notice } from "../../auth/parts";
 import { AppDialog } from "../../components/AppDialog";
 import { ConfirmDetails, ConfirmFacts } from "../../components/ConfirmFacts";
+import { RawMessage } from "../../components/RawMessage";
 import { StatusPill } from "../../components/StatusPill";
 import { AnsiLog, UntrustedName } from "../../components/UntrustedText";
 import { useJob } from "../../jobs/hooks";
@@ -58,7 +59,7 @@ function Outcome({ jobId }: { jobId: string }) {
   const backup = backupPath(job?.evidence);
   return (
     <>
-      <p>{t("nodes.system.settings.sent")}</p>
+      {!done && <p>{t("nodes.system.settings.sent")}</p>}
       {job && (
         <p role="status">
           <StatusPill tone={stateTone(job.state)}>{stateLabel(job.state, t)}</StatusPill>
@@ -66,9 +67,19 @@ function Outcome({ jobId }: { jobId: string }) {
       )}
       {done && job.state === "succeeded" && (
         <p>
+          {t("nodes.system.settings.applied")}{" "}
           {backup ? t("nodes.system.settings.backupAt") : t("nodes.system.settings.noBackup")}
           {backup && <UntrustedName className="hx-mono" value={backup} />}
         </p>
+      )}
+      {done && job.state !== "succeeded" && (
+        <RawMessage
+          summary={t("nodes.system.settings.notApplied")}
+          raw={job.diagnostics?.errorSummary ?? job.stateReason ?? ""}
+          source={t("errorReport.server")}
+          meta={job.errorCode}
+          defaultOpen
+        />
       )}
       <p>
         <Link className="hx-text-link" to={`/jobs/${encodeURIComponent(jobId)}`}>
@@ -250,7 +261,7 @@ export function UnitSettings({
       onClose={onClose}
       size="xl"
       busy={busy}
-      dirty={changed && step === "edit"}
+      dirty={changed && (step === "edit" || (step === "review" && mayApprove))}
       actions={actions}
     >
       <div ref={body} tabIndex={-1} role="group" className="hx-dialog-step" aria-label={title}>

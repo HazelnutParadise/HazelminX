@@ -375,13 +375,34 @@ describe("settings (SYS-005)", () => {
     expect(await screen.findByText("/var/lib/hazelminx/backups/b")).toBeInTheDocument();
   });
 
+  it("says why the host refused the settings, without a promise that they were written", async () => {
+    const c = core();
+    c.on(`POST ${U}/nginx.service/config/drafts`, { status: 201, body: { draft: "d1" } });
+    c.on(`POST ${B}/change-plans`, { status: 201, body: { plan: configPlan() } });
+    const why = "systemd does not accept the settings; nothing was changed: Unknown key 'Nise'";
+    c.on(`GET ${B}/jobs/job-1`, {
+      status: 200,
+      body: { job: { id: "job-1", state: "failed", stateReason: why, errorCode: "UNIT_ACTION_FAILED" } },
+    });
+    const { u, d } = await edit(c, "[Service]\nNise=10\n");
+    await u.click(within(d).getByRole("button", { name: "看差異" }));
+    await u.click(await screen.findByRole("button", { name: "套用" }));
+    expect(await screen.findByText(new RegExp("Unknown key 'Nise'"))).toBeInTheDocument();
+    expect(screen.getByText(/設定沒有套用成功/)).toBeInTheDocument();
+    expect(screen.queryByText(/設定已寫入/)).toBeNull();
+  });
+
   it("keeps the text when going back, and withdraws the plan made from it", async () => {
     const c = core();
     c.on(`POST ${U}/nginx.service/config/drafts`, { status: 201, body: { draft: "d1" } });
     c.on(`POST ${B}/change-plans`, { status: 201, body: { plan: configPlan() } });
     const { u, d } = await edit(c, "[Service]\nNice=10\n");
     await u.click(within(d).getByRole("button", { name: "看差異" }));
-    await u.click(await screen.findByRole("button", { name: "回去改" }));
+    // Closing at the difference would drop the text just as closing the editor does, so it asks too.
+    await screen.findByRole("button", { name: "回去改" });
+    await u.keyboard("{Escape}");
+    await u.click(await screen.findByRole("button", { name: "繼續編輯" }));
+    await u.click(screen.getByRole("button", { name: "回去改" }));
     expect(await screen.findByLabelText(/你加的設定/)).toHaveValue("[Service]\nNice=10\n");
     await waitFor(() => expect(c.callsTo(`POST ${B}/change-plans/p1/withdraw`)).toHaveLength(1));
   });
