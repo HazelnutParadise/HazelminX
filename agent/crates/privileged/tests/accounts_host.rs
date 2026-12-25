@@ -80,6 +80,7 @@ async fn accounts_are_changed_and_the_way_in_is_kept() {
     let sudoers = || sh("cat /etc/sudoers | sha256sum; ls -A /etc/sudoers.d");
     let untouched = sudoers();
     let r = list().await;
+    assert_eq!(r.sudo_unavailable, None);
     let root = r.accounts.iter().find(|a| a.name == "root").unwrap();
     assert_eq!(root.protection, Some(AccountProtection::Root));
     assert!(
@@ -91,7 +92,6 @@ async fn accounts_are_changed_and_the_way_in_is_kept() {
         r.groups.iter().any(|g| g.name == admins && g.gives_root),
         "{r:?}"
     );
-    assert_eq!(r.sudo_unavailable, None);
 
     // Create: nobody can log in with it yet.
     let a = apply("ann", None, create(&[admins]))
