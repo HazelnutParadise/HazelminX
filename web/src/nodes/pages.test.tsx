@@ -595,7 +595,7 @@ describe("host page: control generation (decision 0040)", () => {
   const withControl = (control: Record<string, unknown> | undefined) => {
     const c = coreWith([tw]);
     c.on(`GET ${B}/nodes/${tw.id}`, { status: 200, body: control ? { node: tw, control } : { node: tw } });
-    renderAt(`/nodes/${tw.id}/system`);
+    renderAt(`/nodes/${tw.id}/settings`);
   };
 
   it("a host that confirmed the current generation is controlled by this server", async () => {
@@ -646,7 +646,7 @@ describe("host page", () => {
       pendingSync: ["revocation"],
     });
     coreWith([revoked]);
-    renderAt("/nodes/jp-02/system");
+    renderAt("/nodes/jp-02/settings");
     await h1("hazel-jp-02");
     expect(screen.getAllByText("已撤銷 · 待送達").length).toBeGreaterThan(0);
     expect(screen.getAllByText("待送達").length).toBeGreaterThan(0);
@@ -668,7 +668,7 @@ describe("host page", () => {
       } as never,
     });
     coreWith([revoked]);
-    renderAt("/nodes/jp-02/system");
+    renderAt("/nodes/jp-02/settings");
     expect(await screen.findByText("90 秒")).toBeInTheDocument();
   });
 
@@ -699,7 +699,7 @@ describe("host page", () => {
       core.on(`GET ${B}/nodes/tw-01`, { status: 200, body: { node: pending } });
       return { status: 200, body: { node: pending } };
     });
-    renderAt("/nodes/tw-01/system");
+    renderAt("/nodes/tw-01/settings");
     expect(await screen.findByText("失敗")).toBeInTheDocument();
     expect(screen.getByText("agent answered for another node")).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "再檢查一次" }));
@@ -724,7 +724,7 @@ describe("host page", () => {
       } as never,
     });
     coreWith([n]);
-    renderAt("/nodes/tw-01/system");
+    renderAt("/nodes/tw-01/settings");
     expect(await screen.findByText("輪替失敗")).toBeInTheDocument();
     expect(screen.getByText(/agent refused the certificate/)).toBeInTheDocument();
   });
@@ -1206,7 +1206,7 @@ describe("restart and power off (SYS-010)", () => {
         page: { limit: 50, hasMore: false },
       },
     }));
-    renderAt("/nodes/tw-01/system");
+    renderAt("/nodes/tw-01/settings");
     const panel = (await screen.findByRole("heading", { level: 2, name: "重新開機與關機" })).closest("section")!;
     expect(within(panel).getByText("重新開機")).toBeInTheDocument();
     expect(within(panel).getByText("完成")).toBeInTheDocument();
@@ -1218,12 +1218,12 @@ describe("restart and power off (SYS-010)", () => {
   it("says so when the host was never restarted through the platform, and shows no panel without the right to read jobs", async () => {
     const core = coreWith();
     core.on(`GET ${B}/jobs`, () => ({ status: 200, body: { items: [], page: { limit: 50, hasMore: false } } }));
-    const first = renderAtWithHandle("/nodes/tw-01/system");
+    const first = renderAtWithHandle("/nodes/tw-01/settings");
     expect(await screen.findByText("還沒有從平台讓這台主機重新開機或關機過。")).toBeInTheDocument();
     first.unmount();
 
     const limited = coreWith([tw], "host_operator");
-    renderAt("/nodes/tw-01/system");
+    renderAt("/nodes/tw-01/settings");
     await screen.findByRole("heading", { level: 2, name: "維護" });
     expect(screen.queryByRole("heading", { level: 2, name: "重新開機與關機" })).toBeNull();
     expect(limited.callsTo(`GET ${B}/jobs`)).toHaveLength(0);

@@ -1,5 +1,6 @@
 import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
 import { DotsThreeIcon, LockIcon } from "@phosphor-icons/react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 export interface MenuAction {
@@ -14,12 +15,13 @@ export interface MenuAction {
   disabled?: boolean;
 }
 
-function Entry({ action: a }: { action: MenuAction }) {
+function Entry({ action: a, reasonId }: { action: MenuAction; reasonId?: string }) {
   return (
     <DropdownMenu.Item
       variant={a.danger ? "danger" : "default"}
       disabled={!!a.locked || a.disabled}
       onClick={a.onSelect}
+      aria-describedby={reasonId}
     >
       {a.locked && <LockIcon size={14} aria-hidden="true" />}
       {a.label}
@@ -39,10 +41,12 @@ export function ActionMenu({
   actions: MenuAction[];
 }) {
   const { t } = useTranslation();
+  const id = useId();
   if (actions.length === 0) return null;
   const plain = actions.filter((a) => !a.danger);
   const danger = actions.filter((a) => a.danger);
   const reasons = [...new Set(actions.flatMap((a) => (a.locked ? [a.locked] : [])))];
+  const reasonId = (a: MenuAction) => (a.locked ? `${id}-${reasons.indexOf(a.locked)}` : undefined);
   return (
     <DropdownMenu>
       <DropdownMenu.Trigger
@@ -54,14 +58,16 @@ export function ActionMenu({
       />
       <DropdownMenu.Content align="end" className="hx-menu hx-menu--sheet">
         {plain.map((a) => (
-          <Entry key={a.key} action={a} />
+          <Entry key={a.key} action={a} reasonId={reasonId(a)} />
         ))}
         {plain.length > 0 && danger.length > 0 && <DropdownMenu.Separator />}
         {danger.map((a) => (
-          <Entry key={a.key} action={a} />
+          <Entry key={a.key} action={a} reasonId={reasonId(a)} />
         ))}
-        {reasons.map((r) => (
-          <div key={r} className="hx-menu-note" role="note">
+        {/* A menu may hold only its entries, and a screen reader stops only at those: it hears the reason as the
+            description of the locked entry, and the line itself is for the eye. */}
+        {reasons.map((r, i) => (
+          <div key={r} id={`${id}-${i}`} className="hx-menu-note" aria-hidden="true">
             {r}
           </div>
         ))}

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/jobs"
+	"github.com/HazelnutParadise/hazelminx/core/internal/nodes"
 	"github.com/HazelnutParadise/hazelminx/core/internal/plans"
 	"github.com/HazelnutParadise/hazelminx/core/internal/protocol"
 	"github.com/HazelnutParadise/hazelminx/core/internal/secrets"
@@ -216,6 +217,37 @@ func TestTheSettingsGrantAndResult(t *testing.T) {
 	}
 	if err := h.Execute(context.Background(), &jobs.Job{Kind: ConfigKind, Params: raw, Node: "fp"}, &jobs.Step{}, nopReporter{}); err == nil {
 		t.Fatal("an unplanned job ran")
+	}
+}
+
+// A refused change says nothing was changed only when the host shows it.
+func TestARefusedChangeSaysWhatIsOnTheHost(t *testing.T) {
+	const old, mine = "[Service]\nNice=1\n", "[Service]\nNice=5\n"
+	f := configured(old)
+	raw, _ := f.plan(t, ptr(mine))
+	r, err := ConfigPlanKind{f.service()}.Job(&plans.Plan{Params: raw, Targets: []plans.Target{{Node: "fp"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, j := ConfigHandler{f.service()}, &jobs.Job{Kind: ConfigKind, Params: r.Params, Node: r.Node}
+	f.stepErr = &jobs.StepError{Code: "UNIT_ACTION_FAILED", Summary: "refused"}
+	for name, tc := range map[string]struct {
+		own     string
+		reload  bool
+		readErr error
+		want    bool
+	}{
+		"as before":             {own: old, want: true},
+		"somebody else's":       {own: "[Service]\nNice=3\n", reload: true, want: true},
+		"could not be put back": {own: mine},
+		"put back, not read":    {own: old, reload: true},
+		"cannot be read":        {own: old, readErr: nodes.ErrNodeOffline},
+	} {
+		f.config.Own, f.config.NeedsReload, f.readErr = ownFile(tc.own), tc.reload, tc.readErr
+		var se *jobs.StepError
+		if err := h.Execute(context.Background(), j, &jobs.Step{}, nopReporter{}); !errors.As(err, &se) || se.NothingChanged != tc.want || se.Summary != "refused" {
+			t.Errorf("%s: %+v", name, err)
+		}
 	}
 }
 

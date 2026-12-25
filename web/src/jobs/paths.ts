@@ -15,6 +15,11 @@ const KIND_POWER = "host.power";
 /** The host page's query parameter that opens the review of such a plan. */
 export const POWER_PLAN_PARAM = "power-plan";
 
+/** Plan.kind of a systemd unit's action and of its settings (hostunits.Kind, ConfigKind). */
+const KIND_UNITS = ["host.unit", "host.unit-config"];
+/** The host's 系統 tab opens the review of such a plan from this query parameter. */
+export const UNIT_PLAN_PARAM = "unit-plan";
+
 export const approvalKeys = { awaiting: ["change-plans", "awaiting"] as const };
 
 /**
@@ -25,6 +30,10 @@ export function planHref(pl: Plan): string | null {
   if (pl.kind === KIND_POWER) {
     const nodeId = ((pl.params ?? {}) as { nodeId?: string }).nodeId;
     return nodeId && pl.id ? `${nodeHref(nodeId)}?${POWER_PLAN_PARAM}=${encodeURIComponent(pl.id)}` : null;
+  }
+  if (KIND_UNITS.includes(pl.kind ?? "")) {
+    const nodeId = ((pl.params ?? {}) as { nodeId?: string }).nodeId;
+    return nodeId && pl.id ? `${nodeHref(nodeId)}/system?${UNIT_PLAN_PARAM}=${encodeURIComponent(pl.id)}` : null;
   }
   if (pl.kind !== KIND_DEPLOY) return null;
   const params = (pl.params ?? {}) as { projectId?: string; environmentId?: string };
