@@ -1,0 +1,82 @@
+{
+  "type": "ssh_report",
+  "requestId": "ssr_1b4d6f8a0c2e3f57",
+  "report": {
+    "collectedAt": "2026-11-14T03:05:01Z",
+    "installed": true,
+    "settings": {
+      "ports": [
+        22
+      ],
+      "listen": [
+        "0.0.0.0:22",
+        "[::]:22"
+      ],
+      "socketListen": [],
+      "passwordLogin": true,
+      "keyLogin": true,
+      "rootLogin": "prohibit-password",
+      "keysCommand": false,
+      "hostKeys": [
+        {
+          "path": "/etc/ssh/ssh_host_ed25519_key.pub",
+          "type": "ssh-ed25519",
+          "fingerprint": "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU",
+          "problem": null
+        },
+        {
+          "path": "/etc/ssh/ssh_host_rsa_key.pub",
+          "type": null,
+          "fingerprint": null,
+          "problem": "there is no such file"
+        }
+      ]
+    },
+    "problem": null,
+    "accounts": [
+      {
+        "name": "ann",
+        "uid": 1000,
+        "protection": null,
+        "keyLogin": true,
+        "passwordLogin": true,
+        "files": [
+          {
+            "path": "/home/ann/.ssh/authorized_keys",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "keys": [
+              {
+                "type": "ssh-ed25519",
+                "fingerprint": "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU",
+                "label": "Ann 的筆電",
+                "comment": "ann@laptop",
+                "options": [
+                  "from"
+                ],
+                "disabled": false
+              }
+            ],
+            "unknownLines": 1,
+            "problem": null
+          }
+        ]
+      },
+      {
+        "name": "root",
+        "uid": 0,
+        "protection": "root",
+        "keyLogin": null,
+        "passwordLogin": null,
+        "files": [
+          {
+            "path": "/root/.ssh/authorized_keys",
+            "sha256": null,
+            "keys": [],
+            "unknownLines": 0,
+            "problem": "/root/.ssh is a symbolic link"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -74,6 +74,10 @@ pub const CAP_HOST_PROCESSES: &str = "host.processes";
 /// the privileged executor.
 pub const CAP_HOST_ACCOUNTS: &str = "host.accounts";
 
+/// `ssh_request` / `ssh_report` / `ssh_unavailable`: how sshd is set and whose
+/// public keys open what (ticket 026.2), read by the privileged executor.
+pub const CAP_HOST_SSH: &str = "host.ssh";
+
 /// `packages_request` / `packages_report` / `packages_unavailable`: operating
 /// system packages (ticket 021.3).
 pub const CAP_HOST_PACKAGES: &str = "host.packages";
@@ -555,6 +559,27 @@ pub enum Message {
         code: String,
         message: String,
     },
+    /// Core asks how sshd is set, for its host keys and for the public keys of
+    /// every account, or only of the one called `name`; the agent passes
+    /// `grant` to the privileged executor's `ssh_read`.
+    SshRequest {
+        request_id: String,
+        grant: ExecutorGrant,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<String>,
+    },
+    /// The executor's reading, unchanged and never cut.
+    SshReport {
+        request_id: String,
+        report: Box<ssh::SshReport>,
+    },
+    /// The agent could not get a reading. Codes are those of
+    /// `storage_usage_unavailable`.
+    SshUnavailable {
+        request_id: String,
+        code: String,
+        message: String,
+    },
     /// Core asks about the host's packages; the agent passes `grant` and the
     /// question to the privileged executor.
     PackagesRequest {
@@ -703,6 +728,9 @@ const SESSION_TYPES: &[&str] = &[
     "accounts_report",
     "account_use_report",
     "accounts_unavailable",
+    "ssh_request",
+    "ssh_report",
+    "ssh_unavailable",
     "packages_request",
     "packages_report",
     "packages_unavailable",

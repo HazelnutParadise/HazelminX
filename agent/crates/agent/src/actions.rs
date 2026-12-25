@@ -4,8 +4,8 @@
 
 use hazelminx_protocol::{
     CAP_AGENT_INFO, CAP_HOST_ACCOUNTS, CAP_HOST_ENGINES, CAP_HOST_LEDGER, CAP_HOST_METRICS,
-    CAP_HOST_PROCESSES, CAP_HOST_STORAGE, CAP_HOST_UNITS, CAP_JOBS, CAP_NODE_CERTIFICATE,
-    Capability, JOBS_VERSION, Resource, StepFailure,
+    CAP_HOST_PROCESSES, CAP_HOST_SSH, CAP_HOST_STORAGE, CAP_HOST_UNITS, CAP_JOBS,
+    CAP_NODE_CERTIFICATE, Capability, JOBS_VERSION, Resource, StepFailure,
 };
 use serde_json::{Map, Value, json};
 
@@ -50,6 +50,7 @@ pub fn sample_params(name: &str) -> Option<Map<String, Value>> {
         crate::units::CONFIG => Some(crate::units::sample_config_params()),
         crate::processes::NAME => Some(crate::processes::sample_params()),
         crate::accounts::NAME => Some(crate::accounts::sample_params()),
+        crate::ssh::NAME => Some(crate::ssh::sample_params()),
         crate::packages::NAME => Some(crate::packages::sample_params()),
         crate::packages::SOURCE => Some(crate::packages::sample_source_params()),
         _ => None,
@@ -126,6 +127,12 @@ pub fn specs() -> &'static [ActionSpec] {
             validate: crate::accounts::validate,
             touches: crate::accounts::touches,
         },
+        ActionSpec {
+            name: crate::ssh::NAME,
+            version: 1,
+            validate: crate::ssh::validate,
+            touches: crate::ssh::touches,
+        },
         // Its name also declares `packages_request` (CAP_HOST_PACKAGES).
         ActionSpec {
             name: crate::packages::NAME,
@@ -189,6 +196,10 @@ pub fn capabilities() -> Vec<Capability> {
         },
         Capability {
             name: CAP_HOST_ACCOUNTS.to_string(),
+            version: 1,
+        },
+        Capability {
+            name: CAP_HOST_SSH.to_string(),
             version: 1,
         },
     ];

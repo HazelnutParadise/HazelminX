@@ -17,6 +17,7 @@ mod monitor;
 mod packages;
 mod power;
 mod processes;
+mod ssh;
 mod steps;
 mod storage;
 mod units;

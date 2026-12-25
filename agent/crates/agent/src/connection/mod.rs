@@ -974,6 +974,23 @@ fn handle(shared: &Arc<Shared>, msg: Message) -> Vec<Message> {
             });
             vec![]
         }
+        Message::SshRequest {
+            request_id,
+            grant,
+            name,
+        } => {
+            let shared = shared.clone();
+            let (request_id, grant, name) = (request_id.clone(), grant.clone(), name.clone());
+            tokio::spawn(async move {
+                let answer = crate::ssh::answer(&shared.privileged, request_id, grant, name).await;
+                if let Message::SshUnavailable { code, message, .. } = &answer {
+                    warn!(%code, %message, "cannot read SSH for the core");
+                }
+                shared.outbox.lock().unwrap().push(answer);
+                shared.changed.notify_one();
+            });
+            vec![]
+        }
         Message::PackagesRequest {
             request_id,
             grant,
@@ -1115,6 +1132,14 @@ fn spawn_action(shared: Arc<Shared>, ticket: RunTicket) {
             .await
         } else if ticket.action == crate::accounts::NAME {
             crate::accounts::run(
+                &shared.privileged,
+                &ticket.request_id,
+                &ticket.job_id,
+                &ticket.params,
+            )
+            .await
+        } else if ticket.action == crate::ssh::NAME {
+            crate::ssh::run(
                 &shared.privileged,
                 &ticket.request_id,
                 &ticket.job_id,

@@ -79,6 +79,9 @@ const (
 	// account_use_report / accounts_unavailable, the host's users and groups
 	// (ticket 023.3).
 	CapHostAccounts = "host.accounts"
+	// CapHostSSH: ssh_request / ssh_report / ssh_unavailable, how sshd is set
+	// and whose public keys open what (ticket 026.2).
+	CapHostSSH = "host.ssh"
 )
 
 // certificate_refused codes.
@@ -180,6 +183,9 @@ const (
 	TypeAccountsReport       = "accounts_report"
 	TypeAccountUseReport     = "account_use_report"
 	TypeAccountsUnavailable  = "accounts_unavailable"
+	TypeSSHRequest           = "ssh_request"
+	TypeSSHReport            = "ssh_report"
+	TypeSSHUnavailable       = "ssh_unavailable"
 	TypePackagesRequest      = "packages_request"
 	TypePackagesReport       = "packages_report"
 	TypePackagesUnavailable  = "packages_unavailable"
@@ -526,6 +532,9 @@ var sessionTypes = map[string]func() any{
 	TypeAccountsReport:       func() any { return &AccountsReport{} },
 	TypeAccountUseReport:     func() any { return &AccountUseReport{} },
 	TypeAccountsUnavailable:  func() any { return &AccountsUnavailable{} },
+	TypeSSHRequest:           func() any { return &SSHRequest{} },
+	TypeSSHReport:            func() any { return &SSHReportMessage{} },
+	TypeSSHUnavailable:       func() any { return &SSHUnavailable{} },
 	TypePackagesRequest:      func() any { return &PackagesRequest{} },
 	TypePackagesReport:       func() any { return &PackagesReport{} },
 	TypePackagesUnavailable:  func() any { return &PackagesUnavailable{} },

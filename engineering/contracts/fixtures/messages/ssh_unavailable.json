@@ -1,0 +1,6 @@
+{
+  "type": "ssh_unavailable",
+  "requestId": "ssr_1b4d6f8a0c2e3f57",
+  "code": "EXECUTOR_UNREACHABLE",
+  "message": "cannot reach the privileged executor: No such file or directory (os error 2)"
+}
