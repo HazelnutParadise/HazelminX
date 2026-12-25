@@ -48,6 +48,7 @@ pub fn sample_params(name: &str) -> Option<Map<String, Value>> {
         crate::power::NAME => Some(crate::power::sample_params()),
         crate::units::NAME => Some(crate::units::sample_params()),
         crate::units::CONFIG => Some(crate::units::sample_config_params()),
+        crate::packages::NAME => Some(crate::packages::sample_params()),
         _ => None,
     }
 }
@@ -109,6 +110,13 @@ pub fn specs() -> &'static [ActionSpec] {
             version: 1,
             validate: crate::units::validate_config,
             touches: crate::units::touches,
+        },
+        // Its name also declares `packages_request` (CAP_HOST_PACKAGES).
+        ActionSpec {
+            name: crate::packages::NAME,
+            version: 1,
+            validate: crate::packages::validate,
+            touches: crate::packages::touches,
         },
         #[cfg(feature = "test-actions")]
         ActionSpec {

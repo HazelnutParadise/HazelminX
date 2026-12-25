@@ -155,6 +155,9 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `units_unavailable` | Agent→Core | 拿不到讀取結果：`requestId`、`code`（同 `storage_usage_unavailable`）、`message`。`unit_config_request` 拿不到時也回這個 |
 | `unit_config_request` | Core→Agent | 要一個單元的設定檔內容：`requestId`、`grant`（帶 `host.services.configure`）、`unit` |
 | `unit_config_report` | Agent→Core | 執行器讀到的設定檔：`requestId`、`report`。內容可能有密碼，兩邊都不寫進日誌 |
+| `packages_request` | Core→Agent | 問一個關於作業系統套件的問題：`requestId`、`grant`（帶 `host.packages.read`）、`question`，見下方「作業系統套件」 |
+| `packages_report` | Agent→Core | 執行器的回答：`requestId`、`collectedAt`、`answer` |
+| `packages_unavailable` | Agent→Core | 拿不到回答：`requestId`、`code`（同 `storage_usage_unavailable`）、`message` |
 
 ### 能力
 
@@ -177,6 +180,7 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `host.units` | 2 | `units_request`、`units_report`、`units_unavailable`。Agent 宣告時 Core 才送 `units_request`。第 2 版多了 `unit_config_request` 與 `unit_config_report`，宣告第 1 版的 Agent 不會收到 |
 | `host.unit` | 1 | 步驟動作：對一個 systemd 單元做一個動作，交給執行器的 `unit_control`。參數只有 `grant`、`unit` 與 `verb`（`start`、`stop`、`restart`、`reload`、`enable`、`disable`）；步驟資源是 `{kind: "systemd-unit", id: <單元名>}`；授權要列 `host.services.manage` 並綁定單元與動作。結果是動作後的 `activeState`、`subState`、`unitFileState` |
 | `host.unit-config` | 1 | 步驟動作：寫入或移除 HazelminX 為一個單元加的設定檔，交給執行器的 `unit_config_write`。參數是 `grant`、`unit`、`expected`（原檔的 SHA-256，原本沒有檔案就是 `null`）與 `content`（整份新內容，移除就是 `null`），四個都要有。步驟資源和 `host.unit` 相同，所以同一個單元不會同時跑兩種工作。授權要列 `host.services.configure`，並綁定單元、原檔雜湊與新內容雜湊。結果有 `path`、`sha256`、`previousSha256`、`backupPath`、`activeState` |
+| `host.packages` | 1 | `packages_request`、`packages_report`、`packages_unavailable`。Agent 宣告時 Core 才送 `packages_request`。同名的步驟動作執行一次批准過的套件變更，交給執行器的 `package_apply`：參數是 `grant`、`change` 與 `plan`（批准的 `install`、`upgrade`、`remove` 清單），步驟資源是 `{kind: "host-packages", id: "all"}`，所以一台主機同時只跑一個。授權要列 `host.packages.manage`，並綁定動作與整份清單。執行器沒說結果就斷線時，步驟以 `EXECUTOR_WENT_AWAY` 失敗，Core 不重送，改讀套件資料庫判斷結果 |
 
 Core 派送前先比對能力；Agent 沒宣告或版本較低的動作，Core 不送出，直接讓步驟失敗為 `CAPABILITY_UNSUPPORTED`。Agent 收到未宣告的動作、多餘參數欄位、別的節點、已過期、控制世代倒退或碰到工作沒保留的資源的步驟，一律回 `step_rejected`，不執行。
 
@@ -321,6 +325,17 @@ hazelminx-grant-v1
 - `content` 是 `null` 表示不是文字或太長。`refusal` 有值時不能從這裡改，例如這個名字是別名，或單元屬於 HazelminX 自己。`needsReload` 是 true 表示磁碟上的檔案改過，systemd 還沒重讀。
 - Core 會用 `sha256` 核對每份 `content`，對不上就記為 `INVALID_REPORT`。
 - 新內容由 Core 加密存成草稿。變更計畫、工作與稽核只寫草稿編號，不寫內容。計畫逐行列出差異，`Environment=` 與 `SetCredential=` 只列名稱，不列值。
+
+### 作業系統套件
+
+型別在 `agent/crates/protocol/src/packages.rs` 與 `core/internal/protocol/packages.go`，樣本見 `fixtures/messages/packages_*.json`。
+
+- `question.kind` 與回答的欄位一一對應：`list_package_updates` → `updates`、`package_search` → `search`、`package_show` → `detail`、`package_sources` → `sources`、`package_simulate` → `simulation`、`package_state` → `state`。回答和問題對不上時 Core 記為 `INVALID_REPORT`，不採用。
+- Core 不保存回答，每次都當下問主機。`null` 表示不知道，不是零也不是沒有。
+- `simulation.services` 是正在執行、而且用到會被換掉的檔案的服務；`null` 表示判斷不出來，計畫會寫出來，不當成沒有。`reboot` 是要重新開機才會完全生效的套件。`refusal` 有值時執行器會拒絕這個變更。
+- 變更計畫逐一列出套件與版本。授權綁定的值由 Core 從計畫顯示的那份清單算出，執行器從收到的參數算出同一個值，兩邊不同就拒絕，所以沒顯示過的變更無法執行。
+- `state` 用來判斷變更的結果：`changing` 是 true 表示 HazelminX 的變更還在跑，`unfinished` 是沒有設定完成的套件，`outdated` 是還在用舊檔案的服務。
+- 給人看的讀取與計畫用的模擬，Core 對每台主機各自同時最多送 2 個，其餘排隊最久 20 秒，之後回 `BUSY`。
 
 ### 容器引擎
 

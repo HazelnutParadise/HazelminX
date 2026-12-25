@@ -382,10 +382,39 @@ async fn a_change_does_exactly_what_was_approved() {
     release.await.unwrap();
     println!("INSTALLED {done:?}");
     assert!(has("jq") && done.install.iter().any(|s| s.name == "jq"));
+    let state: PackageState = read(json!({"kind": "package_state", "names": ["jq", "hzxt"]})).await;
+    assert_eq!(state.installed.len(), 1);
+    assert_eq!(
+        Some(&state.installed[0].version),
+        done.install
+            .iter()
+            .find(|s| s.name == "jq")
+            .unwrap()
+            .to
+            .as_ref()
+    );
+    assert!(state.unfinished.is_empty() && !state.changing);
 
+    // SYS-002: a running service that uses the package is named before the
+    // change, and after it as still running the old files.
+    let systemd = std::path::Path::new("/run/systemd/system").exists();
+    if systemd {
+        sh("systemd-run -q --unit=hzx-uses-jq sh -c 'sleep 600 | jq .'; sleep 1");
+    }
     let rm = json!({"op": "remove", "names": ["jq"]});
+    let will = simulate(rm.clone()).await.unwrap();
+    println!("SERVICES {:?} REBOOT {:?}", will.services, will.reboot);
+    let uses = if systemd {
+        vec!["hzx-uses-jq.service".to_string()]
+    } else {
+        vec![]
+    };
+    assert_eq!(will.services.as_ref(), Some(&uses));
+    assert!(will.reboot.is_empty() && will.refusal.is_none());
     let done = apply(&rm, &planned(&rm).await, 5).await.unwrap();
     println!("REMOVED {done:?}");
+    assert_eq!(done.outdated.as_ref(), Some(&uses));
+    sh("systemctl stop hzx-uses-jq 2>/dev/null");
     assert!(!has("jq") && done.install.is_empty());
 
     // Files a package's script writes are readable, whatever the umask of
@@ -412,6 +441,10 @@ async fn a_change_does_exactly_what_was_approved() {
     let bad = json!({"op": "install", "names": ["hzxbad"]});
     let e = apply(&bad, &planned(&bad).await, 5).await.unwrap_err();
     println!("BROKEN {e}");
+    if apt {
+        let state: PackageState = read(json!({"kind": "package_state", "names": ["hzxbad"]})).await;
+        assert_eq!(state.unfinished, ["hzxbad"]);
+    }
     assert!(e.contains("it went wrong") && e.contains("exited with"));
     assert_eq!(
         sh("wc -l < /var/lib/hzxbad.runs"),

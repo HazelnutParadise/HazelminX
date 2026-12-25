@@ -460,6 +460,10 @@ pub async fn simulate(
         essential: vec![],
         download_bytes,
         disk_bytes,
+        // Filled in by the caller: carrying out the change does not need them.
+        services: None,
+        reboot: vec![],
+        refusal: None,
     })
 }
 

@@ -136,6 +136,38 @@ pub struct PackageSimulation {
     pub download_bytes: Option<u64>,
     /// Disk space used afterwards; negative when space is freed.
     pub disk_bytes: Option<i64>,
+    /// Running system services that use a file this change replaces or
+    /// removes: the package restarts them itself, or they keep the old
+    /// version until somebody does. `None`: could not be worked out.
+    pub services: Option<Vec<String>>,
+    /// Packages whose new version is in full use only after the host
+    /// restarts.
+    pub reboot: Vec<String>,
+    /// Why the executor would refuse to carry this change out.
+    pub refusal: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InstalledPackage {
+    pub name: String,
+    pub version: String,
+}
+
+/// What the package database holds now about the packages asked for (ticket
+/// 021.3): how a change ended is read here when nobody saw its end.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageState {
+    pub manager: PackageManager,
+    /// A package can be installed in several versions, as kernels are.
+    pub installed: Vec<InstalledPackage>,
+    /// Of the packages asked for, those not fully set up.
+    pub unfinished: Vec<String>,
+    /// A change of HazelminX is still running.
+    pub changing: bool,
+    /// See [`PackagesApplied::outdated`].
+    pub outdated: Option<Vec<String>>,
 }
 
 /// Which edition of a settings file a change put next to it.
@@ -168,4 +200,42 @@ pub struct PackagesApplied {
     pub remove: Vec<PackageStep>,
     /// Settings files with two editions now, for the administrator to compare.
     pub settings: Vec<PackageSettings>,
+    /// Services that still run code this or an earlier change replaced; a
+    /// restart brings them to the new version. `None`: could not be read.
+    pub outdated: Option<Vec<String>>,
+}
+
+/// What to do with which packages, as the privileged executor reads it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+pub enum PackageChangeRequest {
+    Install { names: Vec<String> },
+    Upgrade { names: Vec<String> },
+    UpgradeAll {},
+    Remove { names: Vec<String> },
+}
+
+/// One question of Core's, written like the executor's action of that kind.
+/// The executor checks names and words.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum PackageQuestion {
+    ListPackageUpdates {},
+    PackageSearch { query: String },
+    PackageShow { name: String },
+    PackageSources {},
+    PackageSimulate { change: PackageChangeRequest },
+    PackageState { names: Vec<String> },
+}
+
+/// The answer, under the name of its kind.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PackageAnswer {
+    Updates(PackageUpdates),
+    Search(PackageSearch),
+    Detail(PackageDetail),
+    Sources(PackageSources),
+    Simulation(PackageSimulation),
+    State(PackageState),
 }

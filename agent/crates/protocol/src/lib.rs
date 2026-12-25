@@ -62,6 +62,10 @@ pub const CAP_HOST_ENGINES: &str = "host.engines";
 /// and timers (ticket 022), read by the privileged executor.
 pub const CAP_HOST_UNITS: &str = "host.units";
 
+/// `packages_request` / `packages_report` / `packages_unavailable`: operating
+/// system packages (ticket 021.3).
+pub const CAP_HOST_PACKAGES: &str = "host.packages";
+
 /// `certificate_refused` codes.
 pub mod certificate_refused_code {
     pub const CERTIFICATE_INVALID: &str = "CERTIFICATE_INVALID";
@@ -491,6 +495,27 @@ pub enum Message {
         code: String,
         message: String,
     },
+    /// Core asks about the host's packages; the agent passes `grant` and the
+    /// question to the privileged executor.
+    PackagesRequest {
+        request_id: String,
+        grant: ExecutorGrant,
+        question: packages::PackageQuestion,
+    },
+    /// The executor's answer, unchanged.
+    PackagesReport {
+        request_id: String,
+        #[serde(with = "time::serde::rfc3339")]
+        collected_at: OffsetDateTime,
+        answer: Box<packages::PackageAnswer>,
+    },
+    /// The agent could not get an answer. Codes are those of
+    /// `storage_usage_unavailable`.
+    PackagesUnavailable {
+        request_id: String,
+        code: String,
+        message: String,
+    },
 }
 
 /// Why a message could not be decoded. `UnknownType` lets the receiver answer
@@ -611,6 +636,9 @@ const SESSION_TYPES: &[&str] = &[
     "unit_config_request",
     "unit_config_report",
     "units_unavailable",
+    "packages_request",
+    "packages_report",
+    "packages_unavailable",
 ];
 
 /// The string `type` of a JSON object, or `Malformed`.

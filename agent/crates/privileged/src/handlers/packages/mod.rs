@@ -16,6 +16,7 @@ pub mod apply;
 pub mod apt;
 pub mod dnf;
 mod locks;
+pub mod usage;
 
 use crate::command::{CommandOutput, CommandRunner, CommandSpec, OutputSink};
 use crate::executor::{ActionError, ActionResult};
@@ -187,10 +188,18 @@ pub async fn simulate(
     sysroot: &Path,
     change: PackageChange,
 ) -> ActionResult {
-    json(match detect(sysroot)? {
+    let manager = detect(sysroot)?;
+    let mut s = match manager {
         PackageManager::Apt => apt::simulate(&*runner, &change).await?,
         PackageManager::Dnf => dnf::simulate(&*runner, &change).await?,
-    })
+    };
+    let replaced: Vec<&PackageStep> = s.upgrade.iter().chain(&s.remove).collect();
+    let services = usage::services(&*runner, sysroot, manager, &replaced).await;
+    let brought: Vec<&PackageStep> = s.install.iter().chain(&s.upgrade).collect();
+    s.reboot = usage::needs_reboot(&brought);
+    s.services = services;
+    s.refusal = apply::refusal(sysroot, &s);
+    json(s)
 }
 
 fn json(v: impl Serialize) -> ActionResult {

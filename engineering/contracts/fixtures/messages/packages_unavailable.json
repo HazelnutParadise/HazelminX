@@ -1,0 +1,6 @@
+{
+  "type": "packages_unavailable",
+  "requestId": "pkr_7a2e1c9b0d3e5f68",
+  "code": "MEASURE_FAILED",
+  "message": "package zzqq is in none of the host's sources"
+}

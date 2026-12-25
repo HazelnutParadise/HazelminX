@@ -104,6 +104,9 @@ impl Executor for HostExecutor {
                 Action::PackageSimulate { change } => {
                     handlers::packages::simulate(runner, &sysroot, change).await
                 }
+                Action::PackageState { names } => {
+                    handlers::packages::apply::state(runner, &sysroot, names).await
+                }
                 Action::PackageApply { change, plan } => {
                     handlers::packages::apply::apply(runner, &sysroot, sink, change, plan).await
                 }

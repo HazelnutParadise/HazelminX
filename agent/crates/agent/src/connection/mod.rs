@@ -938,6 +938,27 @@ fn handle(shared: &Arc<Shared>, msg: Message) -> Vec<Message> {
             });
             vec![]
         }
+        Message::PackagesRequest {
+            request_id,
+            grant,
+            question,
+        } => {
+            // The package manager may fetch its lists first: off the
+            // session loop.
+            let shared = shared.clone();
+            let (request_id, grant, question) =
+                (request_id.clone(), grant.clone(), question.clone());
+            tokio::spawn(async move {
+                let answer =
+                    crate::packages::answer(&shared.privileged, request_id, grant, question).await;
+                if let Message::PackagesUnavailable { code, message, .. } = &answer {
+                    warn!(%code, %message, "cannot read packages for the core");
+                }
+                shared.outbox.lock().unwrap().push(answer);
+                shared.changed.notify_one();
+            });
+            vec![]
+        }
         Message::CertificateRenew {
             request_id,
             certificate,
@@ -1004,9 +1025,20 @@ fn renew_certificate(shared: &Arc<Shared>, request_id: &str, certificate: &str) 
 fn spawn_action(shared: Arc<Shared>, ticket: RunTicket) {
     tokio::spawn(async move {
         debug!(job = %ticket.job_id, step = ticket.step, action = %ticket.action, "running step");
+        let progress = shared.clone();
+        let (job_id, step) = (ticket.job_id.clone(), ticket.step);
+        let log = move |log| {
+            progress.outbox.lock().unwrap().push(Message::StepProgress {
+                job_id: job_id.clone(),
+                step,
+                at: OffsetDateTime::now_utc(),
+                progress: None,
+                log,
+                logs_dropped: 0,
+            });
+            progress.changed.notify_one();
+        };
         let outcome = if crate::compose::is_compose(&ticket.action) {
-            let progress = shared.clone();
-            let (job_id, step) = (ticket.job_id.clone(), ticket.step);
             crate::compose::run(
                 &shared.privileged,
                 &shared.compose_spool,
@@ -1014,17 +1046,16 @@ fn spawn_action(shared: Arc<Shared>, ticket: RunTicket) {
                 &ticket.job_id,
                 &ticket.action,
                 &ticket.params,
-                move |log| {
-                    progress.outbox.lock().unwrap().push(Message::StepProgress {
-                        job_id: job_id.clone(),
-                        step,
-                        at: OffsetDateTime::now_utc(),
-                        progress: None,
-                        log,
-                        logs_dropped: 0,
-                    });
-                    progress.changed.notify_one();
-                },
+                log,
+            )
+            .await
+        } else if ticket.action == crate::packages::NAME {
+            crate::packages::run(
+                &shared.privileged,
+                &ticket.request_id,
+                &ticket.job_id,
+                &ticket.params,
+                log,
             )
             .await
         } else if ticket.action == crate::power::NAME {

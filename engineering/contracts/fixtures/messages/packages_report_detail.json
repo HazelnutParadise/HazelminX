@@ -1,0 +1,26 @@
+{
+  "type": "packages_report",
+  "requestId": "pkr_7a2e1c9b0d3e5f68",
+  "collectedAt": "2026-12-25T03:05:01Z",
+  "answer": {
+    "detail": {
+      "manager": "apt",
+      "package": {
+        "name": "jq",
+        "summary": "lightweight and flexible command-line JSON processor",
+        "installed": "1.7.1-6",
+        "candidate": "1.7.1-6"
+      },
+      "versions": [
+        {
+          "version": "1.7.1-6",
+          "source": "http://deb.debian.org/debian trixie/main"
+        }
+      ],
+      "depends": [
+        "libjq1 (= 1.7.1-6)"
+      ],
+      "installedBytes": 118784
+    }
+  }
+}
