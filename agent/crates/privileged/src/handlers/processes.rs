@@ -216,28 +216,43 @@ fn display_name(comm: &str, cmdline: &[u8]) -> String {
         .collect()
 }
 
-/// The service and the container a cgroup path names.
-fn belongs_to(cgroup: &str) -> (Option<String>, Option<String>) {
-    let path = cgroup
-        .lines()
+/// The path of a process in the hierarchy systemd keeps.
+fn cgroup_path(sysroot: &Path, pid: u32) -> String {
+    let raw = std::fs::read(sysroot.join(format!("proc/{pid}/cgroup"))).unwrap_or_default();
+    let text = String::from_utf8_lossy(&raw);
+    text.lines()
         .find_map(|l| l.strip_prefix("0::"))
         .or_else(|| {
-            cgroup
-                .lines()
+            text.lines()
                 .find_map(|l| l.split_once(":name=systemd:").map(|x| x.1))
         })
-        .unwrap_or("");
-    let container = path.split('/').rev().find_map(|p| {
-        let id = p.strip_suffix(".scope").unwrap_or(p);
-        let id = id.rsplit('-').next()?;
+        .unwrap_or("")
+        .to_string()
+}
+
+/// Where this host's own hierarchy starts: above PID 1's `init.scope`. Not
+/// `/` when the host is itself a container.
+fn host_cgroup(sysroot: &Path) -> String {
+    let path = cgroup_path(sysroot, 1);
+    path.strip_suffix("/init.scope").unwrap_or("").to_string()
+}
+
+/// The service and the container a cgroup path names, `host` being where
+/// this host's own paths start.
+fn belongs_to(path: &str, host: &str) -> (Option<String>, Option<String>) {
+    let path = path.strip_prefix(host).unwrap_or(path);
+    let id = |p: &str| {
+        let id = p.strip_suffix(".scope").unwrap_or(p).rsplit('-').next()?;
         (id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())).then(|| id.to_string())
-    });
-    // Below `user@<uid>.service` are a person's own units, which the host's
-    // systemd does not know by that name.
-    let unit = (!path.split('/').any(|p| p.starts_with("user@")))
-        .then(|| path.split('/').rev().find(|p| p.ends_with(".service")))
+    };
+    let container = path.split('/').find_map(id);
+    // What is below a container are its own units, and below
+    // `user@<uid>.service` a person's own; the host's systemd knows neither.
+    let ours: Vec<&str> = path.split('/').take_while(|p| id(p).is_none()).collect();
+    let unit = (!ours.iter().any(|p| p.starts_with("user@")))
+        .then(|| ours.iter().rev().find(|p| p.ends_with(".service")))
         .flatten()
-        .map(str::to_string);
+        .map(|p| p.to_string());
     (unit, container)
 }
 
@@ -366,6 +381,7 @@ fn collect(
     let boot_id = boot_id(sysroot)?;
     let booted = boot_time(sysroot);
     let names = accounts(sysroot);
+    let host = host_cgroup(sysroot);
     let guard = Guard::new(sysroot, own_pid);
     let mut kernel_threads = 0;
     let mut processes = Vec::new();
@@ -383,7 +399,7 @@ fn collect(
         }
         let file =
             |n: &str| std::fs::read(sysroot.join(format!("proc/{pid}/{n}"))).unwrap_or_default();
-        let (unit, container_id) = belongs_to(&String::from_utf8_lossy(&file("cgroup")));
+        let (unit, container_id) = belongs_to(&cgroup_path(sysroot, pid), &host);
         let uid = uid_of(sysroot, pid);
         let cpu_percent = before.get(&(pid, s.start_ticks)).map(|was| {
             let seconds = s.cpu_ticks.saturating_sub(*was) as f64 / scale.ticks as f64;
@@ -500,8 +516,7 @@ fn control_now(
             "{pid} is a kernel thread; nothing was done"
         )));
     }
-    let cgroup = std::fs::read(sysroot.join(format!("proc/{pid}/cgroup"))).unwrap_or_default();
-    let (unit, _) = belongs_to(&String::from_utf8_lossy(&cgroup));
+    let (unit, _) = belongs_to(&cgroup_path(sysroot, pid), &host_cgroup(sysroot));
     match Guard::new(sysroot, own_pid).check(sysroot, pid, unit.as_deref()) {
         Some(Protection::Init) => {
             return Err(ActionError::new(
@@ -558,9 +573,10 @@ fn control_now(
     })
 }
 
-/// Linux keeps a priority per thread, so every thread gets it. The process
-/// is held, and it is checked before each thread that it is still there: its
-/// thread ids are its own until then.
+/// Linux keeps a priority per thread, so every thread gets it. The kernel has
+/// no call that sets it through a held process, only by id: right before each
+/// thread it is checked that the process is there and that the thread is still
+/// one of its own, since the id of a thread that ended is given out again.
 fn set_priority(sysroot: &Path, held: &dyn Held, pid: u32, nice: i32) -> Result<(), ActionError> {
     let mut done = HashSet::new();
     // Again for threads that started meanwhile, which take over the priority
@@ -579,6 +595,10 @@ fn set_priority(sysroot: &Path, held: &dyn Held, pid: u32, nice: i32) -> Result<
         for tid in new {
             if held.exited(Duration::ZERO).unwrap_or(true) {
                 return Err(ActionError::new(format!("process {pid} ended meanwhile")));
+            }
+            if !sysroot.join(format!("proc/{pid}/task/{tid}")).exists() {
+                done.insert(tid);
+                continue;
             }
             match held.set_nice(tid, nice) {
                 Err(e) if e.raw_os_error() != Some(ESRCH) => {

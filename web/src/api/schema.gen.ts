@@ -1477,6 +1477,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management/v1/nodes/{id}/processes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** processes on the host, busiest first, read now by the privileged executor; name is the program and for an interpreter its script, never other arguments; a value the host did not give is null; skipped counts processes left out because the list would be too long, kernelThreads those that are only counted; protection says why a process is not touched from here; ending one or changing its priority goes through a change plan of kind host.process with params nodeId, pid, startTicks, bootId, verb (terminate, kill or priority) and, for priority, nice; report is null and error says why and when if the host could not be read */
+        get: operations["listNodeProcesses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/management/v1/nodes/{id}/recheck": {
         parameters: {
             query?: never;
@@ -3028,6 +3045,10 @@ export interface components {
             error: components["schemas"]["hostunits.Failure"];
             report: components["schemas"]["PackageUpdates"];
         };
+        hostProcessesResponse: {
+            error: components["schemas"]["hostunits.Failure"];
+            report: components["schemas"]["ProcessReport"];
+        };
         HostUnit: {
             activeState: string;
             canReload: boolean;
@@ -3746,6 +3767,40 @@ export interface components {
             needsApproval: boolean;
             purpose: components["schemas"]["PurposeView"];
             target: components["schemas"]["TargetCheck"];
+        };
+        Process: {
+            containerId: string;
+            cpuPercent: number;
+            /** Format: int64 */
+            memoryBytes: number;
+            name: string;
+            /** Format: int32 */
+            nice: number;
+            parentPid: number;
+            process: components["schemas"]["ProcessRef"];
+            protection: string;
+            /** Format: date-time */
+            startedAt: string;
+            state: string;
+            threads: number;
+            uid: number;
+            unit: string;
+            user: string;
+        };
+        ProcessRef: {
+            bootId: string;
+            pid: number;
+            /** Format: int64 */
+            startTicks: number;
+        };
+        ProcessReport: {
+            /** Format: date-time */
+            collectedAt: string;
+            /** Format: int64 */
+            kernelThreads: number;
+            processes: components["schemas"]["Process"][];
+            /** Format: int64 */
+            skipped: number;
         };
         Project: {
             /** Format: date-time */
@@ -12475,6 +12530,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["powerImpactResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    listNodeProcesses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hostProcessesResponse"];
                 };
             };
             /** @description Bad Request: VALIDATION_FAILED */

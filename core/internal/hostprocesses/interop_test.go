@@ -270,7 +270,7 @@ func TestInteropProcessesOnARealHost(t *testing.T) {
 	}
 
 	want("priority", do(raw(deaf, VerbPriority, ptr(7))), jobs.StateSucceeded)
-	if got := sh(fmt.Sprintf("ps -o ni= -p %d", deaf.Process.PID)); got != "7" {
+	if got := sh(fmt.Sprintf("cut -d' ' -f19 /proc/%d/stat", deaf.Process.PID)); got != "7" {
 		t.Fatalf("priority on the host: %q", got)
 	}
 	// Asked to end, it stays: the job says so and nothing goes further.

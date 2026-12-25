@@ -286,7 +286,11 @@ fn arguments_never_leave_because_they_can_hold_passwords() {
 
 #[test]
 fn a_persons_own_units_are_not_the_hosts() {
-    let of = |s: &str| belongs_to(s).0;
+    let h = Host::new();
+    let of = |s: &str| {
+        h.put("proc/200/cgroup", s);
+        belongs_to(&cgroup_path(h.root(), 200), "").0
+    };
     assert_eq!(
         of("0::/system.slice/nginx.service"),
         Some("nginx.service".into())
@@ -305,6 +309,33 @@ fn a_persons_own_units_are_not_the_hosts() {
         Some("old.service".into())
     );
     assert_eq!(of(""), None);
+}
+
+#[test]
+fn a_containers_own_services_are_not_the_hosts() {
+    let (a, b) = ("a".repeat(64), "b".repeat(64));
+    let docker = format!("/system.slice/docker-{a}.scope");
+    // systemd inside a container: the host has another nginx.service.
+    assert_eq!(
+        belongs_to(&format!("{docker}/system.slice/nginx.service"), ""),
+        (None, Some(a.clone()))
+    );
+    assert_eq!(
+        belongs_to(&format!("/docker/{a}"), ""),
+        (None, Some(a.clone()))
+    );
+    // A host that is itself a container is not "in a container" to itself.
+    let h = Host::new();
+    h.put("proc/1/cgroup", &format!("0::{docker}/init.scope\n"));
+    let host = host_cgroup(h.root());
+    assert_eq!(
+        belongs_to(&format!("{docker}/system.slice/shop.service"), &host),
+        (Some("shop.service".into()), None)
+    );
+    assert_eq!(
+        belongs_to(&format!("{docker}/system.slice/docker-{b}.scope"), &host),
+        (None, Some(b))
+    );
 }
 
 #[test]

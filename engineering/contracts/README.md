@@ -155,6 +155,9 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `units_unavailable` | Agent→Core | 拿不到讀取結果：`requestId`、`code`（同 `storage_usage_unavailable`）、`message`。`unit_config_request` 拿不到時也回這個 |
 | `unit_config_request` | Core→Agent | 要一個單元的設定檔內容：`requestId`、`grant`（帶 `host.services.configure`）、`unit` |
 | `unit_config_report` | Agent→Core | 執行器讀到的設定檔：`requestId`、`report`。內容可能有密碼，兩邊都不寫進日誌 |
+| `processes_request` | Core→Agent | 要主機的程序：`requestId`、`grant`（帶 `host.processes.read`）、選填的 `pid`（只問現在用這個 PID 的那一個，不問就整個省略），見下方「程序」 |
+| `processes_report` | Agent→Core | 執行器的讀取結果：`requestId`、`report` |
+| `processes_unavailable` | Agent→Core | 拿不到讀取結果：`requestId`、`code`（同 `storage_usage_unavailable`）、`message` |
 | `packages_request` | Core→Agent | 問一個關於作業系統套件的問題：`requestId`、`grant`（帶 `host.packages.read`）、`question`，見下方「作業系統套件」 |
 | `packages_report` | Agent→Core | 執行器的回答：`requestId`、`collectedAt`、`answer` |
 | `packages_unavailable` | Agent→Core | 拿不到回答：`requestId`、`code`（同 `storage_usage_unavailable`）、`message` |
@@ -180,6 +183,8 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `host.units` | 2 | `units_request`、`units_report`、`units_unavailable`。Agent 宣告時 Core 才送 `units_request`。第 2 版多了 `unit_config_request` 與 `unit_config_report`，宣告第 1 版的 Agent 不會收到 |
 | `host.unit` | 1 | 步驟動作：對一個 systemd 單元做一個動作，交給執行器的 `unit_control`。參數只有 `grant`、`unit` 與 `verb`（`start`、`stop`、`restart`、`reload`、`enable`、`disable`）；步驟資源是 `{kind: "systemd-unit", id: <單元名>}`；授權要列 `host.services.manage` 並綁定單元與動作。結果是動作後的 `activeState`、`subState`、`unitFileState` |
 | `host.unit-config` | 1 | 步驟動作：寫入或移除 HazelminX 為一個單元加的設定檔，交給執行器的 `unit_config_write`。參數是 `grant`、`unit`、`expected`（原檔的 SHA-256，原本沒有檔案就是 `null`）與 `content`（整份新內容，移除就是 `null`），四個都要有。步驟資源和 `host.unit` 相同，所以同一個單元不會同時跑兩種工作。授權要列 `host.services.configure`，並綁定單元、原檔雜湊與新內容雜湊。結果有 `path`、`sha256`、`previousSha256`、`backupPath`、`activeState` |
+| `host.processes` | 1 | `processes_request`、`processes_report`、`processes_unavailable`。Agent 宣告時 Core 才送 `processes_request` |
+| `host.process` | 1 | 步驟動作：結束一個程序或調整它的優先順序，交給執行器的 `process_control`。參數只有 `grant`、`process`（`pid`、`startTicks`、`bootId`）與 `act`（`{verb: terminate}`、`{verb: kill}` 或 `{verb: priority, nice}`）；步驟資源是 `{kind: "process", id: <PID>}`；授權要列 `host.processes.manage`，並綁定程序與動作。結果是 `exited` 與還在時的 `nice`。主機或執行器拒絕時失敗代碼是 `PROCESS_ACTION_FAILED`，訊息寫明原因 |
 | `host.packages` | 1 | `packages_request`、`packages_report`、`packages_unavailable`。Agent 宣告時 Core 才送 `packages_request`。同名的步驟動作執行一次批准過的套件變更，交給執行器的 `package_apply`：參數是 `grant`、`change` 與 `plan`（批准的 `install`、`upgrade`、`remove` 清單），步驟資源是 `{kind: "host-packages", id: "all"}`，所以一台主機同時只跑一個。授權要列 `host.packages.manage`，並綁定動作與整份清單。執行器沒說結果就斷線時，步驟以 `EXECUTOR_WENT_AWAY` 失敗，Core 不重送，改讀套件資料庫判斷結果 |
 | `host.package-source` | 1 | 步驟動作：新增或移除一個套件來源。參數是 `grant`，加上 `source`（交給 `package_source_add`）或 `remove`（交給 `package_source_remove`）其中一個。步驟資源和 `host.packages` 相同，所以不會和套件變更同時跑。授權要列 `host.packages.sources`；新增時綁定名稱、網址、發行版與元件、金鑰的雜湊，移除時綁定工具、名稱與內容雜湊。失敗代碼是 `PACKAGE_SOURCE_FAILED`，此時主機已回到原樣；執行器沒說結果就斷線時，Core 不重送，改讀來源清單判斷 |
 
@@ -326,6 +331,18 @@ hazelminx-grant-v1
 - `content` 是 `null` 表示不是文字或太長。`refusal` 有值時不能從這裡改，例如這個名字是別名，或單元屬於 HazelminX 自己。`needsReload` 是 true 表示磁碟上的檔案改過，systemd 還沒重讀。
 - Core 會用 `sha256` 核對每份 `content`，對不上就記為 `INVALID_REPORT`。
 - 新內容由 Core 加密存成草稿。變更計畫、工作與稽核只寫草稿編號，不寫內容。計畫逐行列出差異，`Environment=` 與 `SetCredential=` 只列名稱，不列值。
+
+### 程序
+
+型別在 `agent/crates/protocol/src/processes.rs` 與 `core/internal/protocol/processes.go`，樣本見 `fixtures/messages/processes_request.json`（一個 PID）、`processes_request_all.json`（全部）、`processes_report.json`、`processes_unavailable.json`。
+
+- 由高權限執行器的唯讀動作 `process_list`（權限 `host.processes.read`）讀取。Core 不保存結果。
+- PID 會被重複使用，所以一個程序由 `pid`、`startTicks`（開機後的時脈數）與 `bootId` 三個值一起認定。Core 建立計畫、核對結果時都帶著這三個值，執行器在送訊號前再核對一次。
+- `name` 只有程式名稱，直譯器再加上腳本的檔名。其他命令列參數可能帶密碼，不離開執行器。
+- `cpuPercent` 是讀取期間量到的單一 CPU 百分比，剛啟動的程序是 `null`。`user`、`startedAt` 等讀不到的值也是 `null`，不填零。
+- 清單由忙到閒，太長時從最後面裁切，數量寫在 `skipped`；核心執行緒只算數量，寫在 `kernelThreads`。所以「清單裡沒有」不能當成已結束，要確定一個程序還在不在就帶 `pid` 去問。
+- `protection` 有值時不能動：`init` 是 PID 1，`platform` 是 HazelminX 自己或它的上層程序。
+- 給人看的讀取，Core 對每台主機同時最多送 2 個，規則和 systemd 單元相同。
 
 ### 作業系統套件
 
