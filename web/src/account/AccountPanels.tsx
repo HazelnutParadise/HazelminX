@@ -10,7 +10,7 @@ import type { components } from "../api/schema.gen";
 import { authKeys } from "../auth/api";
 import { AuthError, Notice } from "../auth/parts";
 import { useSession } from "../auth/session";
-import { browserTimeZone } from "../lib/time";
+import { browserTimeZone, zoneList } from "../lib/time";
 
 type S = components["schemas"];
 const BASE = "/management/v1";
@@ -111,26 +111,6 @@ export function PasswordPanel() {
       </form>
     </section>
   );
-}
-
-/** Zones offered: every IANA zone the browser knows, or a short list when it cannot enumerate them. */
-function zoneList(): string[] {
-  const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };
-  try {
-    const all = intl.supportedValuesOf?.("timeZone");
-    if (all && all.length > 0) return all;
-  } catch {
-    // fall through to the short list
-  }
-  return [
-    "UTC",
-    "Asia/Taipei",
-    "Asia/Tokyo",
-    "Europe/London",
-    "Europe/Berlin",
-    "America/New_York",
-    "America/Los_Angeles",
-  ];
 }
 
 /** The zone times are shown in for this account (ticket 015.1); empty follows the browser. */

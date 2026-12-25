@@ -18,6 +18,7 @@ import { ActivityPage } from "../jobs/ActivityPage";
 import { INVITE_PATH } from "../members/api";
 import { InvitePage } from "../members/InvitePage";
 import { SettingsPage } from "../settings/SettingsPage";
+import { UpdatesPage } from "../packages/UpdatesPage";
 import { AppShell } from "../shell/AppShell";
 import { SessionFallback } from "../shell/SessionFallback";
 import { NotFound } from "../shell/NotFound";
@@ -57,6 +58,7 @@ export const routes: RouteObject[] = [
                 p.key !== "nodes" &&
                 p.key !== "projects" &&
                 p.key !== "settings" &&
+                p.key !== "updates" &&
                 p.key !== "activity",
             )
             .map((p) =>
@@ -65,6 +67,7 @@ export const routes: RouteObject[] = [
                 : { path: p.path.slice(1) + "/*", element: <PageShell page={p.key} /> },
             ),
           { path: PAGES.accountSecurity.path.slice(1) + "/*", element: <AccountSecurityPage /> },
+          { path: PAGES.updates.path.slice(1), element: <UpdatesPage /> },
           { path: PAGES.activity.path.slice(1), element: <ActivityPage /> },
           { path: `${PAGES.activity.path.slice(1)}/approvals`, element: <ActivityPage tab="approvals" /> },
           { path: PAGES.nodes.path.slice(1), element: <NodesPage /> },

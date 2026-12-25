@@ -3593,6 +3593,7 @@ export interface components {
             candidate: string;
             current: string;
             name: string;
+            reboot: boolean;
             security: boolean;
             sources: string[];
         };

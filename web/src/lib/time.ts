@@ -153,3 +153,23 @@ export function setAccountTimeZone(zone: string | null | undefined): void {
 export function displayTimeZone(): string {
   return accountTimeZone || browserTimeZone();
 }
+
+/** Zones offered: every IANA zone the browser knows, or a short list when it cannot enumerate them. */
+export function zoneList(): string[] {
+  const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };
+  try {
+    const all = intl.supportedValuesOf?.("timeZone");
+    if (all && all.length > 0) return all;
+  } catch {
+    // fall through to the short list
+  }
+  return [
+    "UTC",
+    "Asia/Taipei",
+    "Asia/Tokyo",
+    "Europe/London",
+    "Europe/Berlin",
+    "America/New_York",
+    "America/Los_Angeles",
+  ];
+}
