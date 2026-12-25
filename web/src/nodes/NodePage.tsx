@@ -22,6 +22,7 @@ import { REFRESH_MS, useCanWriteNodes } from "./hooks";
 import { NodeActionDialog } from "./NodeActions";
 import { HostOverview } from "./monitor/HostOverview";
 import { NodeDisks } from "./storage/NodeDisks";
+import { NodeSystem } from "./system/NodeSystem";
 import { NODES_PATH, nodeHref } from "./paths";
 import {
   CertificatePill,
@@ -38,8 +39,9 @@ import "./nodes.css";
 import { UntrustedName } from "../components/UntrustedText";
 
 /**
- * One host: the 概況 tab with facts, hardware and trends (ticket 020.4) and the 系統 tab with what Core knows
- * about it and the actions it allows (ticket 125) and the 磁碟 tab with its storage (ticket 030.2). The other workspace tabs of the board (containers,
+ * One host: the 概況 tab with facts, hardware and trends (ticket 020.4) and the 設定 tab with what Core
+ * knows about it and the actions it allows (ticket 125), the 磁碟 tab with its storage (ticket 030.2) and the
+ * 系統 tab with its services (ticket 022.4). The other workspace tabs of the board (containers,
  * files, logs, terminal, change ledger) belong to later tickets and appear with them.
  */
 export function NodePage() {
@@ -98,9 +100,10 @@ export function NodePage() {
   );
 }
 
-/** Board E-Host tab order; containers, files, terminal, system and network come with their own tickets. */
+/** Board E-Host tab order; containers, files, terminal and network come with their own tickets. */
 const TABS = [
   { key: "overview", path: "" },
+  { key: "system", path: "system" },
   { key: "disks", path: "disks" },
   { key: "settings", path: "settings" },
 ] as const;
@@ -179,8 +182,10 @@ function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeContr
         <HostOverview node={n} />
       ) : tab === "disks" ? (
         <NodeDisks node={n} />
-      ) : tab === "settings" || tab === "system" ? (
-        <SystemTab node={n} control={control} canWrite={canWrite} />
+      ) : tab === "system" ? (
+        <NodeSystem node={n} />
+      ) : tab === "settings" ? (
+        <SettingsTab node={n} control={control} canWrite={canWrite} />
       ) : (
         <StateBlock title={t("nodes.monitor.tabs.notFound")} />
       )}
@@ -190,7 +195,7 @@ function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeContr
   );
 }
 
-function SystemTab({
+function SettingsTab({
   node: n,
   control,
   canWrite,

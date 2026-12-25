@@ -338,15 +338,56 @@ async fn complaints(
     Ok(lines)
 }
 
-/// systemd quotes the assignment it cannot read, and an environment variable
-/// or a credential can be a password.
-fn without_values(line: &str) -> String {
-    let low = line.to_ascii_lowercase();
-    if low.contains("environment") || low.contains("credential") {
-        let place = line.split(": ").next().unwrap_or_default();
-        return format!("{place}: an environment or credential setting cannot be read");
+/// Words a complaint without the values. systemd quotes the setting it cannot
+/// read, sometimes as the whole assignment (`Environment="A=1 PASSWORD=x` with
+/// its quote left open), and the answer is kept in a job that more people may
+/// read than may read the settings. So of a line in the drop-in only the place
+/// and the name of its setting are said, whatever systemd wrote about it.
+fn without_values(line: &str, shown: &str, content: &str) -> String {
+    let at = line
+        .strip_prefix(shown)
+        .and_then(|l| l.strip_prefix(':'))
+        .and_then(|l| l.split_once(": "));
+    let Some((number, what)) = at else {
+        return line.to_string();
+    };
+    // These name the setting or its section and never a value.
+    if [
+        "Unknown key",
+        "Unknown section",
+        "Missing '='",
+        "Assignment outside of section",
+    ]
+    .iter()
+    .any(|p| what.starts_with(p))
+    {
+        return line.to_string();
     }
-    line.to_string()
+    let key = number.parse().ok().and_then(|n| key_at(content, n));
+    match key {
+        Some(k) => format!("{shown}:{number}: systemd cannot read the value of {k}="),
+        None => format!("{shown}:{number}: systemd cannot read this line"),
+    }
+}
+
+/// The name of the setting that line `number` (from 1) belongs to. A line that
+/// ends in a backslash goes on in the next one, and systemd names the last.
+fn key_at(content: &str, number: usize) -> Option<&str> {
+    let mut key = None;
+    let mut joined = false;
+    for l in content.lines().take(number) {
+        let comment = l.trim_start().starts_with(['#', ';']);
+        if joined && comment {
+            continue;
+        }
+        if !joined {
+            key = l.split_once('=').map(|(k, _)| k.trim());
+        }
+        joined = !comment && l.ends_with('\\');
+    }
+    key.filter(|k| {
+        !k.is_empty() && k.len() <= 64 && k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    })
 }
 
 /// Puts `bytes` in place in one step, or removes the file.
@@ -430,7 +471,7 @@ pub async fn write(
         .iter()
         .filter(|l| !without.contains(l))
         .take(MAX_COMPLAINTS)
-        .map(|l| without_values(l))
+        .map(|l| without_values(l, &path, content.as_ref().map_or("", |c| c.as_str())))
         .collect();
     if !new.is_empty() {
         return Err(ActionError::new(format!(

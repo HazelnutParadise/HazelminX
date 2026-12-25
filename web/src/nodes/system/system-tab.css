@@ -1,0 +1,58 @@
+/* The 系統 tab of a host (ticket 022.4). */
+.hx-unit-name {
+  display: inline-block;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-color-kumo-default);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--color-kumo-line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.hx-unit-name:hover {
+  text-decoration-color: currentColor;
+}
+.hx-unit-names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hx-diff {
+  max-height: 320px;
+  margin: 0;
+  padding: 8px 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-kumo-line);
+  border-radius: 8px;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.hx-diff li {
+  display: grid;
+  grid-template-columns: 1.5em minmax(0, 1fr);
+  padding: 2px 12px;
+  overflow-wrap: anywhere;
+}
+.hx-diff .is-added > span:first-child {
+  color: var(--text-color-kumo-success);
+}
+.hx-diff .is-removed > span:first-child {
+  color: var(--text-color-kumo-danger);
+}
+.hx-diff em {
+  color: var(--text-color-kumo-subtle);
+  font-family: var(--font-sans);
+  font-style: normal;
+}
+@media (max-width: 900px) {
+  .hx-unit-name {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

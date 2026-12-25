@@ -902,7 +902,7 @@ async fn unit_settings_are_checked_written_and_put_back() {
     // What systemd would take with a warning, or not at all.
     for (bad, want) in [
         ("[Service]\nNoSuchKey=5\n", "Unknown key"),
-        ("[Service]\nNice=abc\n", "nice priority"),
+        ("[Service]\nNice=abc\n", "value of Nice="),
         ("[Servce]\nNice=5\n", "Unknown section"),
         ("nonsense\n", "outside of section"),
         ("[Service]\nExecStart=\n", "no ExecStart"),
@@ -910,10 +910,24 @@ async fn unit_settings_are_checked_written_and_put_back() {
             "[Service]\nExecStart=\nExecStart=/no/such\n",
             "not executable",
         ),
+        // systemd repeats these, and they can hold a password.
+        (
+            "[Service]\nEnvironment=\"A=1 \\\n DB_PASS=hunter2\n",
+            "value of Environment=",
+        ),
+        (
+            "[Service]\nExecStart=\nExecStart=/bin/sleep \"--password=hunter2\n",
+            "value of ExecStart=",
+        ),
+        (
+            "[Service]\nSetCredential=a:hunter2\\q\n",
+            "value of SetCredential=",
+        ),
     ] {
         let e = go(write(unit, None, Some(bad))).await.unwrap_err();
         println!("CONFIG refused: {e}");
         assert!(e.contains(want) && e.contains("nothing was changed"), "{e}");
+        assert!(!e.contains("hunter2"), "{e}");
         assert!(!Path::new(dir).exists());
     }
 
@@ -974,5 +988,8 @@ async fn unit_settings_are_checked_written_and_put_back() {
     let log = ex.stop();
     let ledger = std::fs::read_to_string(ledger_dir.join("ledger.jsonl")).unwrap();
     assert!(ledger.contains(&own), "{ledger}");
-    assert!(!ledger.contains("Nice="), "the ledger holds content: {log}");
+    // Names of settings may be there (why one was refused), values may not.
+    for v in ["Nice=5", "Nice=6", "Nice=7", "Nice=abc", "hunter2"] {
+        assert!(!ledger.contains(v), "the ledger holds {v}: {log}");
+    }
 }

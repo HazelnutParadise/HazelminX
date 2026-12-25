@@ -1040,7 +1040,8 @@ describe("managing a project and its environments (ticket 044.4)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "shop 的更多操作" }));
     const item = await screen.findByRole("menuitem", { name: "刪除專案" });
     expect(item).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByRole("note")).toHaveTextContent("需要 projects:write 權限");
+    // Read out with the entry: a screen reader does not stop at the line below the entries.
+    expect(item).toHaveAccessibleDescription("需要 projects:write 權限");
     await userEvent.click(item);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(c.calls.filter((x) => x.method !== "GET")).toHaveLength(0);

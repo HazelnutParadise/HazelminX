@@ -147,7 +147,7 @@ impl CommandRunner for Host {
                     ),
                     (
                         "Environment",
-                        "Invalid environment assignment, ignoring: hunter2",
+                        "Invalid syntax, ignoring: \"A=1 DB_PASS=hunter2",
                     ),
                 ] {
                     if text.contains(word) {
@@ -218,10 +218,52 @@ async fn settings_systemd_complains_about_never_reach_etc() {
     assert_eq!(h.reloads(), 0);
     // An environment value is not repeated.
     let e = h
-        .write(UNIT, was, Some("[Service]\nEnvironment=hunter2\n"))
+        .write(
+            UNIT,
+            was,
+            Some("[Service]\nEnvironment=\"A=1 DB_PASS=hunter2\n"),
+        )
         .await
         .unwrap_err();
     assert!(!e.message.contains("hunter2"), "{e}");
+    assert!(
+        e.message
+            .ends_with(":2: systemd cannot read the value of Environment="),
+        "{e}"
+    );
+}
+
+/// What systemd 257 really prints for settings with a password in them.
+#[test]
+fn a_complaint_says_where_and_never_what() {
+    let at = |n: usize, what: &str, text: &str| {
+        without_values(&format!("/etc/x.conf:{n}: {what}"), "/etc/x.conf", text)
+    };
+    let value =
+        |n: usize, key: &str| format!("/etc/x.conf:{n}: systemd cannot read the value of {key}=");
+    let exec = "[Service]\nExecStart=\nExecStart=/bin/x \"--password=hunter2\n";
+    let said = "Unbalanced quoting, ignoring: \"/bin/x \"--password=hunter2\"";
+    assert_eq!(at(3, said, exec), value(3, "ExecStart"));
+    let cred = "[Service]\nSetCredential = a:hunter2\\q\n";
+    let said = "Can't unescape \"hunter2\\q\", ignoring: Invalid argument";
+    assert_eq!(at(2, said, cred), value(2, "SetCredential"));
+    // Named by the last line of a setting that goes over several.
+    let long = "[Service]\nEnvironment=\"A=1 \\\n# note=1\n DB_PASS=hunter2 \\\n x\nNice=1\n";
+    let said = "Invalid syntax, ignoring: \"A=1   DB_PASS=hunter2   x";
+    assert_eq!(at(5, said, long), value(5, "Environment"));
+    assert_eq!(
+        at(6, "Failed to parse nice priority", long),
+        value(6, "Nice")
+    );
+    // Nothing that can be named, and a place that is not in the text.
+    let odd = "[Service]\nhunter2 x=1\n";
+    for n in [1, 2, 99] {
+        let s = at(n, "Bad hunter2", odd);
+        assert_eq!(s, format!("/etc/x.conf:{n}: systemd cannot read this line"));
+    }
+    // What helps and holds no value stays as systemd wrote it.
+    let l = "/etc/x.conf:2: Unknown key 'Nise' in section [Service], ignoring.";
+    assert_eq!(without_values(l, "/etc/x.conf", "[Service]\nNise=1\n"), l);
 }
 
 #[tokio::test]
