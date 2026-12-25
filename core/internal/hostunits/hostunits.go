@@ -93,7 +93,8 @@ type Service struct {
 	// Vault keeps the settings people wrote (host.unit-config).
 	Vault Vault
 
-	views sync.Map // fingerprint → chan struct{}, the slots of View
+	once  sync.Once
+	views *Slots // of View
 }
 
 // Failure is why a host could not be read.
@@ -110,7 +111,8 @@ var unitName = regexp.MustCompile(`^[A-Za-z0-9:_.\\@][A-Za-z0-9:_.\\@-]{0,254}$`
 // ValidName: shaped like a unit name. The executor checks again.
 func ValidName(s string) bool { return unitName.MatchString(s) && strings.Contains(s, ".") }
 
-func failure(code, msg string) error {
+// NewFailure is a *Failure of now.
+func NewFailure(code, msg string) error {
 	return &Failure{Code: code, Message: msg, At: time.Now().UTC().Truncate(time.Second)}
 }
 
@@ -122,13 +124,13 @@ func readFailure(ctx context.Context, err error) error {
 	case ctx.Err() != nil:
 		return ctx.Err()
 	case errors.Is(err, nodes.ErrNodeOffline), errors.Is(err, nodes.ErrSessionClosed):
-		return failure(CodeNodeOffline, "the node's agent is not connected")
+		return NewFailure(CodeNodeOffline, "the node's agent is not connected")
 	case errors.Is(err, nodes.ErrUnitsUnsupported):
-		return failure(CodeAgentUnsupported, "the node's agent is too old for this; update it")
+		return NewFailure(CodeAgentUnsupported, "the node's agent is too old for this; update it")
 	case errors.As(err, &unavailable):
-		return failure(unavailable.Code, unavailable.Message)
+		return NewFailure(unavailable.Code, unavailable.Message)
 	default:
-		return failure(CodeNoAnswer, "the node did not answer in time")
+		return NewFailure(CodeNoAnswer, "the node did not answer in time")
 	}
 }
 
@@ -147,11 +149,11 @@ func (s *Service) Read(ctx context.Context, fingerprint, unit string) (*protocol
 	}
 	// The report comes from the node: it must answer what was asked.
 	if (unit == "") != (r.Dependencies == nil) || (unit != "" && len(r.Units) != 1) {
-		return nil, failure(CodeInvalidReport, "the node answered something else than what was asked")
+		return nil, NewFailure(CodeInvalidReport, "the node answered something else than what was asked")
 	}
 	for _, u := range r.Units {
 		if !ValidName(u.Name) {
-			return nil, failure(CodeInvalidReport, "the node reported a unit without a valid name")
+			return nil, NewFailure(CodeInvalidReport, "the node reported a unit without a valid name")
 		}
 	}
 	return r, nil
@@ -171,18 +173,8 @@ func (s *Service) View(ctx context.Context, fingerprint, unit string) (*protocol
 }
 
 func (s *Service) slot(ctx context.Context, fingerprint string) (release func(), err error) {
-	v, _ := s.views.LoadOrStore(fingerprint, make(chan struct{}, maxViews))
-	slots := v.(chan struct{})
-	wait := time.NewTimer(readTimeout)
-	defer wait.Stop()
-	select {
-	case slots <- struct{}{}:
-		return func() { <-slots }, nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case <-wait.C:
-		return nil, failure(CodeBusy, "too many people are reading this host's services; try again")
-	}
+	s.once.Do(func() { s.views = &Slots{Max: maxViews, Wait: readTimeout} })
+	return s.views.Take(ctx, fingerprint)
 }
 
 // Binding is the value a grant for one verb on one unit is bound to; the

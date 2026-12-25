@@ -68,6 +68,10 @@ const (
 	// unit_config_request / unit_config_report, one unit's settings files
 	// (ticket 022.3).
 	CapHostUnits = "host.units"
+	// CapHostPackages: packages_request / packages_report /
+	// packages_unavailable, and the step action of the same name that carries
+	// out one approved package change (ticket 021).
+	CapHostPackages = "host.packages"
 )
 
 // certificate_refused codes.
@@ -162,6 +166,9 @@ const (
 	TypeUnitsUnavailable     = "units_unavailable"
 	TypeUnitConfigRequest    = "unit_config_request"
 	TypeUnitConfigReport     = "unit_config_report"
+	TypePackagesRequest      = "packages_request"
+	TypePackagesReport       = "packages_report"
+	TypePackagesUnavailable  = "packages_unavailable"
 )
 
 // Durable event kinds.
@@ -498,6 +505,9 @@ var sessionTypes = map[string]func() any{
 	TypeUnitsUnavailable:     func() any { return &UnitsUnavailable{} },
 	TypeUnitConfigRequest:    func() any { return &UnitConfigRequest{} },
 	TypeUnitConfigReport:     func() any { return &UnitConfigReport{} },
+	TypePackagesRequest:      func() any { return &PackagesRequest{} },
+	TypePackagesReport:       func() any { return &PackagesReport{} },
+	TypePackagesUnavailable:  func() any { return &PackagesUnavailable{} },
 }
 
 func decode(data []byte, types map[string]func() any, strict bool) (any, error) {

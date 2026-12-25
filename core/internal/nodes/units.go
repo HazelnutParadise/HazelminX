@@ -66,20 +66,30 @@ func (h *Hub) RequestUnitConfig(ctx context.Context, nodeID string, grant protoc
 	return &m.Report, nil
 }
 
-// askUnits sends one host.units question and waits for the answer.
+// askUnits asks one host.units question.
 func (h *Hub) askUnits(ctx context.Context, nodeID string, version int, question func(reqID string) any) (any, error) {
+	v, err := h.ask(ctx, nodeID, protocol.CapHostUnits, version, ErrUnitsUnsupported, "unr_", question)
+	if m, ok := v.(*protocol.UnitsUnavailable); ok {
+		return nil, &UnitsUnavailableError{Code: m.Code, Message: m.Message}
+	}
+	return v, err
+}
+
+// ask sends one question to an agent that declares capability at version, or
+// else returns unsupported, and waits for the answer.
+func (h *Hub) ask(ctx context.Context, nodeID, capability string, version int, unsupported error, prefix string, question func(reqID string) any) (any, error) {
 	s, ok := h.Session(nodeID)
 	if !ok {
 		return nil, ErrNodeOffline
 	}
-	if !s.Supports(protocol.CapHostUnits, version) {
-		return nil, ErrUnitsUnsupported
+	if !s.Supports(capability, version) {
+		return nil, unsupported
 	}
 	b := make([]byte, 8)
 	if _, err := rand.Read(b); err != nil {
 		return nil, err
 	}
-	reqID := "unr_" + hex.EncodeToString(b)
+	reqID := prefix + hex.EncodeToString(b)
 	p := &pending{result: make(chan any, 1)}
 	if err := s.request(reqID, p, question(reqID)); err != nil {
 		return nil, err
@@ -87,9 +97,6 @@ func (h *Hub) askUnits(ctx context.Context, nodeID string, version int, question
 	defer s.forget(reqID)
 	select {
 	case v := <-p.result:
-		if m, ok := v.(*protocol.UnitsUnavailable); ok {
-			return nil, &UnitsUnavailableError{Code: m.Code, Message: m.Message}
-		}
 		return v, nil
 	case <-s.Done():
 		return nil, ErrSessionClosed

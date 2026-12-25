@@ -145,7 +145,7 @@ func (s *Service) ReadConfig(ctx context.Context, fingerprint, unit string) (*pr
 		ok = ok && len(f.SHA256) == 2*sha256.Size && (f.Content == nil || shaOf(*f.Content) == f.SHA256)
 	}
 	if !ok {
-		return nil, failure(CodeInvalidReport, "the node answered something else than what was asked")
+		return nil, NewFailure(CodeInvalidReport, "the node answered something else than what was asked")
 	}
 	return r, nil
 }
