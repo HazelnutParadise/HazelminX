@@ -19,8 +19,20 @@ struct Row {
     summary: String,
 }
 
+/// Every dnf command here says no to whatever dnf may ask. With the host's
+/// own `assumeyes`, even a query would accept a source's new signing key.
+fn dnf() -> CommandSpec {
+    [
+        "--assumeno",
+        "--setopt=assumeyes=0",
+        "--setopt=defaultyes=0",
+    ]
+    .iter()
+    .fold(CommandSpec::new(DNF), |s, a| s.arg(a))
+}
+
 fn query() -> CommandSpec {
-    CommandSpec::new(DNF).arg("-q").arg("repoquery")
+    dnf().arg("-q").arg("repoquery")
 }
 
 async fn rows(runner: &dyn CommandRunner, spec: CommandSpec) -> Result<Vec<Row>, ActionError> {
@@ -193,11 +205,7 @@ pub async fn sources(
     sysroot: &Path,
 ) -> Result<PackageSources, ActionError> {
     // Only dnf 5 answers in JSON; it knows its own defaults best.
-    let out = run(
-        runner,
-        CommandSpec::new(DNF).arg("repo").arg("info").arg("--json"),
-    )
-    .await?;
+    let out = run(runner, dnf().arg("repo").arg("info").arg("--json")).await?;
     let sources = match serde_json::from_slice::<Vec<Repo>>(&out.stdout) {
         Ok(repos) if out.success() => repos
             .into_iter()
@@ -376,18 +384,11 @@ pub async fn simulate(
         }
         installed = have;
     }
-    // `--assumeno` wins over the host's `assumeyes`; the other settings make
-    // sure of it, and `test` would keep even an accepted run from installing.
-    let spec = [
-        "--assumeno",
-        "--setopt=assumeyes=0",
-        "--setopt=defaultyes=0",
-        "--setopt=tsflags=test",
-        verb,
-    ]
-    .iter()
-    .chain(list.iter().map(String::as_str).collect::<Vec<_>>().iter())
-    .fold(CommandSpec::new(DNF), |s, a| s.arg(a));
+    // `test` would keep even an accepted run from installing.
+    let spec = ["--setopt=tsflags=test", verb]
+        .iter()
+        .chain(list.iter().map(String::as_str).collect::<Vec<_>>().iter())
+        .fold(dnf(), |s, a| s.arg(a));
     let out = run(runner, spec).await?;
     let text = out.stdout_lossy();
     if out.truncated {
@@ -635,8 +636,11 @@ mod tests {
             RecordingRunner::with_replies([output(0, jq), output(0, ""), output(1, INSTALL4)]);
         let s = simulate(&runner, &c).await.unwrap();
         assert_eq!(s.install.len(), 2);
-        let args = &runner.calls()[2].args;
-        assert!(args.iter().any(|a| a == "--assumeno"), "{args:?}");
+        for call in runner.calls() {
+            for guard in ["--assumeno", "--setopt=assumeyes=0"] {
+                assert!(call.args.iter().any(|a| a == guard), "{:?}", call.args);
+            }
+        }
 
         let runner = RecordingRunner::with_replies([
             output(0, jq),
