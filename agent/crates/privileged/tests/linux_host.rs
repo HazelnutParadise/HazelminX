@@ -12,11 +12,13 @@
 use ed25519_dalek::SigningKey;
 use ed25519_dalek::pkcs8::EncodePublicKey;
 use hazelminx_privileged::action::{
-    Action, PERM_HOST_LEDGER_READ, PERM_HOST_POWER, PERM_HOST_SERVICES_MANAGE, PowerMode,
+    Action, PERM_HOST_LEDGER_READ, PERM_HOST_POWER, PERM_HOST_SERVICES_MANAGE,
+    PERM_HOST_SERVICES_READ, PowerMode,
 };
 use hazelminx_privileged::client::Client;
 use hazelminx_privileged::command::HostRunner;
 use hazelminx_privileged::grant::Grant;
+use hazelminx_privileged::handlers::units::UnitVerb;
 use hazelminx_privileged::ledger::entry::{ChangeKind, Ownership, Phase, Target, TargetState};
 use hazelminx_privileged::ledger::probe::{Capture, HostProbe, Probe};
 use hazelminx_privileged::ledger::recorder::{ChangeContext, Declared, Recorder};
@@ -576,4 +578,243 @@ async fn host_power_restarts_a_real_host_only_with_its_own_permission() {
     println!("POWER ledger lines: {}", ledger.lines().count());
     assert!(ledger.contains("reboot.target"), "{ledger}");
     assert!(ledger.contains("job-power-1"), "{ledger}");
+}
+
+/// Ticket 022.1 against the real systemd: what it lists, each verb, and what
+/// is refused before anything is sent.
+#[tokio::test]
+#[ignore = "changes the host; see the module docs"]
+async fn unit_actions_do_what_systemd_then_reports() {
+    require_disposable_root_host();
+    let base = fresh_root_dir("hazelminx-e2e-units");
+    let write = |name: &str, body: &str| {
+        std::fs::write(format!("/etc/systemd/system/{name}"), body).unwrap();
+    };
+    write(
+        "hzx-u-full.service",
+        "[Unit]\nDescription=hzx full\n[Service]\nExecStart=/bin/sleep infinity\nExecReload=/bin/true\n[Install]\nWantedBy=multi-user.target\n",
+    );
+    write(
+        "hzx-u-static.service",
+        "[Unit]\nDescription=hzx static\n[Service]\nExecStart=/bin/sleep infinity\n",
+    );
+    write(
+        "hzx-u-broken.service",
+        "[Service]\nType=oneshot\nExecStart=/bin/false\n",
+    );
+    write(
+        "hzx-u-static.timer",
+        "[Timer]\nOnCalendar=daily\n[Install]\nWantedBy=timers.target\n",
+    );
+    write("hzx-u-tpl@.service", "[Service]\nExecStart=/bin/true\n");
+    sh(
+        "ln -sf /usr/lib/systemd/system/systemd-poweroff.service /etc/systemd/system/hzx-u-alias.service
+        systemctl daemon-reload
+        systemctl disable --now hzx-u-full.service hzx-u-static.timer
+        systemctl stop hzx-u-static.service
+        systemctl reset-failed hzx-u-broken.service || true",
+    );
+
+    let key = SigningKey::generate(&mut rand::rngs::OsRng);
+    let ledger_dir = base.join("state").join("ledger");
+    let out = Command::new(BIN)
+        .arg("--ledger-dir")
+        .arg(&ledger_dir)
+        .args(["snapshot", "capture"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let ex = Executor::start(&base, &ledger_dir, &key, "u");
+    let run = async |id: &str, action: Action| {
+        let mut g = grant(
+            &key,
+            &format!("g-{id}"),
+            &[PERM_HOST_SERVICES_READ, PERM_HOST_SERVICES_MANAGE],
+        );
+        g.binding = action.binding();
+        g.sign(&key);
+        ex.client
+            .execute(&format!("req-{id}"), &g, &action, |_, _| {})
+            .await
+    };
+    let control = |unit: &str, verb: UnitVerb| Action::UnitControl {
+        unit: RestartableUnit::try_from(unit.to_string()).unwrap(),
+        verb,
+    };
+
+    // The list, against what systemd itself says.
+    let list = run("list", Action::UnitList {}).await.unwrap();
+    let units = list["units"].as_array().unwrap();
+    let find = |name: &str| units.iter().find(|u| u["name"] == name);
+    println!("UNITS listed: {}", units.len());
+    let full = find("hzx-u-full.service").unwrap();
+    assert_eq!(full["description"], "hzx full");
+    assert_eq!(full["unit_file_state"], "disabled");
+    assert_eq!(full["active_state"], "inactive");
+    assert_eq!(full["can_reload"], true);
+    assert_eq!(
+        find("hzx-u-static.service").unwrap()["unit_file_state"],
+        "static"
+    );
+    assert_eq!(
+        find("hzx-u-static.timer").unwrap()["triggers"],
+        serde_json::json!(["hzx-u-static.service"])
+    );
+    assert!(find("hzx-u-tpl@.service").is_none());
+    assert!(
+        find("hzx-u-alias.service").is_none(),
+        "an alias is not a unit"
+    );
+    let mut names: Vec<_> = units.iter().map(|u| u["name"].as_str().unwrap()).collect();
+    names.dedup();
+    assert_eq!(names.len(), units.len(), "a unit is listed twice");
+
+    // Every verb.
+    for (verb, field, want) in [
+        (UnitVerb::Start, "active_state", "active"),
+        (UnitVerb::Reload, "active_state", "active"),
+        (UnitVerb::Restart, "active_state", "active"),
+        (UnitVerb::Enable, "unit_file_state", "enabled"),
+        (UnitVerb::Disable, "unit_file_state", "disabled"),
+        (UnitVerb::Stop, "active_state", "inactive"),
+    ] {
+        let r = run(verb.verb(), control("hzx-u-full.service", verb))
+            .await
+            .unwrap_or_else(|e| panic!("{verb:?}: {e:?}"));
+        assert_eq!(r[field], want, "{verb:?}: {r}");
+    }
+
+    // A running timer says when it runs next, and that it can start the
+    // service again after a stop.
+    run("timer", control("hzx-u-static.timer", UnitVerb::Start))
+        .await
+        .unwrap();
+    let t = run(
+        "inspect",
+        Action::UnitInspect {
+            unit: UnitName::try_from("hzx-u-static.timer".to_string()).unwrap(),
+        },
+    )
+    .await
+    .unwrap();
+    println!("UNITS timer: {t}");
+    assert!(t["next_run"].as_str().unwrap().ends_with("UTC"), "{t}");
+    run("svc", control("hzx-u-static.service", UnitVerb::Start))
+        .await
+        .unwrap();
+    let r = run("svc-stop", control("hzx-u-static.service", UnitVerb::Stop))
+        .await
+        .unwrap();
+    assert_eq!(r["triggered_by"], serde_json::json!(["hzx-u-static.timer"]));
+
+    // Refused, or failed, with the reason. The alias is asked to reload, so
+    // that a broken check could not power this host off.
+    for (id, unit, verb, want) in [
+        (
+            "r1",
+            "hzx-u-static.service",
+            UnitVerb::Enable,
+            "no start-at-boot",
+        ),
+        (
+            "r2",
+            "hzx-u-static.service",
+            UnitVerb::Reload,
+            "does not support reload",
+        ),
+        ("r3", "hzx-u-none.service", UnitVerb::Start, "no unit"),
+        (
+            "r4",
+            "hzx-u-broken.service",
+            UnitVerb::Start,
+            "failed (failed)",
+        ),
+        (
+            "r5",
+            "hzx-u-alias.service",
+            UnitVerb::Reload,
+            "systemd-poweroff.service",
+        ),
+    ] {
+        let e = format!("{:?}", run(id, control(unit, verb)).await.unwrap_err());
+        println!("UNITS {verb:?} {unit}: {e}");
+        assert!(e.contains(want), "{verb:?} {unit}: {e}");
+    }
+
+    // `restart_service` asks the same questions. The alias leads to a
+    // harmless stand-in here, so a broken check leaves a file, not a dead
+    // host.
+    write(
+        "systemd-poweroff.service",
+        "[Service]\nType=oneshot\nExecStart=/bin/touch /run/hzx-u-power-ran\n",
+    );
+    sh(
+        "rm -f /run/hzx-u-power-ran /etc/systemd/system/hzx-u-alias.service
+        ln -s /etc/systemd/system/systemd-poweroff.service /etc/systemd/system/hzx-u-alias.service
+        systemctl daemon-reload",
+    );
+    let e = run(
+        "alias-restart",
+        Action::RestartService {
+            unit: RestartableUnit::try_from("hzx-u-alias.service".to_string()).unwrap(),
+        },
+    )
+    .await;
+    println!("UNITS restart_service of an alias: {e:?}");
+    let ran = Path::new("/run/hzx-u-power-ran").exists();
+    sh(
+        "rm -f /etc/systemd/system/systemd-poweroff.service /etc/systemd/system/hzx-u-alias.service /run/hzx-u-power-ran; systemctl daemon-reload",
+    );
+    assert!(!ran, "restart_service ran the power unit through its alias");
+    assert!(format!("{:?}", e.unwrap_err()).contains("systemd-poweroff.service"));
+
+    // Stopping what the agent needs would stop the agent, two steps away.
+    write(
+        "hzx-u-mid.service",
+        "[Unit]\nRequires=hzx-u-full.service\n[Service]\nExecStart=/bin/sleep infinity\n",
+    );
+    write(
+        "hazelminx-agent.service",
+        "[Unit]\nRequires=hzx-u-mid.service\n[Service]\nExecStart=/bin/sleep infinity\n",
+    );
+    sh("systemctl daemon-reload; systemctl start hazelminx-agent.service");
+    for (id, verb) in [("p1", UnitVerb::Stop), ("p2", UnitVerb::Restart)] {
+        let e = run(id, control("hzx-u-full.service", verb))
+            .await
+            .unwrap_err();
+        println!("UNITS {verb:?} what the agent needs: {e:?}");
+        assert!(format!("{e:?}").contains("would also stop"), "{e:?}");
+        sh("systemctl is-active hazelminx-agent.service hzx-u-full.service");
+    }
+    let d = run(
+        "inspect2",
+        Action::UnitInspect {
+            unit: UnitName::try_from("hzx-u-full.service".to_string()).unwrap(),
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        d["also_stops"],
+        serde_json::json!(["hazelminx-agent.service", "hzx-u-mid.service"])
+    );
+
+    // Reading is not managing.
+    let stop = control("hzx-u-full.service", UnitVerb::Stop);
+    let mut g = grant(&key, "g-read", &[PERM_HOST_SERVICES_READ]);
+    g.binding = stop.binding();
+    g.sign(&key);
+    ex.client
+        .execute("req-read", &g, &stop, |_, _| {})
+        .await
+        .unwrap_err();
+
+    ex.stop();
+    sh(
+        "systemctl stop hzx-u-static.timer hzx-u-full.service; rm -f /etc/systemd/system/hzx-u-* /etc/systemd/system/hazelminx-agent.service; systemctl daemon-reload",
+    );
 }

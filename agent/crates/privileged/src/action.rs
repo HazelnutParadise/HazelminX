@@ -10,6 +10,7 @@
 use crate::compose_manifest::{
     ComposeManifest, ComposeProjectName, EnvironmentId, RevisionId, Sha256Hex,
 };
+use crate::handlers::units::UnitVerb;
 use crate::ledger::entry::{ChangeKind, Target};
 use crate::ledger::recorder::{Declared, LedgerDecl};
 use crate::params::{HostPath, RestartableUnit, UnitName};
@@ -18,6 +19,7 @@ use sha2::{Digest, Sha256};
 
 pub const PERM_HOST_INFO_READ: &str = "host.info.read";
 pub const PERM_HOST_PACKAGES_READ: &str = "host.packages.read";
+pub const PERM_HOST_SERVICES_READ: &str = "host.services.read";
 pub const PERM_HOST_SERVICES_MANAGE: &str = "host.services.manage";
 pub const PERM_HOST_LEDGER_READ: &str = "host.ledger.read";
 pub const PERM_HOST_ENGINES_READ: &str = "host.engines.read";
@@ -75,6 +77,17 @@ pub enum Action {
     /// Targets and the units that change the host's power state are refused
     /// when the parameters are read.
     RestartService { unit: RestartableUnit },
+    /// The host's services and timers as systemd reports them (ticket 022.1).
+    UnitList {},
+    /// One unit with its dependencies.
+    UnitInspect { unit: UnitName },
+    /// One fixed `systemctl` verb on one unit, refused when the unit does
+    /// not support it, changes the host's power state or is the platform's
+    /// own.
+    UnitControl {
+        unit: RestartableUnit,
+        verb: UnitVerb,
+    },
     /// Raw host-ledger lines after `after_seq`, for Core's copy (55.1).
     LedgerExport {
         after_seq: u64,
@@ -121,6 +134,9 @@ impl Action {
         "system_info",
         "list_package_updates",
         "restart_service",
+        "unit_list",
+        "unit_inspect",
+        "unit_control",
         "ledger_export",
         "engine_inspect",
         "storage_usage",
@@ -136,6 +152,9 @@ impl Action {
             Action::SystemInfo {} => "system_info",
             Action::ListPackageUpdates {} => "list_package_updates",
             Action::RestartService { .. } => "restart_service",
+            Action::UnitList {} => "unit_list",
+            Action::UnitInspect { .. } => "unit_inspect",
+            Action::UnitControl { .. } => "unit_control",
             Action::LedgerExport { .. } => "ledger_export",
             Action::EngineInspect {} => "engine_inspect",
             Action::StorageUsage {} => "storage_usage",
@@ -154,6 +173,8 @@ impl Action {
         match self {
             Action::SystemInfo {}
             | Action::ListPackageUpdates {}
+            | Action::UnitList {}
+            | Action::UnitInspect { .. }
             | Action::LedgerExport { .. }
             | Action::EngineInspect {}
             | Action::StorageUsage {}
@@ -217,6 +238,19 @@ impl Action {
                 },
                 change: ChangeKind::Start,
             }]),
+            Action::UnitControl { unit, verb } => LedgerDecl::Changes(vec![Declared {
+                target: Target::SystemdUnit {
+                    unit: unit.unit().clone(),
+                },
+                change: match verb {
+                    UnitVerb::Start => ChangeKind::Start,
+                    UnitVerb::Stop => ChangeKind::Stop,
+                    UnitVerb::Restart => ChangeKind::Restart,
+                    UnitVerb::Reload => ChangeKind::Modify,
+                    UnitVerb::Enable => ChangeKind::Enable,
+                    UnitVerb::Disable => ChangeKind::Disable,
+                },
+            }]),
             Action::RestartService { unit } => LedgerDecl::Changes(vec![Declared {
                 target: Target::SystemdUnit {
                     unit: unit.unit().clone(),
@@ -244,6 +278,12 @@ impl Action {
                 let text = format!("{}:{}", self.kind(), mode.verb());
                 Some(hex::encode(Sha256::digest(text.as_bytes())))
             }
+            // Bound to the unit and the verb: a grant to reload one service
+            // cannot be spent on stopping another.
+            Action::UnitControl { unit, verb } => {
+                let text = format!("{}:{}:{}", self.kind(), verb.verb(), unit.as_str());
+                Some(hex::encode(Sha256::digest(text.as_bytes())))
+            }
             _ => None,
         }
     }
@@ -258,7 +298,8 @@ impl Action {
         match kind {
             "system_info" => Some(PERM_HOST_INFO_READ),
             "list_package_updates" => Some(PERM_HOST_PACKAGES_READ),
-            "restart_service" => Some(PERM_HOST_SERVICES_MANAGE),
+            "restart_service" | "unit_control" => Some(PERM_HOST_SERVICES_MANAGE),
+            "unit_list" | "unit_inspect" => Some(PERM_HOST_SERVICES_READ),
             "ledger_export" => Some(PERM_HOST_LEDGER_READ),
             "engine_inspect" => Some(PERM_HOST_ENGINES_READ),
             "storage_usage" | "disk_health" => Some(PERM_HOST_STORAGE_READ),
@@ -296,6 +337,43 @@ mod tests {
                 "revision": "r1", "digest": "A".repeat(64)}),
         ] {
             assert!(serde_json::from_value::<Action>(bad).is_err());
+        }
+    }
+
+    #[test]
+    fn a_unit_control_grant_is_for_one_verb_on_one_unit() {
+        let of = |unit: &str, verb: &str| -> Action {
+            serde_json::from_value(json!({"kind": "unit_control", "unit": unit, "verb": verb}))
+                .unwrap()
+        };
+        let a = of("nginx.service", "reload");
+        assert_eq!(a.required_permission(), PERM_HOST_SERVICES_MANAGE);
+        assert_ne!(a.binding(), of("nginx.service", "stop").binding());
+        assert_ne!(a.binding(), of("ssh.service", "reload").binding());
+        assert_eq!(
+            a.binding().unwrap(),
+            hex::encode(Sha256::digest(b"unit_control:reload:nginx.service"))
+        );
+        for (unit, verb) in [
+            ("reboot.target", "start"),
+            ("systemd-poweroff.service", "start"),
+            ("nginx.service", "mask"),
+            ("nginx.service", "stop; reboot"),
+            ("--now", "enable"),
+        ] {
+            let v = json!({"kind": "unit_control", "unit": unit, "verb": verb});
+            assert!(
+                serde_json::from_value::<Action>(v).is_err(),
+                "{unit} {verb}"
+            );
+        }
+        for v in [
+            json!({"kind": "unit_list"}),
+            json!({"kind": "unit_inspect", "unit": "a.timer"}),
+        ] {
+            let a: Action = serde_json::from_value(v).unwrap();
+            assert_eq!(a.required_permission(), PERM_HOST_SERVICES_READ);
+            assert_eq!(a.ledger_decl(), LedgerDecl::ReadOnly);
         }
     }
 

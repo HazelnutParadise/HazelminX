@@ -11,7 +11,7 @@ use super::entry::{
 use super::store::{random_id, sync_dir};
 use crate::BoxFuture;
 use crate::command::{CommandRunner, CommandSpec, OutputSink};
-use crate::handlers::systemd::SYSTEMCTL;
+use crate::handlers::units::SYSTEMCTL;
 use sha2::{Digest, Sha256};
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Write};

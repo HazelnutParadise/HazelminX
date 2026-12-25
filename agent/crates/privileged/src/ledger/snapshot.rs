@@ -9,7 +9,7 @@ use super::entry::{PackageDb, PathKind};
 use super::probe::{DPKG_QUERY, RPM, detect_package_db, read_accounts, under};
 use crate::command::{CommandRunner, CommandSpec, OutputSink};
 use crate::handlers::system_info::{self, SystemInfo};
-use crate::handlers::systemd::SYSTEMCTL;
+use crate::handlers::units::SYSTEMCTL;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
