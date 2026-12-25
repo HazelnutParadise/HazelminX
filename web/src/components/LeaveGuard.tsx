@@ -3,6 +3,7 @@ import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { useEffect, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
+import { KeepFocusInside } from "./KeepFocusInside";
 
 /**
  * Asks before unsaved changes are left behind (DESIGN.md 未儲存變更): a move to another page or another
@@ -30,6 +31,7 @@ export function LeaveGuard({ dirty, settled }: { dirty: boolean; settled?: RefOb
   return (
     <Dialog.Root open disablePointerDismissal onOpenChange={(o: boolean) => !o && blocker.reset()}>
       <Dialog className="hx-dialog" size="base">
+        <KeepFocusInside />
         <Dialog.Title className="hx-dialog-title">{t("leave.title")}</Dialog.Title>
         <div className="hx-dialog-body">
           <p>{t("leave.detail")}</p>

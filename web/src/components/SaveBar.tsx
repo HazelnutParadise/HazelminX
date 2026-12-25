@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 import "./system.css";
+import { KeepFocusInside } from "./KeepFocusInside";
 
 /**
  * System-wide unsaved-changes bar (DESIGN.md「存檔一定看得到」, board ShellStates): the count, what saving
@@ -158,6 +159,7 @@ export function SaveBar({
         }}
       >
         <Dialog className="hx-leave" size="base">
+          <KeepFocusInside />
           <Dialog.Title className="hx-leave-title">{leaveTitle}</Dialog.Title>
           <div className="hx-leave-actions">
             <Button variant="secondary" onClick={() => blocker.reset?.()} disabled={leaving}>
