@@ -25,11 +25,13 @@ function JobsLink() {
   const { t } = useTranslation();
   const { jobs } = useShellStatus();
   const shown = jobs !== undefined && jobs > 0;
-  const label = shown ? `${t("shell.jobs")} · ${t("shell.jobsCount", { count: jobs })}` : t("shell.jobs");
+  // The name holds the words on the button, so asking for them by voice reaches it (WCAG 2.5.3).
+  const text = shown ? t("shell.jobsRunning", { n: jobs > 99 ? "99+" : jobs }) : "";
+  const label = shown ? `${t("shell.jobs")} · ${text}` : t("shell.jobs");
   return (
     <Link className={shown ? "hx-ib hx-ib--jobs" : "hx-ib"} to={PAGES.activity.path} aria-label={label} title={label}>
       <CircleNotchIcon size={18} aria-hidden="true" />
-      {shown && <span aria-hidden="true">{t("shell.jobsRunning", { n: jobs > 99 ? "99+" : jobs })}</span>}
+      {shown && <span>{text}</span>}
     </Link>
   );
 }
@@ -124,7 +126,8 @@ function UserMenu() {
   const mode = useMode();
   const navigate = useNavigate();
   const { user } = useShellStatus();
-  const label = user ? `${user.name} · ${user.role}` : t("shell.account");
+  // Starts with the letters on the button, for the same reason as the jobs link.
+  const label = user ? `${initials(user.name)} · ${user.name} · ${user.role}` : t("shell.account");
   const languageLabel = LANGUAGES.find((l) => l.code === i18n.language)?.label ?? "";
   const signOut = useSignOut();
   return (
@@ -133,9 +136,7 @@ function UserMenu() {
         render={
           <button type="button" className="hx-ib hx-user" aria-label={label}>
             {user ? (
-              <span className="hx-avatar" aria-hidden="true">
-                {initials(user.name)}
-              </span>
+              <span className="hx-avatar">{initials(user.name)}</span>
             ) : (
               <UserCircleIcon size={18} aria-hidden="true" />
             )}

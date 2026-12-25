@@ -388,6 +388,9 @@
 /* Dialogs share the leave-dialog spacing (components/system.css .hx-leave). */
 .hx-dialog {
   padding: 0;
+  width: 540px;
+  min-width: 0;
+  max-width: calc(100vw - 32px);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--hx-edge);
@@ -395,8 +398,15 @@
   background: var(--color-kumo-base);
   box-shadow: none;
 }
+/* The library's backdrop is a pale tint; the boards dim the page with the scrim (DESIGN.md Elevation & Depth). */
+.fixed.inset-0.bg-kumo-recessed {
+  background: var(--hx-scrim);
+}
+.fixed.inset-0.bg-kumo-recessed:not([data-starting-style], [data-ending-style]) {
+  opacity: 1;
+}
 /* What a dialog lays out itself (not through AppDialog's body and buttons) keeps the same margins. */
-.hx-dialog > :not(.hx-dialog-title, .hx-dialog-body, .hx-dialog-actions, .hx-dialog-ask, form) {
+.hx-dialog > :not(.hx-dialog-x, .hx-dialog-title, .hx-dialog-body, .hx-dialog-actions, .hx-dialog-ask, form) {
   margin-inline: 24px;
 }
 /* Fields and buttons wrapped in one form (so Enter submits) keep the dialog's spacing between them. */
@@ -406,7 +416,7 @@
 }
 .hx-dialog-title {
   margin: 0;
-  padding: 20px 24px 0;
+  padding: 20px 60px 0 24px;
   font-size: 18px;
   font-weight: 600;
   line-height: 32px;
@@ -426,6 +436,12 @@
   gap: 8px;
   padding: 14px 16px 14px 24px;
   border-top: 1px solid var(--color-kumo-line);
+}
+/* Last in the document, so opening a dialog still puts the focus on its first field. */
+.hx-dialog-x.hx-ib {
+  position: absolute;
+  top: 18px;
+  right: 16px;
 }
 /* The question a dialog asks before it drops what was typed (components/AppDialog). */
 .hx-dialog-ask {

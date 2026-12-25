@@ -88,6 +88,12 @@
 .hx-table td {
   vertical-align: middle;
 }
+/* As wide as the table reaches past the text (.hx-panel > .hx-table-wrap), so the first column starts under
+   the section's heading. */
+.hx-table th,
+.hx-table td {
+  padding-inline: 14px;
+}
 .hx-name {
   font-family: var(--font-mono);
   font-weight: 500;

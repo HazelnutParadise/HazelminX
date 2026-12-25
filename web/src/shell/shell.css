@@ -247,6 +247,11 @@
   height: auto;
   max-height: none;
   overflow: visible;
+  padding: 8px 12px;
+  border-top: 0;
+}
+.hx-side [data-sidebar="footer"] [data-sidebar="menu"] {
+  width: 100%;
 }
 /* 主機's children (容器、排程、更新): indented under the parent's label, no icon (DESIGN.md 資訊架構). */
 .hx-side .hx-nav-child [data-sidebar="menu-button"] {
@@ -283,8 +288,12 @@
 .hx-main {
   flex: 999 1 560px;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  /* Single column, at most 1080px wide and centred (DESIGN.md Layout). The track centres it, so a child's own
+     margins cannot push it out of line with the others. */
+  display: grid;
+  grid-template-columns: minmax(0, 1080px);
+  justify-content: center;
+  align-content: start;
   gap: 28px;
   margin: 0 10px 10px 0;
   padding: 34px 44px 64px;
@@ -293,15 +302,11 @@
   background: var(--color-kumo-base);
   outline: none;
 }
-/* Single column, at most 1080px wide and centred (DESIGN.md Layout). */
-.hx-main > * {
-  width: 100%;
-  max-width: 1080px;
-  margin-inline: auto;
-}
 /* Wizards (新增、還原) use the narrow 680px column, laid out like the main column. */
 .hx-main > .hx-narrow {
+  width: 100%;
   max-width: 680px;
+  justify-self: center;
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -321,6 +326,9 @@
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.015em;
+  /* A long name without spaces wraps instead of widening the page. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .hx-phead-actions {
   margin-left: auto;
@@ -441,6 +449,9 @@
 }
 
 /* ── Menus ───────────────────────────────────────────────── */
+.hx-menu [role="separator"] {
+  background: var(--hx-edge);
+}
 .hx-menu {
   border: 1px solid var(--hx-edge);
   border-radius: 11px;
@@ -542,7 +553,8 @@
     position: absolute;
     width: 1px;
     height: 1px;
-    overflow: hidden;
+    /* No overflow: hidden: the layout scan would read the text as cut off. */
+    white-space: nowrap;
     clip-path: inset(50%);
   }
   .hx-ib,
@@ -563,6 +575,11 @@
   }
   .hx-phead h1 {
     font-size: 23px;
+  }
+  /* Rows are cards here, and a card has its own frame: it lines up with the text above it. */
+  .hx-panel > .hx-table-wrap:has(> .hx-cards-sm),
+  .hx-panel > * > .hx-table-wrap:has(> .hx-cards-sm) {
+    margin-inline: 0;
   }
   /* The ⋯ menu of a row comes up from the bottom of the screen (DESIGN.md Components). The menu component
      places its popup with inline styles, which only !important overrides. */

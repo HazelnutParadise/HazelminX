@@ -206,7 +206,7 @@ test("the list shows every state, filters by result, and the top bar counts jobs
   const table = page.getByRole("table");
   await expect(table.getByRole("row")).toHaveCount(rows.length + 1);
   await expect(page.getByText("2 件工作正在做，2 件沒有完成。")).toBeVisible();
-  await expect(page.getByRole("link", { name: "進行中的工作 · 2 個工作進行中" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "進行中的工作 · 2 件進行中" })).toBeVisible();
   await expect(table.getByText("第 3 步，共 5 步")).toBeVisible();
   // A kind with no name yet is shown as it is, not hidden.
   await expect(table.getByText("an.unnamed.kind")).toBeVisible();

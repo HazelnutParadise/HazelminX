@@ -49,6 +49,6 @@ describe("TopBar", () => {
 
   it("names the signed-in user on the account button", () => {
     topBar({ user: { name: "tim", role: "擁有者" } });
-    expect(screen.getByRole("button", { name: "tim · 擁有者" })).toHaveTextContent("tim");
+    expect(screen.getByRole("button", { name: "TI · tim · 擁有者" })).toHaveTextContent(/^TI$/);
   });
 });

@@ -637,7 +637,7 @@ function JobPanel({
                 </span>
               )}
             </p>
-            <ol className="hx-steps">
+            <ol className="hx-deploy-steps">
               {(j.steps ?? []).map((s) => (
                 <li key={s.index}>
                   <div className="hx-step-head">

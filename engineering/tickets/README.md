@@ -92,6 +92,8 @@
 | 128 | 控制中心的資料庫拒收型別錯誤的值，檔案與日誌大小不會無限增加 | 基礎建設 | — | [#191](https://github.com/HazelnutParadise/hazelminx/issues/191) |
 | 129 | 使用者看到的介面是靛藍配色，深淺兩種主題的文字都看得清楚 | 設計系統 | — | [#193](https://github.com/HazelnutParadise/hazelminx/issues/193) |
 | 130 | 使用者在已經做好的畫面上看到新的九項側欄與單欄版面 | 設計系統 | 129 | [#194](https://github.com/HazelnutParadise/hazelminx/issues/194) |
+| 131 | 已完成的畫面換成改版後的方向 E：一整塊內容面、手機選單、⋯ 選單與確認框 | 設計系統 | 130 | [#273](https://github.com/HazelnutParadise/hazelminx/issues/273) |
+| 132 | 會動到主機的動作，確認框固定回答四件事 | 設計系統 | 131 | [#274](https://github.com/HazelnutParadise/hazelminx/issues/274) |
 
 ## M2 容器、Compose 與 GitHub
 

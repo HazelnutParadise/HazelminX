@@ -1,5 +1,6 @@
 import { Button } from "@cloudflare/kumo/components/button";
 import { Dialog } from "@cloudflare/kumo/components/dialog";
+import { XIcon } from "@phosphor-icons/react";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { DirtyContext } from "./dialogDirty";
@@ -107,6 +108,9 @@ export function DialogShell({
             </div>
           </div>
         )}
+        <Dialog.Close className="hx-ib hx-dialog-x" disabled={busy} aria-label={t("dialog.dismiss")}>
+          <XIcon size={16} aria-hidden="true" />
+        </Dialog.Close>
       </Dialog>
     </Dialog.Root>
   );

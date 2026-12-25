@@ -204,6 +204,7 @@
   },
   "dialog": {
     "unsaved": "What you typed is not saved.",
+    "dismiss": "Dismiss",
     "keepEditing": "Keep editing",
     "discard": "Close without saving",
     "saveAndClose": "Save and close"
