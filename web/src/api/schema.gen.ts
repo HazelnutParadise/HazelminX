@@ -1324,6 +1324,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/management/v1/nodes/{id}/maintenance-window": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** set when changes that were put off may begin on this host (days 0 for Sunday to 6 for Saturday, start and end as HH:MM in timeZone; an end at or before the start is on the next day), or clear it with a null window; jobs already scheduled keep their approved time; requires If-Match */
+        put: operations["setNodeMaintenanceWindow"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/management/v1/nodes/{id}/metrics/history": {
         parameters: {
             query?: never;
@@ -1416,7 +1433,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** packages with a newer version, from the package lists the host fetched last (listsRefreshedAt; null: never, or the manager does not say); security is what the source says, never guessed from a name; installing, updating and removing go through a change plan of kind host.packages with params nodeId and change (op install, upgrade or remove with names, or upgrade_all); report is null and error says why and when if the host could not be read */
+        /** packages with a newer version, from the package lists the host fetched last (listsRefreshedAt; null: never, or the manager does not say); security is what the source says, never guessed from a name; installing, updating and removing go through a change plan of kind host.packages with params nodeId and change (op install, upgrade or remove with names, or upgrade_all or upgrade_security), and optionally when: window to begin in the host's maintenance window; report is null and error says why and when if the host could not be read */
         get: operations["listNodePackageUpdates"];
         put?: never;
         post?: never;
@@ -3111,6 +3128,10 @@ export interface components {
             /** Format: date-time */
             lastHeartbeatAt?: string;
             node?: string;
+            /** Format: date-time */
+            notAfter?: string;
+            /** Format: date-time */
+            notBefore?: string;
             params?: unknown;
             planSummary?: string;
             planVersion: number;
@@ -3306,6 +3327,9 @@ export interface components {
             affectedServices: components["schemas"]["OnNode"][];
             node: components["schemas"]["Node"];
         };
+        maintenanceWindowRequest: {
+            window: components["schemas"]["Window"];
+        };
         ManifestInput: {
             capabilities: string[];
             name: string;
@@ -3437,6 +3461,7 @@ export interface components {
             id: string;
             machineId: string;
             maintenance: components["schemas"]["Maintenance"];
+            maintenanceWindow: components["schemas"]["Window"];
             name: string;
             os: string;
             pendingSync: string[];
@@ -3605,6 +3630,7 @@ export interface components {
             params: unknown;
             requestedBy: components["schemas"]["Actor"];
             risk: string;
+            schedule?: components["schemas"]["Schedule"];
             state: string;
             summary: string;
             targets: components["schemas"]["Target"][];
@@ -3918,6 +3944,13 @@ export interface components {
             /** Format: int64 */
             warnFullWithinDays: number;
             warnInodesFreePercent: number;
+        };
+        Schedule: {
+            /** Format: date-time */
+            notAfter: string;
+            /** Format: date-time */
+            notBefore: string;
+            timeZone: string;
         };
         Scope: {
             id: string;
@@ -4409,6 +4442,12 @@ export interface components {
             message: string;
             status: string;
             url?: string;
+        };
+        Window: {
+            days: number[];
+            end: string;
+            start: string;
+            timeZone: string;
         };
     };
     responses: never;
@@ -11741,6 +11780,110 @@ export interface operations {
             };
             /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    setNodeMaintenanceWindow: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description "v<version>" from the ETag of the resource as you read it */
+                "If-Match": string;
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["maintenanceWindowRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["nodeResponse"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Precondition Failed: VERSION_MISMATCH */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Precondition Required: VERSION_REQUIRED */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
