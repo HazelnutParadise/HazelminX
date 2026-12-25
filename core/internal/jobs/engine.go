@@ -34,6 +34,10 @@ type Options struct {
 	// out of inodes, say). A non-nil answer fails the job in precheck,
 	// before anything was changed.
 	Precheck func(ctx context.Context, j *Job) *StepError
+	// BeforeScheduled, when set, looks at a scheduled job right before it
+	// begins, long after it was approved. A non-nil answer fails the job
+	// before anything was changed.
+	BeforeScheduled func(ctx context.Context, j *Job) *StepError
 	// ControlGeneration, when set, gives the generation a new job is
 	// stamped with (ENG-010, decision 0040). A job keeps the generation it
 	// was submitted under. Unset, jobs carry 0.
@@ -60,6 +64,8 @@ type Engine struct {
 	running  map[string]int    // kind → running count (budget)
 	admitted map[string]string // jobID → kind, for jobs counted in running
 	inflight map[string]*flight
+	// freed counts how often locks and budget were given back.
+	freed uint64
 	// resumable marks running/verifying/rolling_back jobs that Reconcile
 	// handed back to the loop; other jobs in those states are driven by the
 	// goroutine that put them there.
@@ -74,6 +80,10 @@ type Engine struct {
 type flight struct {
 	cancelRequested bool
 	stepCancel      context.CancelFunc // cancels the current cancellable step
+	// waiting: the job could not begin. freedThen is Engine.freed at that
+	// moment.
+	waiting   bool
+	freedThen uint64
 }
 
 // New creates an engine over the store. Call Register for every kind, then
@@ -172,6 +182,9 @@ func requestHash(req SubmitRequest) (string, error) {
 	if req.ChangePlanID != "" || req.ChangePlanDigest != "" {
 		pl = &plan{req.ChangePlanID, req.ChangePlanDigest}
 	}
+	if (req.NotBefore == nil) != (req.NotAfter == nil) || req.NotBefore != nil && !req.NotAfter.After(*req.NotBefore) {
+		return "", fmt.Errorf("%w: a scheduled job needs a time to begin from and a later one to begin before", ErrInvalidRequest)
+	}
 	canon, err := json.Marshal(struct {
 		Kind      string        `json:"kind"`
 		Params    any           `json:"params"`
@@ -179,7 +192,9 @@ func requestHash(req SubmitRequest) (string, error) {
 		Node      string        `json:"node"`
 		Required  int64         `json:"requiredBytes"`
 		Plan      *plan         `json:"changePlan,omitempty"`
-	}{req.Kind, params, req.Resources, req.Node, req.RequiredBytes, pl})
+		NotBefore *time.Time    `json:"notBefore,omitempty"`
+		NotAfter  *time.Time    `json:"notAfter,omitempty"`
+	}{req.Kind, params, req.Resources, req.Node, req.RequiredBytes, pl, req.NotBefore, req.NotAfter})
 	if err != nil {
 		return "", err
 	}
@@ -260,6 +275,8 @@ func (e *Engine) Submit(ctx context.Context, req SubmitRequest) (job *Job, dedup
 		Reversible:          true,
 		Budget:              e.budgetFor(req.Kind),
 		RequiredBytes:       req.RequiredBytes,
+		NotBefore:           inUTC(req.NotBefore),
+		NotAfter:            inUTC(req.NotAfter),
 	}
 	if err := e.store.CreateJob(ctx, j); err != nil {
 		return nil, false, err
@@ -460,7 +477,8 @@ type RecoverReport struct {
 // active jobs are rebuilt so conflicting work keeps waiting.
 func (e *Engine) Recover(ctx context.Context) (RecoverReport, error) {
 	var rep RecoverReport
-	active, err := e.store.ListJobs(ctx, ListOptions{States: []State{StatePrechecking, StateQueued, StateRunning, StateVerifying, StateRollingBack, StateCancelRequested, StateUnknown}})
+	now := e.now()
+	active, err := e.store.ListJobs(ctx, ListOptions{DueBy: &now, States: []State{StatePrechecking, StateQueued, StateRunning, StateVerifying, StateRollingBack, StateCancelRequested, StateUnknown}})
 	if err != nil {
 		return rep, err
 	}
@@ -565,6 +583,7 @@ func (e *Engine) Reconcile(ctx context.Context, id string, reports []StepReport)
 		return j, nil
 	case !r.Started:
 		cur.ReconcileReruns++
+		cur.Attempts = max(cur.Attempts-1, 0)
 		cur.Status = StepPending
 		cur.StartedAt = nil
 		return j, e.resumeFrom(ctx, j, StateRunning, "executor record shows the step never began; running it")
@@ -666,7 +685,8 @@ func (e *Engine) dispatch(ctx context.Context) {
 	if ctx.Err() != nil {
 		return
 	}
-	pending, err := e.store.ListJobs(ctx, ListOptions{States: []State{StateCreated, StatePrechecking, StateQueued, StateRunning, StateVerifying, StateRollingBack}, Ascending: true})
+	now := e.now()
+	pending, err := e.store.ListJobs(ctx, ListOptions{DueBy: &now, States: []State{StateCreated, StatePrechecking, StateQueued, StateRunning, StateVerifying, StateRollingBack}, Ascending: true})
 	if err != nil {
 		if ctx.Err() == nil {
 			e.opts.Logger.Error("jobs: list pending", "error", err)
@@ -677,7 +697,8 @@ func (e *Engine) dispatch(ctx context.Context) {
 		e.mu.Lock()
 		_, busy := e.inflight[j.ID]
 		waitingForWorker := j.State == StateCreated || j.State == StatePrechecking || j.State == StateQueued || e.resumable[j.ID]
-		if busy || !waitingForWorker {
+		early := j.State == StateQueued && j.NotBefore != nil && e.now().Before(*j.NotBefore)
+		if busy || early || !waitingForWorker {
 			e.mu.Unlock()
 			continue
 		}
@@ -699,8 +720,14 @@ func (e *Engine) drive(ctx context.Context, id string, f *flight) {
 	defer func() {
 		e.mu.Lock()
 		delete(e.inflight, id)
+		// A job that is still waiting has nothing new for the others. Waking
+		// the dispatcher for it would pick it up again at once, over and over.
+		// What it waits for may have been freed while it looked, though.
+		again := !f.waiting || f.freedThen != e.freed
 		e.mu.Unlock()
-		e.nudge()
+		if again {
+			e.nudge()
+		}
 	}()
 	j, err := e.store.GetJob(ctx, id)
 	if err != nil {
@@ -719,7 +746,7 @@ func (e *Engine) drive(ctx context.Context, id string, f *flight) {
 		}
 	}
 	if j.State == StateQueued {
-		if !e.admit(ctx, j, f) {
+		if !e.dueNow(ctx, j, f) || !e.admit(ctx, j, f) {
 			return
 		}
 	}
@@ -811,8 +838,57 @@ func (e *Engine) precheck(ctx context.Context, j *Job, h Handler, f *flight) boo
 		e.finishCancelled(ctx, j, "cancelled after precheck, before anything was changed")
 		return false
 	}
-	e.transition(ctx, j, StateQueued, "waiting for resource locks and budget")
+	reason := "waiting for resource locks and budget"
+	if j.NotBefore != nil {
+		reason = fmt.Sprintf("scheduled: begins between %s and %s", j.NotBefore.Format(time.RFC3339), j.NotAfter.Format(time.RFC3339))
+	}
+	e.transition(ctx, j, StateQueued, reason)
 	return e.save(ctx, j) == nil
+}
+
+// inUTC is t in UTC, as every time in the store is.
+func inUTC(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	u := t.UTC()
+	return &u
+}
+
+// tooLate is the failure of a scheduled job whose time has passed, or nil.
+func (e *Engine) tooLate(j *Job) *StepError {
+	if j.NotAfter == nil || e.now().Before(*j.NotAfter) {
+		return nil
+	}
+	return &StepError{Code: "WINDOW_MISSED", NothingChanged: true, SuggestedActions: []string{"create-a-new-plan"},
+		Summary: fmt.Sprintf("nothing was changed: the job could not begin before its time ended at %s (%s)", j.NotAfter.Format(time.RFC3339), j.StateReason)}
+}
+
+// dueNow reports whether a queued job may begin by its schedule.
+func (e *Engine) dueNow(ctx context.Context, j *Job, f *flight) bool {
+	if j.NotBefore == nil {
+		return true
+	}
+	if e.now().Before(*j.NotBefore) {
+		e.mu.Lock()
+		f.waiting, f.freedThen = true, e.freed
+		e.mu.Unlock()
+		return false
+	}
+	se := e.tooLate(j)
+	if se == nil && e.opts.BeforeScheduled != nil {
+		se = e.opts.BeforeScheduled(ctx, j)
+	}
+	if se == nil {
+		return true
+	}
+	// Cancel may have ended the job meanwhile; it writes under the same lock.
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if !f.cancelRequested && ctx.Err() == nil {
+		e.failPlanning(ctx, j, se)
+	}
+	return false
 }
 
 func (e *Engine) failPlanning(ctx context.Context, j *Job, se *StepError) {
@@ -840,6 +916,7 @@ func (e *Engine) admit(ctx context.Context, j *Job, f *flight) bool {
 	}
 	b := e.budgetFor(j.Kind)
 	if n := e.running[j.Kind]; n >= b.MaxConcurrent {
+		f.waiting, f.freedThen = true, e.freed
 		e.mu.Unlock()
 		reason := fmt.Sprintf("waiting for budget: %d %s job(s) already running (limit %d)", n, j.Kind, b.MaxConcurrent)
 		if j.StateReason != reason {
@@ -849,6 +926,7 @@ func (e *Engine) admit(ctx context.Context, j *Job, f *flight) bool {
 		return false
 	}
 	if by, ok := e.locks.tryAcquire(j.ID, j.Resources); !ok {
+		f.waiting, f.freedThen = true, e.freed
 		e.mu.Unlock()
 		reason := fmt.Sprintf("waiting for resource lock held by job %s", by)
 		if j.StateReason != reason {
@@ -886,6 +964,7 @@ func (e *Engine) releaseLocked(j *Job) {
 	if j.State.IsActive() {
 		return
 	}
+	e.freed++
 	e.locks.release(j.ID)
 	if kind, ok := e.admitted[j.ID]; ok {
 		delete(e.admitted, j.ID)
@@ -912,6 +991,15 @@ func (e *Engine) runSteps(ctx context.Context, j *Job, h Handler, f *flight) boo
 		j.CurrentStep = i
 		if e.syncCancel(ctx, j, f) {
 			e.finishCancelled(ctx, j, fmt.Sprintf("stopped before step %q", step.Name))
+			return false
+		}
+		// A job picked up again after an interruption can be past its time.
+		if se := e.tooLate(j); se != nil && step.Attempts == 0 && len(e.executedSteps(j)) == 0 {
+			step.Status = StepFailed
+			step.Error = se
+			step.Recheck = "blocked: " + se.Summary
+			e.event(ctx, j, Event{Type: EventStepFinished, Step: i, Message: se.Summary})
+			e.failAndMaybeRollback(ctx, j, h, se, nil)
 			return false
 		}
 		// Re-check right before changing anything (ENG-006).

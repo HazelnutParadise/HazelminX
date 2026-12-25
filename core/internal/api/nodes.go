@@ -15,6 +15,7 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
 	"github.com/HazelnutParadise/hazelminx/core/internal/jobs"
 	"github.com/HazelnutParadise/hazelminx/core/internal/nodereg"
+	"github.com/HazelnutParadise/hazelminx/core/internal/window"
 )
 
 // Nodes and enrollment (ticket 019). Nodes are scoped resources (scope kind
@@ -105,6 +106,10 @@ type maintenanceResponse struct {
 	// AffectedServices are the Compose projects last deployed to the node
 	// (NOD-008, ticket 044.2); empty when maintenance ends.
 	AffectedServices []composedeploy.OnNode `json:"affectedServices"`
+}
+
+type maintenanceWindowRequest struct {
+	Window *window.Window `json:"window"`
 }
 
 type powerImpactResponse struct {
@@ -200,6 +205,10 @@ func (s *Server) RegisterNodes(reg *nodereg.Registry) {
 		Summary:    "turn maintenance on (jobs created from now on are refused; unfinished ones are listed and continue) or off (the agent reconnects and declares its capabilities again, then a node.recheck job checks its identity and reads the host's basic values; see maintenance.recheck)",
 		Permission: "nodes:write on the node", Request: maintenanceRequest{},
 		Responses: []Response{{Status: 200, Body: maintenanceResponse{}}}, Errors: []string{CodePrecheckFailed}}), write, h.maintenance)
+	s.handle(p, base, op(Operation{Method: "PUT", Path: base + "/nodes/{id}/maintenance-window", ID: "setNodeMaintenanceWindow",
+		Summary:    "set when changes that were put off may begin on this host (days 0 for Sunday to 6 for Saturday, start and end as HH:MM in timeZone; an end at or before the start is on the next day), or clear it with a null window; jobs already scheduled keep their approved time; requires If-Match",
+		Permission: "host:write on the node", Request: maintenanceWindowRequest{}, Versioned: true,
+		Responses: []Response{{Status: 200, Body: nodeResponse{}, Headers: []string{"ETag"}}}}), s.RequireScoped(iam.ActionHostWrite, nodeScope), h.maintenanceWindow)
 	s.handle(p, base, op(Operation{Method: "GET", Path: base + "/nodes/{id}/power-impact", ID: "getNodePowerImpact",
 		Summary:    "what a restart or a shutdown of this host would cut off: its unfinished jobs, the applications deployed to it, and whether the HazelminX server itself runs there (yes, no, or unknown when either machine-id is missing)",
 		Permission: "nodes:read on the node",
@@ -399,6 +408,35 @@ func (h *nodeRoutes) get(c *gin.Context) {
 	}
 	setETag(c, n.Version)
 	c.JSON(http.StatusOK, out)
+}
+
+func (h *nodeRoutes) maintenanceWindow(c *gin.Context) {
+	var in maintenanceWindowRequest
+	if !bindJSON(c, &in, "body must be JSON with window: an object with days, start, end and timeZone, or null") {
+		return
+	}
+	ver, ok := requireIfMatch(c)
+	if !ok {
+		return
+	}
+	ctx, done := changeCtx(c)
+	defer done()
+	n, err := h.reg.SetMaintenanceWindow(ctx, c.Param("id"), ver, in.Window)
+	if errors.Is(err, nodereg.ErrVersionMismatch) {
+		if cur, gerr := h.reg.GetNode(c.Request.Context(), c.Param("id")); gerr == nil {
+			respond(c, versionConflict(c.Param("id"), cur.Version, map[string]any{"window": cur.MaintenanceWindow}, map[string]any{"window": in.Window}))
+			return
+		}
+	}
+	if !h.changed(c, err) {
+		return
+	}
+	h.auditChange(c, err, "nodes.maintenance-window", "node", n.ID, nodeScopeOf(n.ID), map[string]any{"window": n.MaintenanceWindow})
+	if h.failedAfter(c, err) {
+		return
+	}
+	setETag(c, n.Version)
+	c.JSON(http.StatusOK, nodeResponse{Node: n})
 }
 
 func (h *nodeRoutes) update(c *gin.Context) {

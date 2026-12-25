@@ -44,9 +44,19 @@ const (
 	OpUpgrade    = "upgrade"
 	OpUpgradeAll = "upgrade_all"
 	OpRemove     = "remove"
+	// OpUpgradeSecurity is Core's alone: the plan turns it into an upgrade
+	// of the packages the host says have a security update.
+	OpUpgradeSecurity = "upgrade_security"
+
+	// WhenWindow puts a change off to the host's maintenance window.
+	WhenWindow = "window"
+
+	// checkSecurity is the plan check that lists the packages an
+	// OpUpgradeSecurity stands for.
+	checkSecurity = "security-updates"
 
 	// The executor's limits: packages named in a change, in its plan.
-	maxNames = 100
+	maxNames = 1000
 	maxPlan  = 3000
 	// maxPlanBytes keeps the step below the 1 MiB an agent reads.
 	maxPlanBytes = 512 << 10
@@ -90,6 +100,8 @@ type Service struct {
 	// Wait, ReadGrace and Poll are Verify's; zero means the defaults and
 	// three seconds.
 	Wait, ReadGrace, Poll time.Duration
+	// Now is the clock maintenance windows go by; nil is time.Now.
+	Now func() time.Time
 
 	once          sync.Once
 	views, drafts *hostunits.Slots
@@ -245,13 +257,15 @@ func Binding(c protocol.PackageChange, s Steps) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Params are a plan's and a job's parameters. A caller gives NodeID and
-// Change; the others are filled in when the plan becomes a job.
+// Params are a plan's and a job's parameters. A caller gives NodeID, Change
+// and When; the others are filled in when the plan becomes a job.
 type Params struct {
-	NodeID      string                 `json:"nodeId"`
-	Change      protocol.PackageChange `json:"change"`
-	Steps       *Steps                 `json:"steps,omitempty"`
-	Fingerprint string                 `json:"fingerprint,omitempty"`
+	NodeID string                 `json:"nodeId"`
+	Change protocol.PackageChange `json:"change"`
+	// When is empty for "once approved and executed", or WhenWindow.
+	When        string `json:"when,omitempty"`
+	Steps       *Steps `json:"steps,omitempty"`
+	Fingerprint string `json:"fingerprint,omitempty"`
 }
 
 func parse(raw json.RawMessage) (Params, error) {
@@ -267,12 +281,15 @@ func parse(raw json.RawMessage) (Params, error) {
 		if len(c.Names) == 0 || len(c.Names) > maxNames {
 			return p, fmt.Errorf("%w: change.names holds 1 to %d packages", plans.ErrInvalid, maxNames)
 		}
-	case OpUpgradeAll:
+	case OpUpgradeAll, OpUpgradeSecurity:
 		if len(c.Names) != 0 {
-			return p, fmt.Errorf("%w: upgrade_all names no packages", plans.ErrInvalid)
+			return p, fmt.Errorf("%w: %s names no packages", plans.ErrInvalid, c.Op)
 		}
 	default:
-		return p, fmt.Errorf("%w: change.op is install, upgrade, upgrade_all or remove", plans.ErrInvalid)
+		return p, fmt.Errorf("%w: change.op is install, upgrade, upgrade_all, upgrade_security or remove", plans.ErrInvalid)
+	}
+	if p.When != "" && p.When != WhenWindow {
+		return p, fmt.Errorf("%w: when is left out or %q", plans.ErrInvalid, WhenWindow)
 	}
 	seen := map[string]bool{}
 	for _, n := range c.Names {
@@ -290,6 +307,9 @@ func parse(raw json.RawMessage) (Params, error) {
 func describe(c protocol.PackageChange) string {
 	if c.Op == OpUpgradeAll {
 		return "install all updates"
+	}
+	if c.Op == OpUpgradeSecurity {
+		return "install security updates"
 	}
 	verb := map[string]string{OpInstall: "install ", OpUpgrade: "update ", OpRemove: "remove "}[c.Op]
 	if len(c.Names) > 3 {
@@ -346,16 +366,67 @@ func (k PlanKind) Draft(ctx context.Context, raw json.RawMessage) (*plans.Draft,
 		check("node-active", plans.CheckFailed, "the node is "+n.State+": it takes no work")
 		return d, nil
 	}
-	r, err := k.S.inTurn(ctx, true, n.Fingerprint, protocol.PackageQuestion{Kind: protocol.PackageQuestionSimulate, Change: &p.Change})
-	var f *hostunits.Failure
-	if errors.As(err, &f) {
-		check("simulated", plans.CheckFailed, f.Message, f.Code)
-		return d, nil
+	if p.When == WhenWindow {
+		now := time.Now
+		if k.S.Now != nil {
+			now = k.S.Now
+		}
+		if n.Window == nil {
+			check("maintenance-window", plans.CheckFailed, "this host has no maintenance window; set one first")
+			return d, nil
+		}
+		span, ok := n.Window.Current(now())
+		if !ok {
+			check("maintenance-window", plans.CheckFailed, "the host's maintenance window never opens; set it again")
+			return d, nil
+		}
+		d.Schedule = &plans.Schedule{NotBefore: span.From, NotAfter: span.Until, TimeZone: n.Window.TimeZone}
+		check("maintenance-window", plans.CheckPass, "begins in this window or not at all; once begun, it runs to its end")
 	}
-	if err != nil {
-		return nil, err
+	// ask reports the failure as a check; a nil answer without an error
+	// means the draft ends there.
+	ask := func(q protocol.PackageQuestion) (*protocol.PackageAnswer, error) {
+		r, err := k.S.inTurn(ctx, true, n.Fingerprint, q)
+		var f *hostunits.Failure
+		if errors.As(err, &f) {
+			check("simulated", plans.CheckFailed, f.Message, f.Code)
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		return &r.Answer, nil
 	}
-	sim := r.Answer.Simulation
+	change, secured := p.Change, map[string]bool{}
+	if change.Op == OpUpgradeSecurity {
+		a, err := ask(protocol.PackageQuestion{Kind: protocol.PackageQuestionUpdates})
+		if a == nil {
+			return d, err
+		}
+		var names []string
+		for _, u := range a.Updates.Updates {
+			if u.Security && !secured[u.Name] {
+				secured[u.Name] = true
+				names = append(names, u.Name)
+			}
+		}
+		slices.Sort(names)
+		switch {
+		case len(names) == 0:
+			check("something-to-do", plans.CheckFailed, "the host reports no security update in the package lists it has")
+			return d, nil
+		case len(names) > maxNames, slices.ContainsFunc(names, func(s string) bool { return !ValidName(s) }):
+			check("simulated", plans.CheckFailed, "the host's list of updates cannot be used", hostunits.CodeInvalidReport)
+			return d, nil
+		}
+		change = protocol.PackageChange{Op: OpUpgrade, Names: names}
+		check(checkSecurity, plans.CheckPass, "the packages the host's sources mark as security updates", names...)
+	}
+	answer, err := ask(protocol.PackageQuestion{Kind: protocol.PackageQuestionSimulate, Change: &change})
+	if answer == nil {
+		return d, err
+	}
+	sim := answer.Simulation
 	st, err := steps(sim.Install, sim.Upgrade, sim.Remove)
 	if err != nil {
 		check("simulated", plans.CheckFailed, "the host's answer cannot be used: "+err.Error(), hostunits.CodeInvalidReport)
@@ -391,6 +462,17 @@ func (k PlanKind) Draft(ctx context.Context, raw json.RawMessage) (*plans.Draft,
 	}
 	if len(others) > 0 {
 		check("removes-more", plans.CheckWarning, "packages nobody named are removed with this change", others...)
+	}
+	if p.Change.Op == OpUpgradeSecurity {
+		var more []string
+		for _, s := range slices.Concat(st.Install, st.Upgrade) {
+			if !secured[s.Name] {
+				more = append(more, s.Name)
+			}
+		}
+		if len(more) > 0 {
+			check("more-than-security", plans.CheckWarning, "the security updates need these packages too, which are not security updates themselves", more...)
+		}
 	}
 	if len(sim.Reboot) > 0 {
 		check("restart-needed", plans.CheckWarning, "the host has to be restarted before these take effect; this change does not restart it", sim.Reboot...)
@@ -468,6 +550,13 @@ func (k PlanKind) Job(pl *plans.Plan) (jobs.SubmitRequest, error) {
 	st, err := shown(pl.Changes)
 	if err != nil {
 		return jobs.SubmitRequest{}, fmt.Errorf("%w: %v", plans.ErrPrecheck, err)
+	}
+	if p.Change.Op == OpUpgradeSecurity {
+		i := slices.IndexFunc(pl.Checks, func(c plans.Check) bool { return c.ID == checkSecurity })
+		if i < 0 || len(pl.Checks[i].Evidence) == 0 {
+			return jobs.SubmitRequest{}, fmt.Errorf("%w: the plan names no security updates", plans.ErrPrecheck)
+		}
+		p.Change = protocol.PackageChange{Op: OpUpgrade, Names: pl.Checks[i].Evidence}
 	}
 	p.Steps, p.Fingerprint = &st, pl.Targets[0].Node
 	b, err := json.Marshal(p)

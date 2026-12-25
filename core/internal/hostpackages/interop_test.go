@@ -255,11 +255,16 @@ func TestInteropPackagesOnARealHost(t *testing.T) {
 		return &plans.Plan{Params: b, Targets: d.Targets, Changes: d.Changes, Checks: d.Checks}
 	}
 	n := 0
+	var notBefore *time.Time // puts the next jobs off, as plans.Service does
 	submit := func(pl *plans.Plan) string {
 		t.Helper()
 		n++
 		r, err := PlanKind{svc}.Job(pl)
 		must(err)
+		if notBefore != nil {
+			end := notBefore.Add(time.Hour)
+			r.NotBefore, r.NotAfter = notBefore, &end
+		}
 		r.RequestID, r.Requester = fmt.Sprintf("r%d", n), "user-interop"
 		j, _, err := engine.Submit(ctx, r)
 		must(err)
@@ -301,6 +306,36 @@ func TestInteropPackagesOnARealHost(t *testing.T) {
 	sh("dpkg -r hzx-i-app")
 	if j, text := ended(submit(pl)); j.State != jobs.StateFailed || !strings.Contains(text, "no longer be the approved one") || installed("hzx-i-lib") != "1.0 ii" {
 		t.Fatalf("stale plan: %s", text)
+	}
+
+	// Put off: nothing before its time, then what was approved. The app is
+	// gone and the library is still there.
+	putOff := func(names ...string) string {
+		at := time.Now().Add(4 * time.Second)
+		notBefore = &at
+		defer func() { notBefore = nil }()
+		id := submit(plan(OpInstall, names...))
+		eventually("the job to wait", 3*time.Second, func() bool {
+			j, err := engine.Get(ctx, id)
+			must(err)
+			return j.State == jobs.StateQueued
+		})
+		return id
+	}
+	early := putOff("hzx-i-app")
+	time.Sleep(time.Second)
+	if v := installed("hzx-i-app"); v == "1.0 ii" {
+		t.Fatal("installed before its time")
+	}
+	if j, text := ended(early); j.State != jobs.StateSucceeded || installed("hzx-i-app") != "1.0 ii" || j.StartedAt.Before(*j.NotBefore) {
+		t.Fatalf("put off: %s", text)
+	}
+	// The host changes while the job waits: not what was approved any more.
+	sh("dpkg -r hzx-i-app")
+	stale := putOff("hzx-i-app")
+	sh("dpkg -r hzx-i-lib")
+	if j, text := ended(stale); j.State != jobs.StateFailed || !strings.Contains(text, "no longer be the approved one") || installed("hzx-i-app") == "1.0 ii" {
+		t.Fatalf("changed while waiting: %s", text)
 	}
 
 	marked := func(line string) bool { return strings.Contains(sh("cat "+marks), line) }

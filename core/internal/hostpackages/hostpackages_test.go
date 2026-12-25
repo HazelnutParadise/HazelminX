@@ -14,6 +14,7 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/nodes"
 	"github.com/HazelnutParadise/hazelminx/core/internal/plans"
 	"github.com/HazelnutParadise/hazelminx/core/internal/protocol"
+	"github.com/HazelnutParadise/hazelminx/core/internal/window"
 )
 
 func ptr[T any](v T) *T { return &v }
@@ -39,6 +40,9 @@ type fake struct {
 	action  nodes.Action
 	stepErr error
 	record  jobs.StepReport
+	updates []protocol.PackageUpdate
+	window  *window.Window
+	now     time.Time
 }
 
 func (f *fake) RequestPackages(_ context.Context, _ string, _ protocol.ExecutorGrant, q protocol.PackageQuestion) (*protocol.PackagesReport, error) {
@@ -49,7 +53,9 @@ func (f *fake) RequestPackages(_ context.Context, _ string, _ protocol.ExecutorG
 		return nil, err
 	}
 	r := &protocol.PackagesReport{}
-	if q.Kind == protocol.PackageQuestionState {
+	if q.Kind == protocol.PackageQuestionUpdates && f.updates != nil {
+		r.Answer.Updates = &protocol.PackageUpdates{Manager: "apt", Updates: f.updates}
+	} else if q.Kind == protocol.PackageQuestionState {
 		r.Answer.State = &f.states[0]
 		if len(f.states) > 1 {
 			f.states = f.states[1:]
@@ -76,11 +82,11 @@ func (f *fake) Reconcile(context.Context, *jobs.Job, *jobs.Step) (jobs.StepRepor
 }
 
 func (f *fake) service() *Service {
-	return &Service{Hub: f, Grants: f, Steps: f, Poll: time.Millisecond, ReadGrace: 50 * time.Millisecond, Node: func(_ context.Context, id string) (hostunits.Node, error) {
+	return &Service{Hub: f, Grants: f, Steps: f, Poll: time.Millisecond, ReadGrace: 50 * time.Millisecond, Now: func() time.Time { return f.now }, Node: func(_ context.Context, id string) (hostunits.Node, error) {
 		if id != "nod_1" {
 			return hostunits.Node{}, hostunits.ErrNoNode
 		}
-		return hostunits.Node{ID: id, Name: "hazel-tw-01", Fingerprint: "fp", State: "active"}, nil
+		return hostunits.Node{ID: id, Name: "hazel-tw-01", Fingerprint: "fp", State: "active", Window: f.window}, nil
 	}}
 }
 
@@ -348,5 +354,68 @@ func TestANodeAnswersWhatWasAsked(t *testing.T) {
 	var fl *hostunits.Failure
 	if _, err := f.service().View(context.Background(), "fp", protocol.PackageQuestion{Kind: protocol.PackageQuestionUpdates}); !errors.As(err, &fl) || fl.Code != hostunits.CodeInvalidReport {
 		t.Fatalf("%v", err)
+	}
+}
+
+const securityOnly = `{"nodeId":"nod_1","change":{"op":"upgrade_security"}}`
+
+// SYS-003: the host's mark decides, not the name, and what the security
+// updates pull in besides is pointed out.
+func TestOnlySecurityUpdatesGoByTheHostsMark(t *testing.T) {
+	f := &fake{updates: []protocol.PackageUpdate{{Name: "zlib1g", Security: true}, {Name: "security-tools", Security: false}, {Name: "openssl", Security: true}, {Name: "openssl", Security: true}},
+		sim: protocol.PackageSimulation{Manager: "apt", Upgrade: []protocol.PackageStep{step("openssl", "3.5.1-1", "3.5.4-1"), step("zlib1g", "1", "2"), step("libc6", "2.41", "2.42")}, Services: []string{}}}
+	d := draft(t, f, securityOnly)
+	last := f.asked[len(f.asked)-1]
+	if last.Kind != protocol.PackageQuestionSimulate || last.Change.Op != OpUpgrade || !slices.Equal(last.Change.Names, []string{"openssl", "zlib1g"}) {
+		t.Fatalf("the host was asked for %+v", last.Change)
+	}
+	if got := checks(d); got != "security-updates=pass disk-space=pass more-than-security=warning" || !slices.Equal(d.Checks[2].Evidence, []string{"libc6"}) {
+		t.Fatalf("checks %s %+v", got, d.Checks)
+	}
+	// The job is the upgrade the plan stands for.
+	b, _ := json.Marshal(d.Changes)
+	pl := &plans.Plan{Params: json.RawMessage(securityOnly), Targets: []plans.Target{{Node: "fp"}}, Checks: d.Checks}
+	if err := json.Unmarshal(b, &pl.Changes); err != nil {
+		t.Fatal(err)
+	}
+	r, err := PlanKind{f.service()}.Job(pl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := (Handler{f.service()}).Execute(context.Background(), &jobs.Job{Kind: Kind, Params: r.Params, Node: r.Node}, &jobs.Step{}, &reporter{}); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := steps(nil, f.sim.Upgrade, nil)
+	if f.binding != Binding(protocol.PackageChange{Op: OpUpgrade, Names: []string{"openssl", "zlib1g"}}, want) {
+		t.Fatal("the grant is not bound to the upgrade of the security updates")
+	}
+	pl.Checks = nil
+	if _, err := (PlanKind{f.service()}).Job(pl); !errors.Is(err, plans.ErrPrecheck) {
+		t.Fatalf("a plan without its list became a job: %v", err)
+	}
+	for name, u := range map[string][]protocol.PackageUpdate{"something-to-do=failed": {{Name: "vim"}}, "simulated=failed": {{Name: "-o", Security: true}}} {
+		if got := checks(draft(t, &fake{updates: u}, securityOnly)); got != name {
+			t.Errorf("%+v: %s", u, got)
+		}
+	}
+}
+
+func TestAWindowedPlanSaysWhenItMayBegin(t *testing.T) {
+	const windowed = `{"nodeId":"nod_1","change":{"op":"install","names":["nginx"]},"when":"window"}`
+	f := nginx()
+	if d := draft(t, f, windowed); checks(d) != "maintenance-window=failed" || d.Schedule != nil {
+		t.Fatalf("no window set: %s", checks(d))
+	}
+	f.window = &window.Window{Days: []int{5}, Start: "22:00", End: "04:00", TimeZone: "Asia/Taipei"}
+	f.now = time.Date(2026, 12, 25, 10, 0, 0, 0, time.UTC)
+	d := draft(t, f, windowed)
+	if s := d.Schedule; s == nil || !s.NotBefore.Equal(f.now.Add(4*time.Hour)) || !s.NotAfter.Equal(f.now.Add(10*time.Hour)) || s.TimeZone != "Asia/Taipei" {
+		t.Fatalf("schedule %+v", d.Schedule)
+	}
+	if d := draft(t, f, installNginx); d.Schedule != nil {
+		t.Fatal("a plan nobody put off was put off")
+	}
+	if _, err := (PlanKind{f.service()}).Draft(context.Background(), json.RawMessage(strings.Replace(windowed, `"window"`, `"later"`, 1))); !errors.Is(err, plans.ErrInvalid) {
+		t.Fatalf("when: %v", err)
 	}
 }

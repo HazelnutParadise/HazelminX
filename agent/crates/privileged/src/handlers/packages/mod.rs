@@ -38,7 +38,7 @@ pub const MAX_FOUND: usize = 100;
 /// Dependencies, versions or sources listed for one answer.
 pub const MAX_LISTED: usize = 500;
 /// Packages one change may name.
-pub const MAX_NAMES: usize = 100;
+pub const MAX_NAMES: usize = 1000;
 /// Characters kept of a summary.
 const MAX_SUMMARY: usize = 200;
 /// Characters kept of a package manager's own error text.
@@ -103,7 +103,9 @@ impl TryFrom<Vec<PackageName>> for PackageNames {
     type Error = crate::params::ParamError;
     fn try_from(names: Vec<PackageName>) -> Result<Self, Self::Error> {
         if names.is_empty() || names.len() > MAX_NAMES {
-            return Err(Self::Error::new("a package change names 1 to 100 packages"));
+            return Err(Self::Error::new(
+                "a package change names 1 to 1000 packages",
+            ));
         }
         if names.iter().collect::<BTreeSet<_>>().len() != names.len() {
             return Err(Self::Error::new("a package is named twice"));

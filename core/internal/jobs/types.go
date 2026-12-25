@@ -91,10 +91,14 @@ type SubmitRequest struct {
 	// Labels say what the job is about beyond its node (LabelProject, …).
 	// Only the feature that submits the job sets them: a request body
 	// cannot, or a job could be filed under someone else's project.
-	Labels              map[string]string `json:"-"`
-	ChangePlanID        string            `json:"-"`
-	ChangePlanDigest    string            `json:"-"`
-	RequiredPermissions []string          `json:"-"`
+	Labels           map[string]string `json:"-"`
+	ChangePlanID     string            `json:"-"`
+	ChangePlanDigest string            `json:"-"`
+	// NotBefore and NotAfter put the job off (ticket 021.5): it changes
+	// nothing before the first, and does not begin once the second has come.
+	NotBefore           *time.Time `json:"-"`
+	NotAfter            *time.Time `json:"-"`
+	RequiredPermissions []string   `json:"-"`
 }
 
 // Label keys of Job.Labels.
@@ -146,7 +150,8 @@ type Step struct {
 	// WaitReason explains why a requested cancel is still waiting on this step.
 	WaitReason string `json:"waitReason,omitempty"`
 	// Attempts counts how many times the step started executing, including
-	// attempts whose outcome reconciliation later reset.
+	// attempts whose outcome reconciliation later reset, but not one the
+	// executor says never began.
 	Attempts   int        `json:"attempts,omitempty"`
 	StartedAt  *time.Time `json:"startedAt,omitempty"`
 	FinishedAt *time.Time `json:"finishedAt,omitempty"`
@@ -254,6 +259,11 @@ type Job struct {
 	// recorded, not enforced here.
 	RequiredPermissions []string `json:"requiredPermissions,omitempty"`
 
+	// NotBefore and NotAfter bound when a scheduled job may begin; one that
+	// began in time runs to its end.
+	NotBefore *time.Time `json:"notBefore,omitempty"`
+	NotAfter  *time.Time `json:"notAfter,omitempty"`
+
 	State State `json:"state"`
 	// StateReason is the plain-language reason for the current state
 	// (why it is queued, why cancel is waiting, why it is unknown).
@@ -348,7 +358,9 @@ type ListOptions struct {
 	Project string
 	// Search: only jobs whose commit label starts with this text or whose
 	// ref label contains it, without regard to case. No wildcards.
-	Search    string
+	Search string
+	// DueBy, when set, leaves out queued jobs scheduled to begin after it.
+	DueBy     *time.Time
 	Limit     int
 	Ascending bool
 	Page      paging.Query

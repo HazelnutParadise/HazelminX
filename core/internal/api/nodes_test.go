@@ -169,6 +169,28 @@ func TestNodeEnrollmentAndLifecycleOverTheAPI(t *testing.T) {
 		t.Fatalf("search: %d %s", l.Code, l.Raw)
 	}
 
+	// The maintenance window (SYS-003): set, refused when stale or wrong, cleared.
+	winPath, winTag := "/management/v1/nodes/"+id+"/maintenance-window", p.Hdr.Get("ETag")
+	win := map[string]any{"window": map[string]any{"days": []int{0, 6}, "start": "22:00", "end": "04:00", "timeZone": "Asia/Taipei"}}
+	if r := owner.do(http.MethodPut, winPath, win, nil); r.Code != http.StatusPreconditionRequired {
+		t.Fatalf("window without If-Match: %d", r.Code)
+	}
+	w := owner.do(http.MethodPut, winPath, win, map[string]string{"If-Match": winTag})
+	if w.Code != 200 || obj(obj(w.Body["node"])["maintenanceWindow"])["start"] != "22:00" {
+		t.Fatalf("window: %d %s", w.Code, w.Raw)
+	}
+	if r := owner.do(http.MethodPut, winPath, win, map[string]string{"If-Match": winTag}); r.Code != http.StatusPreconditionFailed {
+		t.Fatalf("stale window: %d", r.Code)
+	}
+	winTag = w.Hdr.Get("ETag")
+	bad := map[string]any{"window": map[string]any{"days": []int{0}, "start": "22:00", "end": "04:00", "timeZone": "Mars/Base"}}
+	if r := owner.do(http.MethodPut, winPath, bad, map[string]string{"If-Match": winTag}); r.Code/100 != 4 {
+		t.Fatalf("bad window: %d %s", r.Code, r.Raw)
+	}
+	if r := owner.do(http.MethodPut, winPath, map[string]any{"window": nil}, map[string]string{"If-Match": winTag}); r.Code != 200 || obj(r.Body["node"])["maintenanceWindow"] != nil {
+		t.Fatalf("clear window: %d %s", r.Code, r.Raw)
+	}
+
 	m := owner.do(http.MethodPut, "/management/v1/nodes/"+id+"/maintenance", map[string]any{"enabled": true, "reason": "disk swap"}, nil)
 	if m.Code != 200 || obj(obj(m.Body["node"])["maintenance"])["enabled"] != true {
 		t.Fatalf("maintenance: %d %s", m.Code, m.Raw)

@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -66,7 +67,7 @@ func TestHostPackagesAreScopedToTheNode(t *testing.T) {
 		if err != nil {
 			return hostunits.Node{}, hostunits.ErrNoNode
 		}
-		return hostunits.Node{ID: n.ID, Name: n.Name, Fingerprint: n.Fingerprint, State: n.State}, nil
+		return hostunits.Node{ID: n.ID, Name: n.Name, Fingerprint: n.Fingerprint, State: n.State, Window: n.MaintenanceWindow}, nil
 	}}
 	ph.srv.RegisterHostPackages(reg, svc)
 	if err := ph.plans.Register(hostpackages.PlanKind{S: svc}); err != nil {
@@ -146,5 +147,45 @@ func TestHostPackagesAreScopedToTheNode(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("the approved plan sent nothing")
+	}
+
+	// SYS-003: the same change put off to the host's window. The operator of
+	// another node cannot set it; the plan and the job say when; nothing is
+	// sent before then.
+	at := ph.now().Add(12 * time.Hour)
+	win := map[string]any{"window": map[string]any{"days": []int{0, 1, 2, 3, 4, 5, 6}, "start": at.Format("15:04"), "end": at.Add(time.Hour).Format("15:04"), "timeZone": "UTC"}}
+	put := func(c *client, node string) resp {
+		tag := ph.owner.do(http.MethodGet, "/management/v1/nodes/"+node, nil, nil).Hdr.Get("ETag")
+		return c.do(http.MethodPut, "/management/v1/nodes/"+node+"/maintenance-window", win, map[string]string{"If-Match": tag})
+	}
+	if r := put(opB, a); r.Code/100 != 4 {
+		t.Fatalf("another node's window: %d %s", r.Code, r.Raw)
+	}
+	if r := put(viewB, b); r.Code/100 != 4 {
+		t.Fatalf("a viewer set the window: %d %s", r.Code, r.Raw)
+	}
+	if r := put(opB, b); r.Code != 200 {
+		t.Fatalf("window: %d %s", r.Code, r.Raw)
+	}
+	later := plan(b)
+	later["params"].(map[string]any)["when"] = "window"
+	r = opB.do(http.MethodPost, plansPath, later, nil)
+	p = planOf(r)
+	when := at.Truncate(time.Minute).Format(time.RFC3339)
+	if r.Code != http.StatusCreated || obj(p["schedule"])["notBefore"] != when {
+		t.Fatalf("scheduled plan: %d %s", r.Code, r.Raw)
+	}
+	id, digest = p["id"].(string), p["digest"].(string)
+	if r := opB.do(http.MethodPost, plansPath+"/"+id+"/approve", map[string]any{"digest": digest}, nil); r.Code != 200 {
+		t.Fatalf("approve: %d %s", r.Code, r.Raw)
+	}
+	r = opB.do(http.MethodPost, plansPath+"/"+id+"/execute", map[string]any{"digest": digest, "requestId": "u2"}, nil)
+	if r.Code != http.StatusAccepted {
+		t.Fatalf("execute: %d %s", r.Code, r.Raw)
+	}
+	time.Sleep(200 * time.Millisecond)
+	list := ph.owner.do(http.MethodGet, "/management/v1/jobs", nil, nil)
+	if len(sent) != 0 || !strings.Contains(list.Raw, `"notBefore":"`+when+`"`) {
+		t.Fatalf("sent %d before the time; jobs %s", len(sent), list.Raw)
 	}
 }

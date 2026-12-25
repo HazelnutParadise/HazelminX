@@ -18,6 +18,6 @@ func unitNode(get func(ctx context.Context, id string) (nodereg.Node, error)) fu
 		if err != nil {
 			return hostunits.Node{}, err
 		}
-		return hostunits.Node{ID: n.ID, Name: n.Name, Fingerprint: n.Fingerprint, State: n.State}, nil
+		return hostunits.Node{ID: n.ID, Name: n.Name, Fingerprint: n.Fingerprint, State: n.State, Window: n.MaintenanceWindow}, nil
 	}
 }

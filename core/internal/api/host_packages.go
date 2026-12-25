@@ -92,7 +92,7 @@ func (s *Server) RegisterHostPackages(reg *nodereg.Registry, svc *hostpackages.S
 			Params: params, Responses: []Response{{Status: 200, Body: res}}}, s.RequireScoped(iam.ActionHostRead, nodeScope), h)
 	}
 	mount("/updates", "listNodePackageUpdates",
-		"packages with a newer version, from the package lists the host fetched last (listsRefreshedAt; null: never, or the manager does not say); security is what the source says, never guessed from a name; installing, updating and removing go through a change plan of kind host.packages with params nodeId and change (op install, upgrade or remove with names, or upgrade_all)",
+		"packages with a newer version, from the package lists the host fetched last (listsRefreshedAt; null: never, or the manager does not say); security is what the source says, never guessed from a name; installing, updating and removing go through a change plan of kind host.packages with params nodeId and change (op install, upgrade or remove with names, or upgrade_all or upgrade_security), and optionally when: window to begin in the host's maintenance window",
 		nil, hostPackageUpdatesResponse{}, view(protocol.PackageQuestion{Kind: protocol.PackageQuestionUpdates},
 			func(a protocol.PackageAnswer, at *time.Time, f *hostunits.Failure) any {
 				return hostPackageUpdatesResponse{a.Updates, at, f}
