@@ -108,6 +108,8 @@ ledger_dir = "/var/lib/hazelminx/ledger"                    # 主機變更帳本
 | `unit_list` | 無 | `host.services.read` | 服務與計時器：狀態、開機啟用、支援哪些動作、計時器下次與上次執行（UTC）。別名算在本名那一筆，範本不列；最多 2000 個，超過的數量寫在 `skipped` |
 | `unit_inspect` | `unit` | `host.services.read` | 一個單元的狀態、設定檔位置與相依。`also_stops` 是停掉它時會一起停的執行中單元，包含間接的 |
 | `unit_control` | `unit`（`.service`、`.timer` 或 `.socket`）、`verb`：`start`、`stop`、`restart`、`reload`、`enable`、`disable` | `host.services.manage`，授權綁定單元與動作 | 執行一個 `systemctl` 動作再重讀狀態，結果以 systemd 回報的為準。先問 systemd 這個名字的本名再檢查，所以別名繞不過去。單元不支援的動作、會改變電源狀態的單元、會停掉 HazelminX 自己的服務（包含經由相依）時拒絕，不送出 |
+| `unit_config_read` | `unit` | `host.services.configure` | 單元的設定檔與內容，包含 HazelminX 自己加的那一份。內容可能有密碼，所以要和修改相同的權限 |
+| `unit_config_write` | `unit`、`expected`（原檔的 SHA-256 或 `null`）、`content`（整份新內容，`null` 是移除） | `host.services.configure`，授權綁定單元、原檔與新內容的雜湊 | 只寫 `/etc/systemd/system/<單元名>.d/90-hazelminx.conf`。原檔雜湊不符就拒絕。先在暫存目錄用 `systemd-analyze verify` 檢查，systemd 有新的抱怨就不寫入。寫入後 `daemon-reload`，單元載入不了就放回原檔。不重啟服務 |
 | `host_power` | `mode`：`reboot` 或 `poweroff`，沒有其他參數 | `host.power` | `systemctl reboot` 或 `systemctl poweroff`。systemd 只是接受要求就回覆，回答的 `requested: true` 不代表主機已經重啟；帳本記在 `reboot.target`／`poweroff.target` 上 |
 | `ledger_export` | `after_seq`、`limit`（選填，上限 500）、`max_bytes`（選填） | `host.ledger.read` | 回傳 `after_seq` 之後的帳本原始行，給 Core 保存副本；有 `max_bytes` 時，行加起來超過就提早停（至少一行） |
 

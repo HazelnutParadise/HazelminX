@@ -113,7 +113,7 @@ func TestInteropUnitsOnARealHost(t *testing.T) {
 	unitFile("hzx-i-broken.service", "[Service]\nType=oneshot\nExecStart=/bin/false\n")
 	sh("systemctl daemon-reload; systemctl start hzx-i-app.service")
 	t.Cleanup(func() {
-		sh("systemctl disable --now hzx-i-base.service hzx-i-app.service; rm -f /etc/systemd/system/hzx-i-*.service; systemctl daemon-reload; systemctl reset-failed")
+		sh("systemctl disable --now hzx-i-base.service hzx-i-app.service; rm -rf /etc/systemd/system/hzx-i-*.service /etc/systemd/system/hzx-i-base.service.d; systemctl daemon-reload; systemctl reset-failed")
 	})
 
 	sec := &memSecrets{vals: map[string][]byte{}}
@@ -179,11 +179,12 @@ func TestInteropUnitsOnARealHost(t *testing.T) {
 	st, err := store.Open(ctx, filepath.Join(work, "core.db"))
 	must(err)
 	t.Cleanup(func() { st.Close() })
-	svc := &Service{Hub: hub, Grants: issuer, Steps: nodes.NewStepRunner(hub), Node: func(context.Context, string) (Node, error) {
+	svc := &Service{Hub: hub, Grants: issuer, Steps: nodes.NewStepRunner(hub), Vault: sec, Node: func(context.Context, string) (Node, error) {
 		return Node{ID: "nod_1", Name: "host", Fingerprint: fp, State: "active"}, nil
 	}}
 	engine := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{PollInterval: 10 * time.Millisecond})
 	must(engine.Register(Handler{svc}))
+	must(engine.Register(ConfigHandler{svc}))
 	engine.Start(ctx)
 	t.Cleanup(engine.Stop)
 
@@ -248,6 +249,88 @@ func TestInteropUnitsOnARealHost(t *testing.T) {
 			t.Fatalf("after %s %s systemd says %q", step.verb, step.unit, got)
 		}
 	}
+	// SYS-005: settings are checked, written, kept and put back; the unit is
+	// never restarted for it.
+	const own = "/etc/systemd/system/hzx-i-base.service.d/90-hazelminx.conf"
+	save := func(expected, content *string) (json.RawMessage, error) {
+		id, _, err := svc.SaveDraft(ctx, Node{ID: "nod_1", Fingerprint: fp}, "hzx-i-base.service", Settings{Expected: expected, Content: content}, "u")
+		b, _ := json.Marshal(ConfigParams{NodeID: "nod_1", Unit: "hzx-i-base.service", Draft: id})
+		return b, err
+	}
+	apply := func(raw json.RawMessage) (*jobs.Job, string) {
+		t.Helper()
+		n++
+		req, err := ConfigPlanKind{svc}.Job(&plans.Plan{Params: raw, Targets: []plans.Target{{Node: fp}}})
+		must(err)
+		req.RequestID, req.Requester = fmt.Sprintf("r%d", n), "user-interop"
+		sub, _, err := engine.Submit(ctx, req)
+		must(err)
+		var j *jobs.Job
+		eventually("settings job", func() bool {
+			j, err = engine.Get(ctx, sub.ID)
+			must(err)
+			return j.State == jobs.StateSucceeded || j.State == jobs.StateFailed || j.State == jobs.StateNeedsAttention
+		})
+		b, _ := json.Marshal(j)
+		return j, string(b)
+	}
+	pid := sh("systemctl show -p MainPID --value hzx-i-base")
+	first := "[Service]\nNice=5\nEnvironment=HZX_A=hunter2 \\\n # not the end\n \"HZX_B=b c\" HZX_C=1\n"
+	raw, err := save(nil, &first)
+	must(err)
+	d, err := ConfigPlanKind{svc}.Draft(ctx, raw)
+	must(err)
+	if len(failed(d)) != 0 {
+		t.Fatalf("plan: %+v", d.Checks)
+	}
+	j, text := apply(raw)
+	if j.State != jobs.StateSucceeded || strings.Contains(text+logs.b.String(), "hunter2") {
+		t.Fatalf("good settings, or the password is in the job or a log: %s\n%s", text, logs.b.String())
+	}
+	if got := sh("cat " + own); got != strings.TrimSpace(first) {
+		t.Fatalf("on the host: %q", got)
+	}
+	if got := sh("systemctl show -p Nice --value hzx-i-base; systemctl show -p MainPID --value hzx-i-base"); got != "5\n"+pid {
+		t.Fatalf("after the change: %q, started as %s", got, pid)
+	}
+	// systemd reads the variables this package names in the plan.
+	env := sh("systemctl show -p Environment --value hzx-i-base")
+	if got := fmt.Sprint(names(env)); got != "[HZX_A HZX_B HZX_C]" || !slices.ContainsFunc(d.Changes, func(c plans.Change) bool { return c.Path == "Service.Environment[HZX_A, HZX_B, HZX_C]" }) {
+		t.Fatalf("systemd says %q, the plan %+v", env, d.Changes)
+	}
+	// Settings systemd does not take never reach /etc.
+	sum, bad := shaOf(first), "[Service]\nNice=5\nExecStartPre=relative/path\n"
+	raw, err = save(&sum, &bad)
+	must(err)
+	if j, text := apply(raw); j.State == jobs.StateSucceeded || !strings.Contains(text, "does not accept") || sh("cat "+own) != strings.TrimSpace(first) {
+		t.Fatalf("bad settings: %s", text)
+	}
+	// Somebody edits the file after the plan was approved.
+	second := "[Service]\nNice=7\n"
+	raw, err = save(&sum, &second)
+	must(err)
+	theirs := "[Service]\nNice=9\n"
+	must(os.WriteFile(own, []byte(theirs), 0o644))
+	if j, text := apply(raw); j.State == jobs.StateSucceeded || !strings.Contains(text, "changed by somebody else") || sh("cat "+own) != strings.TrimSpace(theirs) {
+		t.Fatalf("over another edit: %s", text)
+	}
+	if _, err := save(&sum, &second); !errors.Is(err, ErrChangedOnHost) {
+		t.Fatalf("draft over another edit: %v", err)
+	}
+	// Taking it away; what was there is kept where the job says.
+	sum = shaOf(theirs)
+	raw, err = save(&sum, nil)
+	must(err)
+	j, text = apply(raw)
+	if j.State != jobs.StateSucceeded || !strings.Contains(text, "backup:"+base) {
+		t.Fatalf("removal: %s", text)
+	}
+	if got := sh("ls " + own + "; cat " + base + "/ledger/backups/" + sum); !strings.Contains(got, "No such file") || !strings.Contains(got, "Nice=9") {
+		t.Fatalf("after the removal: %q", got)
+	}
+	if got := sh("systemctl show -p MainPID --value hzx-i-base"); got != pid {
+		t.Fatalf("the unit was restarted: %s, was %s", got, pid)
+	}
 	// People who may only read cannot use up the executor's slots: work still
 	// gets through while many of them read at once.
 	stop, readers := make(chan struct{}), sync.WaitGroup{}
@@ -277,7 +360,7 @@ func TestInteropUnitsOnARealHost(t *testing.T) {
 		t.Fatalf("%d of 10 jobs failed while others were reading", refused)
 	}
 	// A start that fails is a failed job that says why.
-	j := do("hzx-i-broken.service", VerbStart)
+	j = do("hzx-i-broken.service", VerbStart)
 	b, _ := json.Marshal(j)
 	if j.State == jobs.StateSucceeded || !strings.Contains(string(b), "UNIT_ACTION_FAILED") || !strings.Contains(string(b), "failed (failed)") {
 		t.Fatalf("broken unit: %s", b)
