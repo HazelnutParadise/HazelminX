@@ -218,8 +218,15 @@ impl Lines {
     }
 }
 
+/// A line that was written over again and again, as progress is, counts as
+/// its last state: without the carriage returns it would be every state at
+/// once.
 fn clean(b: &[u8]) -> String {
     String::from_utf8_lossy(b)
+        .trim_end_matches('\r')
+        .rsplit('\r')
+        .next()
+        .unwrap_or("")
         .chars()
         .filter(|c| *c == '\t' || !c.is_control())
         .take(MAX_LOG_LINE)
@@ -417,6 +424,10 @@ mod tests {
     #[test]
     fn output_becomes_clean_lines() {
         let mut l = Lines::default();
+        assert_eq!(
+            l.push(b"(Reading 5%\r(Reading done.\r\nUnpacking\r\n"),
+            ["(Reading done.", "Unpacking"]
+        );
         assert_eq!(l.push(b"a\x1b[1mb\nc"), vec!["a[1mb".to_string()]);
         assert_eq!(l.push(b"d\n"), vec!["cd".to_string()]);
         assert_eq!(l.push(b"tail"), Vec::<String>::new());

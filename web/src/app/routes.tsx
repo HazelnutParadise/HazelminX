@@ -15,9 +15,11 @@ import { CallbackPage } from "../github/CallbackPage";
 import { NewFromGitHubPage } from "../github/NewFromGitHubPage";
 import { CALLBACK_PATH, PICK_REPO_PATH } from "../github/paths";
 import { ActivityPage } from "../jobs/ActivityPage";
+import { OldJobAddress } from "../jobs/OldJobAddress";
 import { INVITE_PATH } from "../members/api";
 import { InvitePage } from "../members/InvitePage";
 import { SettingsPage } from "../settings/SettingsPage";
+import { UpdatesPage } from "../packages/UpdatesPage";
 import { AppShell } from "../shell/AppShell";
 import { SessionFallback } from "../shell/SessionFallback";
 import { NotFound } from "../shell/NotFound";
@@ -57,6 +59,7 @@ export const routes: RouteObject[] = [
                 p.key !== "nodes" &&
                 p.key !== "projects" &&
                 p.key !== "settings" &&
+                p.key !== "updates" &&
                 p.key !== "activity",
             )
             .map((p) =>
@@ -65,6 +68,7 @@ export const routes: RouteObject[] = [
                 : { path: p.path.slice(1) + "/*", element: <PageShell page={p.key} /> },
             ),
           { path: PAGES.accountSecurity.path.slice(1) + "/*", element: <AccountSecurityPage /> },
+          { path: PAGES.updates.path.slice(1), element: <UpdatesPage /> },
           { path: PAGES.activity.path.slice(1), element: <ActivityPage /> },
           { path: `${PAGES.activity.path.slice(1)}/approvals`, element: <ActivityPage tab="approvals" /> },
           { path: PAGES.nodes.path.slice(1), element: <NodesPage /> },
@@ -88,6 +92,7 @@ export const routes: RouteObject[] = [
                 },
               ]
             : []),
+          { path: "jobs/:id", element: <OldJobAddress /> },
           // Old direction-B addresses (decision 0037) land on their new page instead of 找不到頁面.
           ...Object.entries(LEGACY_REDIRECTS).map(([from, to]) => ({
             path: from.slice(1) + "/*",

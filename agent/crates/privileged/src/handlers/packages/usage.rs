@@ -252,40 +252,46 @@ async fn rpm_files(runner: &dyn CommandRunner, names: &BTreeSet<&str>) -> Option
 }
 
 /// Packages of the change whose new version is in full use only after the
-/// host restarts: the kernel, its firmware, and what every program on the
-/// host has loaded. The list is that of `dnf needs-restarting -r`, with
-/// Debian's names for the same things.
+/// host restarts.
 pub fn needs_reboot(steps: &[&PackageStep]) -> Vec<String> {
     let mut out: Vec<String> = steps
         .iter()
-        .filter(|s| s.to.is_some())
-        .map(|s| s.name.split(':').next().unwrap_or(&s.name))
-        .filter(|n| {
-            matches!(
-                *n,
-                "kernel"
-                    | "kernel-core"
-                    | "kernel-rt"
-                    | "kernel-rt-core"
-                    | "glibc"
-                    | "libc6"
-                    | "linux-firmware"
-                    | "systemd"
-                    | "dbus"
-                    | "dbus-broker"
-                    | "dbus-daemon"
-                    | "microcode_ctl"
-                    | "intel-microcode"
-                    | "amd64-microcode"
-            ) || n
-                .strip_prefix("linux-image-")
-                .is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()))
-        })
-        .map(str::to_string)
+        .filter(|s| s.to.is_some() && restarts_host(&s.name))
+        .map(|s| bare(&s.name).to_string())
         .collect();
     out.sort();
     out.dedup();
     out
+}
+
+/// The kernel, its firmware, and what every program on the host has loaded.
+/// The list is that of `dnf needs-restarting -r`, with Debian's names for the
+/// same things. apt names an update of the kernel after the package that
+/// brings it (`linux-image-amd64`): the versioned one is new, not updated.
+pub fn restarts_host(name: &str) -> bool {
+    let n = bare(name);
+    matches!(
+        n,
+        "kernel"
+            | "kernel-core"
+            | "kernel-rt"
+            | "kernel-rt-core"
+            | "glibc"
+            | "libc6"
+            | "linux-firmware"
+            | "systemd"
+            | "dbus"
+            | "dbus-broker"
+            | "dbus-daemon"
+            | "microcode_ctl"
+            | "intel-microcode"
+            | "amd64-microcode"
+    ) || n.starts_with("linux-image-")
+}
+
+/// The name without apt's `:arch`.
+fn bare(name: &str) -> &str {
+    name.split(':').next().unwrap_or(name)
 }
 
 #[cfg(test)]
@@ -448,7 +454,12 @@ mod tests {
         ];
         assert_eq!(
             needs_reboot(&steps.iter().collect::<Vec<_>>()),
-            ["kernel-core", "libc6", "linux-image-6.1.0-10-amd64"]
+            [
+                "kernel-core",
+                "libc6",
+                "linux-image-6.1.0-10-amd64",
+                "linux-image-amd64"
+            ]
         );
     }
 }

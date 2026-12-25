@@ -81,7 +81,7 @@ for (const mode of ["reboot", "poweroff"] as const) {
       const sent = page.getByRole("dialog", { name: `已送出${label}：${hostName}` });
       const href = await sent.getByRole("link", { name: "查看這個工作" }).getAttribute("href");
       await page.screenshot({ path: `test-results/power-${mode}-sent.png` });
-      const run = { jobId: decodeURIComponent(href!.split("/").pop()!) };
+      const run = { jobId: decodeURIComponent(href!.split("job=").pop()!) };
       expect(errors, "page and console errors").toEqual([]);
 
       const job = async () => ((await call(owner, "GET", `/jobs/${run.jobId}`)) as { job: Job }).job;

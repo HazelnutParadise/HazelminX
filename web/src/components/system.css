@@ -688,6 +688,12 @@
 .hx-table tbody tr:not(:last-child) > td {
   border-bottom: 1px solid var(--color-kumo-hairline);
 }
+@media (max-width: 900px) {
+  /* A card has its own border: the line between rows would cut through it. */
+  .hx-table.hx-cards-sm tbody tr:not(:last-child) > td {
+    border-bottom: 0;
+  }
+}
 @media (hover: hover) {
   .hx-table tbody tr:hover {
     background: var(--color-kumo-elevated);

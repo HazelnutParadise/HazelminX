@@ -209,6 +209,7 @@ pub async fn updates(
                 // A new package an update needs is not itself an update.
                 let current = s.from?;
                 Some(PackageUpdate {
+                    reboot: super::usage::restarts_host(&s.name),
                     name: s.name,
                     current: Some(current),
                     candidate: s.to?,
@@ -681,6 +682,7 @@ Inst linux-image-6.12.2 (6.12.2 Debian:13.8/stable [arm64])\n",
         assert_eq!(u.updates.len(), 2, "a new kernel package is not an update");
         assert!(!u.updates[0].security);
         assert!(u.updates[1].security);
+        assert!(!u.updates[0].reboot && u.updates[1].reboot);
         assert_eq!(u.lists_refreshed_at, None);
         let args = &runner.calls()[0].args;
         assert_eq!(args[0], "-s");

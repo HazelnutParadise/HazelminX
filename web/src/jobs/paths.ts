@@ -6,6 +6,9 @@ import { deploysHref } from "../projects/paths";
 /** 活動 › 待批准. */
 export const APPROVALS_PATH = `${PAGES.activity.path}/approvals`;
 
+/** The job panel, open over 活動. */
+export const jobHref = (id: string) => `${PAGES.activity.path}?${new URLSearchParams({ job: id }).toString()}`;
+
 /** Plan.state of a plan still waiting for its approval (plans.StateAwaitingApproval). */
 export const AWAITING = "awaiting_approval";
 /** Plan.kind of a Compose deployment (composedeploy.KindDeploy). */
@@ -19,6 +22,12 @@ export const POWER_PLAN_PARAM = "power-plan";
 const KIND_UNITS = ["host.unit", "host.unit-config"];
 /** The host's 系統 tab opens the review of such a plan from this query parameter. */
 export const UNIT_PLAN_PARAM = "unit-plan";
+
+/** Plan.kind of a package change and of a package source (hostpackages.Kind, SourceKind). */
+export const PACKAGE_KIND = "host.packages";
+export const SOURCE_KIND = "host.package-source";
+/** The host's 套件 view opens the review of such a plan from this query parameter. */
+export const PACKAGE_PLAN_PARAM = "package-plan";
 
 export const approvalKeys = { awaiting: ["change-plans", "awaiting"] as const };
 
@@ -34,6 +43,12 @@ export function planHref(pl: Plan): string | null {
   if (KIND_UNITS.includes(pl.kind ?? "")) {
     const nodeId = ((pl.params ?? {}) as { nodeId?: string }).nodeId;
     return nodeId && pl.id ? `${nodeHref(nodeId)}/system?${UNIT_PLAN_PARAM}=${encodeURIComponent(pl.id)}` : null;
+  }
+  if (pl.kind === PACKAGE_KIND || pl.kind === SOURCE_KIND) {
+    const nodeId = ((pl.params ?? {}) as { nodeId?: string }).nodeId;
+    return nodeId && pl.id
+      ? `${nodeHref(nodeId)}/system/packages?${PACKAGE_PLAN_PARAM}=${encodeURIComponent(pl.id)}`
+      : null;
   }
   if (pl.kind !== KIND_DEPLOY) return null;
   const params = (pl.params ?? {}) as { projectId?: string; environmentId?: string };

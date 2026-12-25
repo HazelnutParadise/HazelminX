@@ -491,7 +491,7 @@ describe("host actions", () => {
     await u.type(within(dialog).getByLabelText("原因"), "kernel");
     await u.click(within(dialog).getByRole("button", { name: "進入維護 hazel-tw-01" }));
     const done = await screen.findByRole("dialog", { name: "hazel-tw-01 已進入維護" });
-    expect(within(done).getByRole("link", { name: "packages.upgrade" })).toHaveAttribute("href", "/jobs/job-7");
+    expect(within(done).getByRole("link", { name: "packages.upgrade" })).toHaveAttribute("href", "/activity?job=job-7");
     expect(within(done).getByText("執行中")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/packages\.upgrade.*running/);
     expect(core.callsTo(`PUT ${B}/nodes/tw-01/maintenance`)[0]!.body).toEqual({ enabled: true, reason: "kernel" });
@@ -951,7 +951,7 @@ describe("restart and power off (SYS-010)", () => {
     expect(more.open).toBe(false);
     await u.click(within(dialog).getByText("看細節"));
     expect(more.open).toBe(true);
-    expect(within(dialog).getByRole("link", { name: "compose.deploy" })).toHaveAttribute("href", "/jobs/job-9");
+    expect(within(dialog).getByRole("link", { name: "compose.deploy" })).toHaveAttribute("href", "/activity?job=job-9");
     expect(within(dialog).getByText("會被中斷的工作（1）")).toBeInTheDocument();
     expect(core.callsTo(`POST ${B}/change-plans`)).toHaveLength(0);
 
@@ -977,7 +977,7 @@ describe("restart and power off (SYS-010)", () => {
     const run = core.callsTo(`POST ${B}/change-plans/plan_1/execute`)[0]!.body as { digest: string; requestId: string };
     expect(run.digest).toBe("sha256:abc");
     expect(run.requestId).toMatch(/\S{8,}/);
-    expect(within(sent).getByRole("link", { name: "查看這個工作" })).toHaveAttribute("href", "/jobs/job-77");
+    expect(within(sent).getByRole("link", { name: "查看這個工作" })).toHaveAttribute("href", "/activity?job=job-77");
   });
 
   it("an application name with hidden direction characters is marked in the sentence, not obeyed", async () => {
@@ -1210,7 +1210,7 @@ describe("restart and power off (SYS-010)", () => {
     const panel = (await screen.findByRole("heading", { level: 2, name: "重新開機與關機" })).closest("section")!;
     expect(within(panel).getByText("重新開機")).toBeInTheDocument();
     expect(within(panel).getByText("完成")).toBeInTheDocument();
-    expect(within(panel).getByRole("link", { name: "查看核對結果" })).toHaveAttribute("href", "/jobs/job-90");
+    expect(within(panel).getByRole("link", { name: "查看核對結果" })).toHaveAttribute("href", "/activity?job=job-90");
     const asked = core.callsTo(`GET ${B}/jobs`).find((c) => c.query.get("kind") === "host.power")!.query;
     expect(asked.get("node")).toBe(tw.fingerprint);
   });

@@ -244,7 +244,7 @@ describe("actions", () => {
     expect(c.callsTo(`POST ${B}/change-plans`)).toHaveLength(0);
     await u.click(within(d).getByRole("button", { name: "重啟" }));
     const sent = await screen.findByRole("dialog", { name: "已送出重啟：nginx" });
-    expect(within(sent).getByRole("link", { name: "查看這個工作" })).toHaveAttribute("href", "/jobs/job-1");
+    expect(within(sent).getByRole("link", { name: "查看這個工作" })).toHaveAttribute("href", "/activity?job=job-1");
     expect(c.callsTo(`POST ${B}/change-plans`)[0]!.body).toEqual({
       kind: "host.unit",
       params: { nodeId: "tw-01", unit: "nginx.service", verb: "restart" },

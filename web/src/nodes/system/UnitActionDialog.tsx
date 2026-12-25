@@ -7,7 +7,7 @@ import { Notice } from "../../auth/parts";
 import { AppDialog } from "../../components/AppDialog";
 import { ConfirmFacts } from "../../components/ConfirmFacts";
 import { UntrustedName } from "../../components/UntrustedText";
-import { APPROVALS_PATH } from "../../jobs/paths";
+import { APPROVALS_PATH, jobHref } from "../../jobs/paths";
 import type { Node } from "../api";
 import { NodeError } from "../parts";
 import { unitKeys, unitsApi, type UnitPlan, type Verb } from "./api";
@@ -116,7 +116,7 @@ export function UnitActionDialog({
           <>
             <p>{t("nodes.system.sent")}</p>
             <p>
-              <Link className="hx-text-link" to={`/jobs/${encodeURIComponent(jobId!)}`}>
+              <Link className="hx-text-link" to={jobHref(jobId!)}>
                 {t("nodes.power.followJob")}
               </Link>
             </p>

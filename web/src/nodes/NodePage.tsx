@@ -15,7 +15,7 @@ import { useDocumentTitle } from "../shell/useDocumentTitle";
 import { jobKeys, jobsApi } from "../jobs/api";
 import { useCanReadJobs } from "../jobs/hooks";
 import { stateLabel, stateTone } from "../jobs/model";
-import { POWER_PLAN_PARAM } from "../jobs/paths";
+import { POWER_PLAN_PARAM, jobHref } from "../jobs/paths";
 import { NODE_STATE, nodeKeys, nodesApi, powerApi, type Node, type NodeControl, type PowerMode } from "./api";
 import { PowerDialog } from "./PowerDialog";
 import { REFRESH_MS, useCanWriteNodes } from "./hooks";
@@ -23,6 +23,8 @@ import { NodeActionDialog } from "./NodeActions";
 import { HostOverview } from "./monitor/HostOverview";
 import { NodeDisks } from "./storage/NodeDisks";
 import { NodeSystem } from "./system/NodeSystem";
+import { HostPackages } from "../packages/HostPackages";
+import "../account/account.css";
 import { NODES_PATH, nodeHref } from "./paths";
 import {
   CertificatePill,
@@ -173,7 +175,7 @@ function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeContr
       )}
       <nav className="hx-tabs" aria-label={t("nodes.monitor.tabs.label")}>
         {TABS.map((x) => (
-          <NavLink key={x.key} to={x.path ? `${nodeHref(n.id)}/${x.path}` : nodeHref(n.id)} end>
+          <NavLink key={x.key} to={x.path ? `${nodeHref(n.id)}/${x.path}` : nodeHref(n.id)} end={x.path !== "system"}>
             {t(`nodes.monitor.tabs.${x.key}`)}
           </NavLink>
         ))}
@@ -182,8 +184,8 @@ function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeContr
         <HostOverview node={n} />
       ) : tab === "disks" ? (
         <NodeDisks node={n} />
-      ) : tab === "system" ? (
-        <NodeSystem node={n} />
+      ) : tab === "system" || tab === "system/packages" ? (
+        <SystemTab node={n} packages={tab !== "system"} />
       ) : tab === "settings" ? (
         <SettingsTab node={n} control={control} canWrite={canWrite} />
       ) : (
@@ -192,6 +194,23 @@ function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeContr
       {open && <NodeActionDialog node={n} action={open} onClose={() => setOpen(null)} />}
       <PowerPlanReview node={n} />
     </>
+  );
+}
+
+/** The 系統 tab's own menu (board E-HostSystem). The board's other entries come with their own tickets. */
+function SystemTab({ node: n, packages }: { node: Node; packages: boolean }) {
+  const { t } = useTranslation();
+  const base = `${nodeHref(n.id)}/system`;
+  return (
+    <div className="hx-settings">
+      <nav className="hx-settings-menu hx-scroll" aria-label={t("packages.systemMenu")}>
+        <NavLink to={base} end>
+          {t("nodes.system.title")}
+        </NavLink>
+        <NavLink to={`${base}/packages`}>{t("packages.title")}</NavLink>
+      </nav>
+      <div className="hx-settings-body">{packages ? <HostPackages node={n} /> : <NodeSystem node={n} />}</div>
+    </div>
   );
 }
 
@@ -381,7 +400,7 @@ function PowerPanel({ node: n }: { node: Node }) {
         {job.finishedAt && <Field label={t("nodes.power.endedAt")}>{at(job.finishedAt)}</Field>}
       </dl>
       <p>
-        <Link className="hx-text-link" to={`/jobs/${encodeURIComponent(job.id)}`}>
+        <Link className="hx-text-link" to={jobHref(job.id)}>
           {t("nodes.power.seeJob")}
         </Link>
       </p>

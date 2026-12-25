@@ -47,8 +47,12 @@ type PackageUpdate struct {
 	Candidate string  `json:"candidate"`
 	// Security: the source says so (apt: a security suite, dnf: a security
 	// advisory). Never decided from the package's name.
-	Security bool     `json:"security"`
-	Sources  []string `json:"sources"`
+	Security bool `json:"security"`
+	// Reboot: the new version is in full use only after the host restarts.
+	// Left out by an agent older than this field, which reads as false; the
+	// change plan still warns.
+	Reboot  bool     `json:"reboot"`
+	Sources []string `json:"sources"`
 }
 
 // PackageUpdates is every update the host's package lists hold.

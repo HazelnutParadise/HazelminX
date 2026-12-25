@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { jobHref } from "../jobs/paths";
 import { isApiError } from "../auth/api";
 import type { ApiError } from "../api/client";
 import { PurposeSelect } from "../components/Purpose";
@@ -186,7 +187,7 @@ function JobList({ jobs }: { jobs: AffectedJob[] }) {
     <ul className="hx-job-list" aria-label={t("nodes.maintenance.jobs")}>
       {jobs.map((j) => (
         <li key={j.id}>
-          <Link to={`/jobs/${encodeURIComponent(j.id)}`} className="hx-mono">
+          <Link to={jobHref(j.id)} className="hx-mono">
             {j.kind}
           </Link>
           <StatusLabel tone={stateTone(j.state)}>

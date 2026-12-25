@@ -388,6 +388,22 @@ describe("job panel", () => {
   });
 });
 
+describe("links to a job", () => {
+  it("open that job, also from the address it used to have", async () => {
+    coreWith([running]);
+    renderAt(`/jobs/${running.id}`);
+    expect(await screen.findByRole("dialog", { name: "部署 report" })).toBeInTheDocument();
+  });
+
+  it("all come from jobHref: a hand-written /jobs/ address once lost the job", () => {
+    const files = import.meta.glob<string>("../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
+    const wrong = Object.entries(files)
+      .filter(([f, src]) => !/\.test\.tsx?$/.test(f) && /[`"']\/jobs\/\$\{/.test(src))
+      .map(([f]) => f);
+    expect(wrong).toEqual([]);
+  });
+});
+
 describe("untrusted text from hosts and requests", () => {
   it("is shown as text: markup in a kind, a target, a step name or its output is never rendered", async () => {
     const payload = '<img src=x onerror="window.__hx_xss=1">';

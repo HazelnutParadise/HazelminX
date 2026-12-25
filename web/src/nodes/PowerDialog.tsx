@@ -9,7 +9,7 @@ import { AppDialog } from "../components/AppDialog";
 import { ConfirmDetails, ConfirmFacts } from "../components/ConfirmFacts";
 import { StatusLabel } from "../components/StatusLabel";
 import { UntrustedName } from "../components/UntrustedText";
-import { APPROVALS_PATH } from "../jobs/paths";
+import { APPROVALS_PATH, jobHref } from "../jobs/paths";
 import { nodeKeys, nodesApi, powerApi, type Node, type PowerImpact, type PowerMode, type PowerPlan } from "./api";
 import { NodeError } from "./parts";
 
@@ -34,7 +34,7 @@ function ImpactLists({ impact }: { impact: PowerImpact }) {
         <ul className="hx-job-list" aria-label={t("nodes.power.jobs")}>
           {jobs.map((j) => (
             <li key={j.id}>
-              <Link to={`/jobs/${encodeURIComponent(j.id)}`} className="hx-mono">
+              <Link to={jobHref(j.id)} className="hx-mono">
                 {j.kind}
               </Link>
               <StatusLabel tone={stateTone(j.state)}>
@@ -225,7 +225,7 @@ export function PowerDialog({
           <>
             <p>{t(`nodes.power.sent.${mode}`)}</p>
             <p>
-              <Link className="hx-text-link" to={`/jobs/${encodeURIComponent(jobId!)}`}>
+              <Link className="hx-text-link" to={jobHref(jobId!)}>
                 {t("nodes.power.followJob")}
               </Link>
             </p>

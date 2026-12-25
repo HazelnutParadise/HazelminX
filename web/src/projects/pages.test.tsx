@@ -1031,7 +1031,7 @@ describe("managing a project and its environments (ticket 044.4)", () => {
     const dialog = await screen.findByRole("dialog", { name: "移除 Compose shop-production-app？" });
     await userEvent.type(within(dialog).getByLabelText("輸入 shop-production-app 確認"), "shop-production-app{Enter}");
     expect(await within(dialog).findByText(/這個環境還有工作沒跑完/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: "看是哪個工作" })).toHaveAttribute("href", "/jobs/job_7");
+    expect(within(dialog).getByRole("link", { name: "看是哪個工作" })).toHaveAttribute("href", "/activity?job=job_7");
   });
 
   it("someone who may not change the project sees the entries locked with the reason", async () => {
