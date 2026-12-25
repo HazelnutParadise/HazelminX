@@ -112,8 +112,15 @@ test("services on the host page: the list, an action, the settings and a conflic
     await page.route(path, async (route) => {
       if (route.request().method() !== "GET") return route.fallback();
       const res = await route.fetch();
+      // The list is read again and again. When the page moves on while an answer is on its way, that answer is
+      // gone and nobody waits for it; any other failure still fails the test.
+      const text = await res.text().catch((e: Error) => {
+        if (e.message.includes("disposed")) return null;
+        throw e;
+      });
+      if (text === null) return route.abort();
       const body = JSON.parse(
-        (await res.text()).replace(/"connection":\{"state":"[a-z_-]+"/g, `"connection":{"state":"online"`),
+        text.replace(/"connection":\{"state":"[a-z_-]+"/g, `"connection":{"state":"online"`),
       ) as unknown;
       await route.fulfill({ response: res, json: body });
     });
