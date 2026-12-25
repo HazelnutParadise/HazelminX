@@ -103,7 +103,11 @@ ledger_dir = "/var/lib/hazelminx/ledger"                    # 主機變更帳本
 | kind | 參數 | 權限 | 做什麼 |
 |---|---|---|---|
 | `system_info` | 無 | `host.info.read` | 讀 `/etc/hostname`、`/etc/os-release`、`/proc/sys/kernel/osrelease`、`/proc/uptime` |
-| `list_package_updates` | 無 | `host.packages.read` | `apt-get -q -s upgrade` 或 `dnf -q check-update`，解析成清單 |
+| `list_package_updates` | 無 | `host.packages.read` | 可更新的已安裝套件。`security` 看版本的來源（apt）或安全公告（dnf），不看套件名稱；`listsRefreshedAt` 是主機上次抓套件清單的時間 |
+| `package_search` | `query`（1 到 5 個詞） | `host.packages.read` | 符合的套件與已安裝、可安裝的版本，同名的排第一，最多 100 個 |
+| `package_show` | `name` | `host.packages.read` | 一個套件的各版本與來源、相依、安裝後大小 |
+| `package_sources` | 無 | `host.packages.read` | 套件來源、金鑰檔與 `trust`：`verified`、`unverified`、`check_off`（設定成不檢查）、`not_fetched`（還沒有清單）。網址裡的帳號、密碼與參數會拿掉 |
+| `package_simulate` | `change`：`op` 是 `install`、`upgrade`、`remove`（加 `names`）或 `upgrade_all` | `host.packages.read` | 由套件工具自己算出會安裝、更新、移除什麼與大小，主機不變 |
 | `restart_service` | `unit`（systemd 單元名；拒絕所有 `.target` 與會改變電源或執行狀態的單元，例如 `systemd-reboot.service`） | `host.services.manage` | 等於 `unit_control` 的 `restart`，檢查相同 |
 | `unit_list` | 無 | `host.services.read` | 服務與計時器：狀態、開機啟用、支援哪些動作、計時器下次與上次執行（UTC）。別名算在本名那一筆，範本不列；最多 2000 個，超過的數量寫在 `skipped` |
 | `unit_inspect` | `unit` | `host.services.read` | 一個單元的狀態、設定檔位置與相依。`also_stops` 是停掉它時會一起停的執行中單元，包含間接的 |
@@ -112,6 +116,10 @@ ledger_dir = "/var/lib/hazelminx/ledger"                    # 主機變更帳本
 | `unit_config_write` | `unit`、`expected`（原檔的 SHA-256 或 `null`）、`content`（整份新內容，`null` 是移除） | `host.services.configure`，授權綁定單元、原檔與新內容的雜湊 | 只寫 `/etc/systemd/system/<單元名>.d/90-hazelminx.conf`。原檔雜湊不符就拒絕。先在暫存目錄用 `systemd-analyze verify` 檢查，systemd 有新的抱怨就不寫入；拒絕的原因只寫第幾行、哪個設定，不抄設定的值，因為 systemd 會把讀不懂的整段（可能有密碼）印出來。寫入後 `daemon-reload`，單元載入不了就放回原檔。不重啟服務 |
 | `host_power` | `mode`：`reboot` 或 `poweroff`，沒有其他參數 | `host.power` | `systemctl reboot` 或 `systemctl poweroff`。systemd 只是接受要求就回覆，回答的 `requested: true` 不代表主機已經重啟；帳本記在 `reboot.target`／`poweroff.target` 上 |
 | `ledger_export` | `after_seq`、`limit`（選填，上限 500）、`max_bytes`（選填） | `host.ledger.read` | 回傳 `after_seq` 之後的帳本原始行，給 Core 保存副本；有 `max_bytes` 時，行加起來超過就提早停（至少一行） |
+
+套件名稱不會原樣交給套件工具。`apt-get install openssl-` 是移除 openssl，`apt-get remove jq+` 是安裝 jq，apt 不認得的名稱還會變成樣式，一次比對到很多套件。所以每個名稱先查一次，主機上有完全同名的套件才繼續。
+
+模擬也不靠回答「否」：主機若設定 `APT::Get::Assume-Yes`，`apt-get --assume-no` 會真的安裝，所以 apt 只用 `-s` 與 `--print-uris`。各發行版的實測在 `crates/privileged/tests/package_managers.rs`，CI 會在 Debian、Ubuntu、Fedora 與 Rocky Linux 的容器裡跑。
 
 沒有 shell、腳本或任意命令動作；將來若加終端機動作，必須另要 `host.shell` 權限。新增動作的步驟：在 `src/action.rs` 加變體（參數用 `src/params.rs` 的驗證型別）、權限名稱，以及 `Action::ledger_decl` 的一個分支（只讀，或會改哪些對象、改法是什麼），在 `src/handlers/` 加處理器，在 `src/executor.rs` 的 `HostExecutor` 加一個分支。動作改到的對象若是 `src/ledger/entry.rs` 的 `Target` 還沒有的種類（例如防火牆、容器、sysctl），同一張票要加 `Target` 變體與 `src/ledger/probe.rs` 的讀取方式。
 

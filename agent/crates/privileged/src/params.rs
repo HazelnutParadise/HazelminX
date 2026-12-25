@@ -278,6 +278,10 @@ impl TryFrom<String> for PackageName {
                 "package name contains characters outside [A-Za-z0-9+._-]",
             ));
         }
+        // To apt a final '-' means "remove"; no package's name ends in one.
+        if value.ends_with('-') {
+            return Err(ParamError::new("package name ends in '-'"));
+        }
         Ok(PackageName(value))
     }
 }
@@ -510,6 +514,9 @@ mod tests {
             "a\nb",
             "a/b",
             "$(id)",
+            "openssl-",
+            "jq=1.7",
+            "jq:arm64",
             &"a".repeat(PACKAGE_NAME_MAX + 1),
         ] {
             assert!(PackageName::try_from(bad.to_string()).is_err(), "{bad:?}");
