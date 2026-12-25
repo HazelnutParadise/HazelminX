@@ -263,7 +263,16 @@ jobs:
           bin=$(cargo test --locked --no-run --message-format=json --target "$target" \
             -p hazelminx-privileged --test accounts_host \
             | jq -r 'select(.reason == "compiler-artifact" and .target.name == "accounts_host") | .executable')
-          sh crates/privileged/tests/accounts_host.sh "$bin" "$RUNNER_TEMP"
+          # The runner's own AppArmor profile for unix_chkpwd attaches by path, so also inside a container.
+          # Rocky's /etc/shadow has mode 0, which that profile does not let it read, and sudo then fails.
+          # Only this throwaway runner's profile is unloaded; a failure prints what AppArmor refused.
+          profile=/etc/apparmor.d/unix-chkpwd
+          if [ -e "$profile" ]; then sudo apparmor_parser -R "$profile"; fi
+          sudo dmesg | grep 'apparmor="DENIED"' | grep chkpwd | tail -n 5 || true
+          sh crates/privileged/tests/accounts_host.sh "$bin" "$RUNNER_TEMP" || {
+            sudo dmesg | grep 'apparmor="DENIED"' | tail -n 20
+            exit 1
+          }
         env:
           RUSTFLAGS: -C target-feature=+crt-static
           CARGO_TARGET_DIR: ${{ runner.temp }}/target-static
