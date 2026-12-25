@@ -11,12 +11,14 @@ use crate::compose_manifest::{
     ComposeManifest, ComposeProjectName, EnvironmentId, RevisionId, Sha256Hex,
 };
 use crate::handlers::packages::apply::{self, PackagePlan, PlanNames};
+use crate::handlers::packages::source::{self, NewSource, SourceName};
 use crate::handlers::packages::{PackageChange, PackageQuery};
 use crate::handlers::unit_config::{self, UnitSettings};
 use crate::handlers::units::UnitVerb;
 use crate::ledger::entry::{ChangeKind, Target};
 use crate::ledger::recorder::{Declared, LedgerDecl};
 use crate::params::{HostPath, PackageName, RestartableUnit, UnitName};
+use hazelminx_protocol::packages::PackageManager;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -24,6 +26,9 @@ pub const PERM_HOST_INFO_READ: &str = "host.info.read";
 pub const PERM_HOST_PACKAGES_READ: &str = "host.packages.read";
 /// Installing, updating and removing packages: their scripts run as root.
 pub const PERM_HOST_PACKAGES_MANAGE: &str = "host.packages.manage";
+/// Adding and removing package sources. Its own permission: it decides whose
+/// software the host trusts from now on (ticket 021.6).
+pub const PERM_HOST_PACKAGES_SOURCES: &str = "host.packages.sources";
 pub const PERM_HOST_SERVICES_READ: &str = "host.services.read";
 pub const PERM_HOST_SERVICES_MANAGE: &str = "host.services.manage";
 /// Reading and changing unit settings. Its own permission: whoever can set
@@ -97,6 +102,16 @@ pub enum Action {
     PackageApply {
         change: PackageChange,
         plan: PackagePlan,
+    },
+    /// Adds a package source with its own key, once its index could be read
+    /// with that key (ticket 021.6).
+    PackageSourceAdd { source: NewSource },
+    /// Removes a source HazelminX added, if it is still the one `digest`
+    /// names.
+    PackageSourceRemove {
+        manager: PackageManager,
+        name: SourceName,
+        digest: Sha256Hex,
     },
     /// `systemctl restart <unit>` followed by `systemctl is-active <unit>`.
     /// Targets and the units that change the host's power state are refused
@@ -176,6 +191,8 @@ impl Action {
         "package_simulate",
         "package_state",
         "package_apply",
+        "package_source_add",
+        "package_source_remove",
         "restart_service",
         "unit_list",
         "unit_inspect",
@@ -202,6 +219,8 @@ impl Action {
             Action::PackageSimulate { .. } => "package_simulate",
             Action::PackageState { .. } => "package_state",
             Action::PackageApply { .. } => "package_apply",
+            Action::PackageSourceAdd { .. } => "package_source_add",
+            Action::PackageSourceRemove { .. } => "package_source_remove",
             Action::RestartService { .. } => "restart_service",
             Action::UnitList {} => "unit_list",
             Action::UnitInspect { .. } => "unit_inspect",
@@ -256,6 +275,10 @@ impl Action {
                     ]
                     .concat(),
                 )
+            }
+            Action::PackageSourceAdd { source } => source_files(source.files(), ChangeKind::Create),
+            Action::PackageSourceRemove { manager, name, .. } => {
+                source_files(source::files(*manager, name), ChangeKind::Delete)
             }
             Action::ComposeDeploy { manifest } => {
                 let project = manifest.project.as_str();
@@ -389,6 +412,12 @@ impl Action {
                 Some(hex::encode(Sha256::digest(text.as_bytes())))
             }
             Action::PackageApply { change, plan } => Some(apply::binding(change, plan)),
+            Action::PackageSourceAdd { source } => Some(source::add_binding(source)),
+            Action::PackageSourceRemove {
+                manager,
+                name,
+                digest,
+            } => Some(source::remove_binding(*manager, name, digest.as_str())),
             // Bound to the unit, what the drop-in was and what it becomes.
             Action::UnitConfigWrite {
                 unit,
@@ -425,6 +454,7 @@ impl Action {
             | "package_simulate"
             | "package_state" => Some(PERM_HOST_PACKAGES_READ),
             "package_apply" => Some(PERM_HOST_PACKAGES_MANAGE),
+            "package_source_add" | "package_source_remove" => Some(PERM_HOST_PACKAGES_SOURCES),
             "restart_service" | "unit_control" => Some(PERM_HOST_SERVICES_MANAGE),
             "unit_list" | "unit_inspect" => Some(PERM_HOST_SERVICES_READ),
             "unit_config_read" | "unit_config_write" => Some(PERM_HOST_SERVICES_CONFIGURE),
@@ -437,6 +467,19 @@ impl Action {
             _ => None,
         }
     }
+}
+
+fn source_files(f: source::Files, change: ChangeKind) -> LedgerDecl {
+    LedgerDecl::Changes(
+        [f.key, f.entry]
+            .map(|p| Declared {
+                target: Target::Path {
+                    path: HostPath::try_from(p).expect("a source name makes a valid host path"),
+                },
+                change,
+            })
+            .into(),
+    )
 }
 
 #[cfg(test)]

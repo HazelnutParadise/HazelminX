@@ -465,3 +465,186 @@ async fn a_change_does_exactly_what_was_approved() {
         assert!(!has("hzxbad"));
     }
 }
+
+/// A signed repository of one package, served over https by this container.
+const SERVE: &str = r#"set -e
+if command -v apt-get >/dev/null; then
+  { command -v gpg && command -v python3 && command -v openssl && command -v apt-ftparchive && command -v update-ca-certificates; } || {
+    apt-get update -qq; apt-get install -y -qq --no-install-recommends gnupg python3 openssl ca-certificates apt-utils dpkg-dev; }
+else
+  dnf -y -q install --allowerasing gnupg2 python3 openssl ca-certificates createrepo_c rpm-build
+fi >/dev/null 2>&1
+mkdir -p /srv/tls /srv/www/unsigned /srv/www/inside; cd /srv/tls
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout ca.key -out ca.pem -subj /CN=t-ca 2>/dev/null
+openssl req -newkey rsa:2048 -nodes -keyout s.key -out s.csr -subj /CN=repo.hzx.test 2>/dev/null
+printf 'subjectAltName=DNS:repo.hzx.test\nauthorityKeyIdentifier=keyid\n' > ext
+openssl x509 -req -in s.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -extfile ext -out s.pem 2>/dev/null
+echo '127.0.0.1 repo.hzx.test' >> /etc/hosts
+export GNUPGHOME=/srv/gnupg; mkdir -p -m 700 $GNUPGHOME
+for k in good bad; do
+  gpg --batch -q --passphrase '' --quick-gen-key "$k@example.test" rsa3072 sign never 2>/dev/null
+  gpg --armor --export "$k@example.test" > /srv/$k.asc
+done
+if command -v apt-get >/dev/null; then
+  cp ca.pem /usr/local/share/ca-certificates/hzx.crt; update-ca-certificates
+  a=$(dpkg --print-architecture); d=/srv/www/signed/dists/stable; mkdir -p $d/main/binary-$a /srv/deb/DEBIAN
+  printf 'Package: hzxhello\nVersion: 1\nArchitecture: all\nMaintainer: t <t@example.test>\nDescription: t\n' > /srv/deb/DEBIAN/control
+  dpkg-deb -b /srv/deb /srv/www/signed/hzxhello.deb
+  (cd /srv/www/signed && apt-ftparchive packages . > $d/main/binary-$a/Packages)
+  (cd $d && apt-ftparchive -o APT::FTPArchive::Release::Suite=stable -o APT::FTPArchive::Release::Components=main -o APT::FTPArchive::Release::Architectures=$a release . > /srv/Release && mv /srv/Release Release)
+  cp -r /srv/www/signed/. /srv/www/unsigned/
+  gpg --batch -q -u good@example.test --clearsign -o $d/InRelease $d/Release
+else
+  cp ca.pem /etc/pki/ca-trust/source/anchors/hzx.pem; update-ca-trust
+  printf 'Name: hzxhello\nVersion: 1\nRelease: 1\nSummary: t\nLicense: MIT\nBuildArch: noarch\n%%description\nt\n%%files\n' > /srv/h.spec
+  rpmbuild -bb --define '_topdir /srv/rpm' /srv/h.spec
+  mkdir -p /srv/www/signed; cp /srv/rpm/RPMS/noarch/*.rpm /srv/www/signed/
+  createrepo_c -q /srv/www/signed; cp -r /srv/www/signed/. /srv/www/unsigned/
+  gpg --batch -q -u good@example.test --detach-sign --armor /srv/www/signed/repodata/repomd.xml
+fi >/dev/null 2>&1
+cat > /srv/serve.py <<'EOS'
+import http.server, os, ssl
+os.chdir("/srv/www")
+class H(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if not self.path.startswith("/inside"):
+            return super().do_GET()
+        b = b"INTERNAL-SECRET-42\n"
+        self.send_response(200, "INTERNAL-SECRET-42")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+    def log_message(self, *a): pass
+s = http.server.ThreadingHTTPServer(("127.0.0.1", 443), H)
+c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+c.load_cert_chain("/srv/tls/s.pem", "/srv/tls/s.key")
+s.socket = c.wrap_socket(s.socket, server_side=True)
+s.serve_forever()
+EOS
+nohup python3 /srv/serve.py >/srv/serve.log 2>&1 &
+echo $! > /srv/serve.pid
+for i in $(seq 50); do
+  python3 -c 'import socket; socket.create_connection(("127.0.0.1", 443), 1)' 2>/dev/null && break
+  sleep 0.1
+done
+echo ready"#;
+
+/// Every file of `/etc`, the keys all sources share, and whatever is named
+/// after a source of ours or its address.
+const STATE: &str = r#"find /etc \( -type f -o -type d -o -type l \) | sort | while read -r f; do
+  if [ -f "$f" ]; then echo "$f $(stat -c %a "$f") $(sha256sum < "$f")"; else echo "$f"; fi
+done
+rpm -qa 'gpg-pubkey*' 2>/dev/null | sort
+find /var /usr/share/keyrings \( -name '*hazelminx-*' -o -name '*hzx.test*' \) 2>/dev/null | sort
+ls /var/lib/apt/lists 2>/dev/null | grep -v '^partial$\|^lock$\|^auxfiles$'"#;
+
+#[tokio::test]
+#[ignore = "adds package sources to the host; run in a throwaway container"]
+async fn a_source_is_trusted_with_its_own_key_alone() {
+    assert_eq!(
+        std::env::var("HAZELMINX_DISPOSABLE_HOST").as_deref(),
+        Ok("1"),
+        "set HAZELMINX_DISPOSABLE_HOST=1 only in a throwaway container"
+    );
+    assert_eq!(sh(SERVE), "ready");
+    let apt = std::path::Path::new("/usr/bin/apt-get").exists();
+    if apt {
+        sh("apt-get update -qq");
+    }
+    let source = |name: &str, place: &str, k: &str| {
+        let key = std::fs::read_to_string(format!("/srv/{k}.asc")).unwrap();
+        let mut s =
+            json!({"name": name, "url": format!("https://repo.hzx.test/{place}"), "key": key});
+        if apt {
+            s["suite"] = json!("stable");
+            s["components"] = json!(["main"]);
+        }
+        json!({"kind": "package_source_add", "source": s})
+    };
+    let clean = sh(STATE);
+
+    // None of these leaves anything behind or repeats what a server said.
+    let unsigned = if apt {
+        "not signed"
+    } else {
+        "does not sign its package index"
+    };
+    for (place, k, why) in [
+        ("signed", "bad", "not signed with this key"),
+        ("unsigned", "good", unsigned),
+        ("inside", "good", ""),
+        ("nothing-here", "good", ""),
+    ] {
+        let e = ask(source("t", place, k)).await.unwrap_err();
+        println!("REFUSED {place} {k}: {e}");
+        assert!(
+            e.contains(why) && e.ends_with("the source was not added"),
+            "{e}"
+        );
+        assert!(!e.contains("SECRET") && !e.contains("404"), "{e}");
+        assert_eq!(sh(STATE), clean, "{place} {k}");
+    }
+
+    let added = ask(source("t", "signed", "good")).await.unwrap();
+    println!("ADDED {added}");
+    let s: PackageSources = read(json!({"kind": "package_sources"})).await;
+    let ours = s.sources.into_iter().find(|s| s.own.is_some()).unwrap();
+    assert_eq!(ours.trust, SourceTrust::Verified, "{ours:?}");
+    assert_eq!(
+        ours.url.trim_end_matches('/'),
+        "https://repo.hzx.test/signed"
+    );
+    let own = ours.own.unwrap();
+    assert_eq!(own.name, "t");
+    assert_eq!(Some(own.digest.as_str()), added["digest"].as_str());
+    let file = added["file"].as_str().unwrap();
+    for f in [file, added["keyFile"].as_str().unwrap()] {
+        assert_eq!(sh(&format!("stat -c '%a %U' {f}")), "644 root", "{f}");
+    }
+
+    // The same place under another name, and the same name again.
+    for (name, place) in [("u", "signed/"), ("t", "unsigned")] {
+        let e = ask(source(name, place, "good")).await.unwrap_err();
+        assert!(e.contains("already"), "{e}");
+    }
+
+    // Its package can be planned and installed, without a new shared key.
+    let shared = "rpm -qa 'gpg-pubkey*' 2>/dev/null | sort; ls /etc/apt/trusted.gpg.d /etc/apt/trusted.gpg 2>/dev/null";
+    let keys = sh(shared);
+    let change = json!({"op": "install", "names": ["hzxhello"]});
+    let sim = simulate(change.clone()).await.unwrap();
+    assert_eq!(sim.install.len(), 1);
+    let plan = json!({"install": sim.install, "upgrade": [], "remove": []});
+    ask(json!({"kind": "package_apply", "change": change, "plan": plan}))
+        .await
+        .unwrap();
+    assert_eq!(
+        sh(shared),
+        keys,
+        "the key went to the ones all sources share"
+    );
+    sh("dpkg -P hzxhello || rpm -e hzxhello");
+
+    // A source that stopped working does not keep the host from its updates.
+    sh("kill $(cat /srv/serve.pid); command -v dnf && dnf clean all");
+    let u: PackageUpdates = read(json!({"kind": "list_package_updates"})).await;
+    println!("UPDATES with a dead source: {}", u.updates.len());
+    simulate(json!({"op": "install", "names": ["jq"]}))
+        .await
+        .unwrap();
+
+    let remove = || {
+        ask(
+            json!({"kind": "package_source_remove", "name": "t", "digest": own.digest,
+            "manager": if apt { "apt" } else { "dnf" }}),
+        )
+    };
+    sh(&format!("cp {file} /srv/kept; echo '# mine' >> {file}"));
+    let e = remove().await.unwrap_err();
+    assert!(e.contains("changed by somebody else"), "{e}");
+    sh(&format!("cat /srv/kept > {file}"));
+    remove().await.unwrap();
+    assert_eq!(sh(STATE), clean, "something was left after the removal");
+    let e = remove().await.unwrap_err();
+    assert!(e.contains("no source called t"), "{e}");
+}
