@@ -10,7 +10,7 @@ import { Link, useSearchParams } from "react-router";
 import { isApiError } from "../auth/api";
 import { Notice, StepBar, type StepState } from "../auth/parts";
 import { Crumbs } from "../components/Crumbs";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { parseRfc3339 } from "../lib/time";
 import { PageHead } from "../shell/PageShell";
 import { StateBlock } from "../shell/PageStates";
@@ -324,9 +324,9 @@ function RunPanel({
     <section className="hx-panel" aria-labelledby="hx-add-run">
       <div className="hx-panel-head">
         <h2 id="hx-add-run">{t("nodes.addFlow.runTitle")}</h2>
-        <StatusPill tone="info">
+        <StatusLabel tone="info">
           {left !== null ? t("nodes.addFlow.validFor", { time: mmss(left) }) : t("nodes.addFlow.expiring")}
-        </StatusPill>
+        </StatusLabel>
       </div>
       <div className="hx-panel-body">
         {command ? (
@@ -401,7 +401,7 @@ function CheckPanel({ enrollment: e, canWrite }: { enrollment: Enrollment; canWr
     <section className="hx-panel" aria-labelledby="hx-add-check">
       <div className="hx-panel-head">
         <h2 id="hx-add-check">{t("nodes.addFlow.checkTitle")}</h2>
-        <StatusPill tone="ok">{t("nodes.addFlow.claimed", { time: at(h.claimedAt), addr: h.sourceAddr })}</StatusPill>
+        <StatusLabel tone="ok">{t("nodes.addFlow.claimed", { time: at(h.claimedAt), addr: h.sourceAddr })}</StatusLabel>
       </div>
       <div className="hx-panel-body">
         <dl className="hx-fields">
@@ -433,7 +433,9 @@ function CheckPanel({ enrollment: e, canWrite }: { enrollment: Enrollment; canWr
                 <Link to={nodeHref(m.nodeId)} className="hx-name">
                   {m.name || m.nodeId}
                 </Link>
-                <StatusPill tone={m.keyRetired ? "danger" : "warn"}>{t(`nodes.addFlow.match.${m.reason}`)}</StatusPill>
+                <StatusLabel tone={m.keyRetired ? "danger" : "warn"}>
+                  {t(`nodes.addFlow.match.${m.reason}`)}
+                </StatusLabel>
                 {m.keyRetired && (
                   <span className="hx-sub">
                     {t("nodes.addFlow.keyRetired")}{" "}

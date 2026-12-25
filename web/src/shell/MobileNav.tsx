@@ -29,12 +29,12 @@ export function MobileNav() {
     return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
 
-  const entry = (key: PageKey, child = false) => (
+  const entry = (key: PageKey, { child = false, first = false } = {}) => (
     <NavLink
       key={key}
       to={PAGES[key].path}
       end={PAGES[key].path === "/"}
-      className={child ? "hx-mnav-item hx-mnav-item--child" : "hx-mnav-item"}
+      className={`hx-mnav-item${child ? " hx-mnav-item--child" : ""}${first ? " hx-mnav-item--first" : ""}`}
       aria-current={key === current ? "page" : undefined}
       onClick={() => setOpen(false)}
     >
@@ -70,8 +70,11 @@ export function MobileNav() {
       </button>
       {open && (
         <nav ref={panel} id="hx-mnav-panel" className="hx-mnav-panel hx-scroll" aria-label={t("shell.mainNav")}>
-          {NAV_MAIN.flatMap((e) => [entry(e.page), ...(e.children ?? []).map((c) => entry(c, true))])}
-          {NAV_FOOT.map((k) => entry(k))}
+          {NAV_MAIN.flatMap((e) => [
+            entry(e.page, { first: e.first }),
+            ...(e.children ?? []).map((c) => entry(c, { child: true })),
+          ])}
+          {NAV_FOOT.map((k, i) => entry(k, { first: i === 0 }))}
         </nav>
       )}
     </div>

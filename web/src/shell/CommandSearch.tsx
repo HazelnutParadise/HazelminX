@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { PAGES, type PageKey } from "../app/navigation";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { UntrustedName } from "../components/UntrustedText";
 import { displayTimeZone, formatDateTime } from "../lib/time";
 import { nodeHref } from "../nodes/paths";
@@ -213,7 +213,7 @@ function ResourceRow({ result: r }: { result: SearchResult }) {
       </span>
       {status && (
         <span className="hx-cmd-status">
-          <StatusPill tone={status.tone}>{t(`nodes.status.${status.key}`)}</StatusPill>
+          <StatusLabel tone={status.tone}>{t(`nodes.status.${status.key}`)}</StatusLabel>
           {/* A host that is not answering: the pill is the last state seen, and this says when. */}
           {r.status && !r.status.current && (
             <span className="hx-cmd-seen">

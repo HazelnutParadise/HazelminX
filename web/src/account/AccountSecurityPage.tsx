@@ -25,7 +25,7 @@ import { ReauthCancelled, useReauth } from "../auth/reauth";
 import { useSession } from "../auth/session";
 import { describeUserAgent } from "../auth/webauthn";
 import { KeepFocusInside } from "../components/KeepFocusInside";
-import { StatusPill, type StatusTone } from "../components/StatusPill";
+import { StatusLabel, StatusShape, type StatusTone } from "../components/StatusLabel";
 import { activeLocale } from "../i18n";
 import { displayTimeZone, formatDateTime, formatRelative } from "../lib/time";
 import { PasswordPanel, TimeZonePanel } from "./AccountPanels";
@@ -211,9 +211,9 @@ function FactorsPanel() {
                     <div className="hx-sub">{r.detail}</div>
                   </Table.Cell>
                   <Table.Cell>
-                    <StatusPill tone="info">
+                    <StatusLabel tone="info">
                       {r.kind === "passkey" ? "Passkey" : t("account.factors.typeApp")}
-                    </StatusPill>
+                    </StatusLabel>
                   </Table.Cell>
                   <Table.Cell className="hx-nowrap">
                     {formatRelative(r.lastUsedAt, now, activeLocale(), t("account.justNow")) ??
@@ -334,7 +334,6 @@ function RemoveFactorDialog({
   } else {
     check = { tone: "warn", title: t("account.factors.lastOptional"), detail: t("account.factors.lastOptionalDetail") };
   }
-  const shape = { ok: "●", warn: "○", danger: "■", info: "■" }[check.tone];
   return (
     <Dialog.Root open onOpenChange={(open: boolean) => !open && !remove.isPending && onClose()}>
       <Dialog className="hx-dialog" size="base">
@@ -342,9 +341,7 @@ function RemoveFactorDialog({
         <Dialog.Title className="hx-dialog-title">{t("account.factors.removeTitle", { name: row.name })}</Dialog.Title>
         <div className="hx-dialog-body">
           <div className={`hx-check hx-check--${check.tone}`}>
-            <span className="hx-check-shape" aria-hidden="true">
-              {shape}
-            </span>
+            <StatusShape tone={check.tone} />
             <div>
               <strong>{check.title}</strong>
               <span>{check.detail}</span>
@@ -405,7 +402,7 @@ function RecoveryPanel() {
         {f && !enrolled && <p className="hx-auth-muted">{t("account.codes.needFactor")}</p>}
         {f && enrolled && (
           <div className="hx-auth-row">
-            <StatusPill tone={tone}>{t("account.codes.left", { left, total: RECOVERY_CODES_PER_SET })}</StatusPill>
+            <StatusLabel tone={tone}>{t("account.codes.left", { left, total: RECOVERY_CODES_PER_SET })}</StatusLabel>
             <span className="hx-auth-muted">
               {t("account.codes.used", { count: Math.max(0, RECOVERY_CODES_PER_SET - left) })}
             </span>
@@ -484,7 +481,7 @@ function SessionsPanel() {
                     </Table.Cell>
                     <Table.Cell>
                       {s.current ? (
-                        <StatusPill tone="ok">{t("account.sessions.current")}</StatusPill>
+                        <StatusLabel tone="ok">{t("account.sessions.current")}</StatusLabel>
                       ) : (
                         <Button
                           variant="secondary"

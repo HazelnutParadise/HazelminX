@@ -15,7 +15,7 @@ import { Notice } from "../auth/parts";
 import { ReauthCancelled, useReauth } from "../auth/reauth";
 import { useSession } from "../auth/session";
 import { ApiErrorMessage } from "../components/RawMessage";
-import { StatusPill, type StatusTone } from "../components/StatusPill";
+import { StatusLabel, type StatusTone } from "../components/StatusLabel";
 import { activeLocale } from "../i18n";
 import { formatRelative } from "../lib/time";
 import { useNodeList } from "../nodes/hooks";
@@ -42,7 +42,7 @@ const tokenKeys = { list: ["tokens", "mine"] as const };
 /** Lifetimes offered, in days (Core accepts one minute to 366 days and has no "never"). */
 const TOKEN_DAYS = [7, 30, 90, 366] as const;
 
-const TONE: Record<string, StatusTone> = { active: "ok", expired: "warn", revoked: "danger" };
+const TONE: Record<string, StatusTone> = { active: "ok", expired: "warn", revoked: "off" };
 
 /** 設定 › 開發者 (board E-Developer): the signed-in account's API tokens. */
 export function TokensSection() {
@@ -143,9 +143,9 @@ export function TokensSection() {
                       {tok.state === "active" ? (
                         <time dateTime={tok.expiresAt}>{at(tok.expiresAt)}</time>
                       ) : (
-                        <StatusPill tone={TONE[tok.state] ?? "danger"}>
+                        <StatusLabel tone={TONE[tok.state] ?? "danger"}>
                           {t(`tokens.state.${tok.state}`, { defaultValue: tok.state })}
-                        </StatusPill>
+                        </StatusLabel>
                       )}
                     </Table.Cell>
                     <Table.Cell className="hx-acts">

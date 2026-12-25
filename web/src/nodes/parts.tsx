@@ -7,7 +7,7 @@ import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
 import { ActionMenu } from "../components/ActionMenu";
 import { ApiErrorMessage } from "../components/RawMessage";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import type { ApiError } from "../api/client";
 import { activeLocale } from "../i18n";
 import { formatRelative } from "../lib/time";
@@ -18,16 +18,16 @@ import { usePermission } from "./hooks";
 import { usePlatformBlock } from "../shell/platform";
 
 /** Host status pill (connection or trust state); offline and stale also say the channel is what failed. */
-export function HostStatusPill({ node }: { node: Node }) {
+export function HostStatusLabel({ node }: { node: Node }) {
   const { t } = useTranslation();
   const s = hostStatus(node);
-  return <StatusPill tone={s.tone}>{t(`nodes.status.${s.key}`)}</StatusPill>;
+  return <StatusLabel tone={s.tone}>{t(`nodes.status.${s.key}`)}</StatusLabel>;
 }
 
 export function CertificatePill({ node }: { node: Node }) {
   const { t } = useTranslation();
   const s = certificateStatus(node);
-  return <StatusPill tone={s.tone}>{t(`nodes.cert.${s.key}`, { days: node.certificate.expiresInDays })}</StatusPill>;
+  return <StatusLabel tone={s.tone}>{t(`nodes.cert.${s.key}`, { days: node.certificate.expiresInDays })}</StatusLabel>;
 }
 
 /** What has not reached the host yet; "—" when nothing is waiting. */
@@ -46,7 +46,7 @@ export function PendingSync({ node }: { node: Node }) {
     <ul className="hx-sync-list">
       {list.map((s) => (
         <li key={s}>
-          <StatusPill tone="warn">{t(`nodes.sync.${s}`, { defaultValue: s })}</StatusPill>
+          <StatusLabel tone="warn">{t(`nodes.sync.${s}`, { defaultValue: s })}</StatusLabel>
         </li>
       ))}
     </ul>

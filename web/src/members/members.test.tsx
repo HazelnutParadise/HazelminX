@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { AppProviders } from "../app/App";
@@ -127,11 +128,30 @@ describe("settings › members", () => {
     // A scope whose target is not in any list is shown by its id, not hidden.
     expect(within(row("mei")).getByText("主機 gone")).toBeInTheDocument();
     expect(within(row("mei")).getByText("已停用")).toBeInTheDocument();
-    expect(within(row("mei")).getByRole("button", { name: "啟用 mei" })).toBeEnabled();
     expect(within(row("Lin")).getByText("邀請還沒接受")).toBeInTheDocument();
     expect(within(row("Lin")).getByText("沒有角色")).toBeInTheDocument();
-    // Nobody disables themselves: the button is there, locked, and says why.
-    expect(within(row("Tim")).getByRole("button", { name: "停用：不能停用自己的帳號。" })).toBeDisabled();
+    expect(within(row("Lin")).getByRole("button", { name: "重寄給 Lin" })).toBeEnabled();
+  });
+
+  it("the row's menu holds what can be done to an account; disabling comes last, in red, and never on yourself", async () => {
+    coreAs("owner", ["*"]);
+    renderAt("/settings/members");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Tim 的更多操作" }));
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((i) => i.textContent)).toEqual(["改角色", "停用"]);
+    expect(items[0]).not.toHaveAttribute("aria-disabled", "true");
+    expect(items[1]).toHaveAttribute("aria-disabled", "true");
+    expect(items[1]).toHaveAccessibleDescription("不能停用自己的帳號。");
+    // Pressing it anyway opens nothing.
+    fireEvent.click(items[1]!);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    // A disabled account can be enabled again; the entry opens the confirmation, it does not act by itself.
+    await user.click(await screen.findByRole("button", { name: "mei 的更多操作" }));
+    await user.click(await screen.findByRole("menuitem", { name: "啟用" }));
+    expect(await screen.findByRole("dialog", { name: "啟用 mei" })).toBeInTheDocument();
   });
 
   it("an account that may only read sees every action locked with the permission it needs", async () => {
@@ -139,9 +159,19 @@ describe("settings › members", () => {
     renderAt("/settings/members");
     const table = await screen.findByRole("table");
     expect(screen.getByRole("button", { name: "邀請：需要 users:write 權限" })).toBeDisabled();
-    const mei = within(table).getByText("mei").closest("tr")!;
-    expect(within(mei).getByRole("button", { name: "角色：需要 roles:assign 權限" })).toBeDisabled();
-    expect(within(mei).getByRole("button", { name: "啟用：需要 users:write 權限" })).toBeDisabled();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "mei 的更多操作" }));
+    const [roles, enable] = await screen.findAllByRole("menuitem");
+    expect(roles).toHaveAttribute("aria-disabled", "true");
+    expect(roles).toHaveAccessibleDescription("需要 roles:assign 權限");
+    expect(enable).toHaveAttribute("aria-disabled", "true");
+    expect(enable).toHaveAccessibleDescription("需要 users:write 權限");
+    await user.keyboard("{Escape}");
+    await user.click(await screen.findByRole("button", { name: "Lin 的更多操作" }));
+    expect(await screen.findByRole("menuitem", { name: "撤回邀請" })).toHaveAccessibleDescription(
+      "需要 users:write 權限",
+    );
+    await user.keyboard("{Escape}");
     expect(within(table).getByRole("button", { name: "重寄：需要 users:write 權限" })).toBeDisabled();
     expect(core.calls.filter((c) => c.method !== "GET")).toHaveLength(0);
   });

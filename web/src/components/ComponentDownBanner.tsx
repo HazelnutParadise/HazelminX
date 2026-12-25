@@ -5,7 +5,7 @@ import { ArrowClockwiseIcon, LockIcon, ScrollIcon } from "@phosphor-icons/react"
 import { useTranslation } from "react-i18next";
 import { activeLocale } from "../i18n";
 import { formatElapsed } from "../lib/time";
-import { StatusPill } from "./StatusPill";
+import { StatusLabel } from "./StatusLabel";
 import "./system.css";
 
 /**
@@ -82,7 +82,7 @@ export function ComponentDownBanner({
             <span className="hx-cdown-kind">{t(`componentDown.kind.${kind}`)}</span>
 
             {exitCode !== undefined && (
-              <StatusPill tone="danger">{t("componentDown.exit", { code: exitCode })}</StatusPill>
+              <StatusLabel tone="danger">{t("componentDown.exit", { code: exitCode })}</StatusLabel>
             )}
 
             {reason && <span className="hx-cdown-reason">{reason}</span>}

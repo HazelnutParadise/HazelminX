@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/client";
 import { ApiErrorMessage } from "../components/RawMessage";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { displayTimeZone, formatDateTime } from "../lib/time";
 import { useBrowserOnline } from "./online";
 
@@ -152,7 +152,7 @@ export function StaleNote({
     readAt > 0 ? formatDateTime(new Date(readAt).toISOString(), i18n.language, displayTimeZone(), "time") : null;
   return (
     <div className="hx-stale" role="status">
-      <StatusPill tone="warn">{time ? t("states.stale", { time }) : t("states.staleUnknown")}</StatusPill>
+      <StatusLabel tone="warn">{time ? t("states.stale", { time }) : t("states.staleUnknown")}</StatusLabel>
       <FailureDetail error={error} impact={t("states.staleImpact")} onRetry={onRetry} retrying={retrying} />
     </div>
   );
@@ -177,7 +177,7 @@ export function PartialNote({
   const { t } = useTranslation();
   return (
     <div className="hx-stale" role="status">
-      <StatusPill tone="warn">{t("states.partial", { missing })}</StatusPill>
+      <StatusLabel tone="warn">{t("states.partial", { missing })}</StatusLabel>
       {error !== undefined && error !== null && (
         <FailureDetail error={error} impact={t("states.partialImpact")} onRetry={onRetry} retrying={retrying} />
       )}
@@ -195,7 +195,7 @@ export function OfflineBanner() {
   if (online) return null;
   return (
     <div className="hx-offline" role="status">
-      <StatusPill tone="warn">{t("states.offline")}</StatusPill>
+      <StatusLabel tone="warn">{t("states.offline")}</StatusLabel>
       <span className="hx-note">{t("states.offlineDetail")}</span>
     </div>
   );

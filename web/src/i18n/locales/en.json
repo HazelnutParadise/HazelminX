@@ -2523,8 +2523,6 @@
     "expires": "{{count}} {{unit}}",
     "enable": "Enable",
     "disable": "Disable",
-    "enableOf": "Enable {{name}}",
-    "disableOf": "Disable {{name}}",
     "invite": {
       "open": "Invite",
       "title": "Invite a member",
@@ -2547,9 +2545,7 @@
     "pending": {
       "until": "Valid until {{time}}",
       "resend": "Resend",
-      "resendOf": "Resend to {{name}}",
-      "withdraw": "Withdraw",
-      "withdrawOf": "Withdraw the invitation for {{name}}"
+      "resendOf": "Resend to {{name}}"
     },
     "withdraw": {
       "title": "Withdraw the invitation for {{name}}",
@@ -2574,18 +2570,18 @@
       "jobsNote": "A step that cannot be interrupted finishes before the job stops. Follow it under Activity."
     },
     "roles": {
-      "open": "Roles",
-      "openOf": "Roles of {{name}}",
       "title": "Roles of {{name}}",
       "none": "This account has no role and can do nothing after signing in.",
       "current": "Current roles",
       "remove": "Remove",
       "removeOf": "Remove {{role}} · {{scope}}",
       "add": "Add a role",
-      "addSubmit": "Assign"
+      "addSubmit": "Assign",
+      "change": "Change roles"
     },
     "listFailed": "The member list could not be read",
-    "listFailedImpact": "Sign-in and permissions of the members are not affected."
+    "listFailedImpact": "Sign-in and permissions of the members are not affected.",
+    "menuOf": "More actions for {{name}}"
   },
   "invite": {
     "title": "Join HazelminX",

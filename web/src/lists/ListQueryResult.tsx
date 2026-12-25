@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/client";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { UntrustedName } from "../components/UntrustedText";
 import { displayTimeZone, formatDateTime } from "../lib/time";
 import { FailureDetail } from "../shell/PageStates";
@@ -69,9 +69,9 @@ export function ListQueryResult({ jobId, finished }: { jobId: string; finished: 
           : t("lists.result.stored", { stored: n(s.stored), total: n(s.total) })}
         {until && !s.purged ? ` · ${t("lists.result.keptUntil", { time: until })}` : ""}
       </p>
-      {s.truncated && <StatusPill tone="warn">{t("lists.result.truncated", { stored: n(s.stored) })}</StatusPill>}
+      {s.truncated && <StatusLabel tone="warn">{t("lists.result.truncated", { stored: n(s.stored) })}</StatusLabel>}
       {s.purged ? (
-        <StatusPill tone="warn">{t("lists.result.purged")}</StatusPill>
+        <StatusLabel tone="warn">{t("lists.result.purged")}</StatusLabel>
       ) : s.stored === 0 ? (
         <p className="hx-note">{t("lists.result.none")}</p>
       ) : items.isError && rows.length === 0 ? (

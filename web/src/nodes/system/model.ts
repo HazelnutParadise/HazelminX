@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { StatusTone } from "../../components/StatusPill";
+import type { StatusTone } from "../../components/StatusLabel";
 import type { HostUnit, UnitPlan, Verb } from "./api";
 
 export const FILTERS = ["all", "failed", "stopped", "timers"] as const;
@@ -37,8 +37,7 @@ export function sortUnits(units: HostUnit[]): HostUnit[] {
 export interface UnitState {
   /** Key under nodes.system.state; a state systemd adds later is shown as it is. */
   key: string;
-  /** None for a stopped unit: being stopped is neither good nor bad. */
-  tone?: StatusTone;
+  tone: StatusTone;
 }
 
 export function unitState(u: HostUnit): UnitState {
@@ -49,11 +48,11 @@ export function unitState(u: HostUnit): UnitState {
     case "failed":
       return { key: "failed", tone: "danger" };
     case "inactive":
-      return { key: "stopped" };
+      return { key: "stopped", tone: "off" };
     case "activating":
     case "deactivating":
     case "reloading":
-      return { key: u.activeState, tone: "info" };
+      return { key: u.activeState, tone: "run" };
     default:
       return { key: u.activeState, tone: "warn" };
   }

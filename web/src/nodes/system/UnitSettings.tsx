@@ -10,7 +10,7 @@ import { Notice } from "../../auth/parts";
 import { AppDialog } from "../../components/AppDialog";
 import { ConfirmDetails, ConfirmFacts } from "../../components/ConfirmFacts";
 import { RawMessage } from "../../components/RawMessage";
-import { StatusPill } from "../../components/StatusPill";
+import { StatusLabel } from "../../components/StatusLabel";
 import { AnsiLog, UntrustedName } from "../../components/UntrustedText";
 import { useJob } from "../../jobs/hooks";
 import { groupOf } from "../../jobs/api";
@@ -62,7 +62,7 @@ function Outcome({ jobId }: { jobId: string }) {
       {!done && <p>{t("nodes.system.settings.sent")}</p>}
       {job && (
         <p role="status">
-          <StatusPill tone={stateTone(job.state)}>{stateLabel(job.state, t)}</StatusPill>
+          <StatusLabel tone={stateTone(job.state)}>{stateLabel(job.state, t)}</StatusLabel>
         </p>
       )}
       {done && job.state === "succeeded" && (
@@ -105,7 +105,7 @@ function Conflict({
   const { t } = useTranslation();
   return (
     <div className="hx-conflict" role="alert">
-      <StatusPill tone="warn">{t("nodes.system.settings.conflict")}</StatusPill>
+      <StatusLabel tone="warn">{t("nodes.system.settings.conflict")}</StatusLabel>
       <p className="hx-note">{t("conflict.detail")}</p>
       <h3 className="hx-dialog-h3">{t("conflict.yours")}</h3>
       <AnsiLog label={t("conflict.yours")} lines={mine.split("\n")} />

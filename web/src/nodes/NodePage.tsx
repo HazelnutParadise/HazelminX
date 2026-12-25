@@ -6,7 +6,7 @@ import { Link, NavLink, useParams, useSearchParams } from "react-router";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
 import { Crumbs } from "../components/Crumbs";
-import { StatusPill, type StatusTone } from "../components/StatusPill";
+import { StatusLabel, type StatusTone } from "../components/StatusLabel";
 import { PurposeBadge } from "../components/Purpose";
 import { purposeOf } from "../lib/purpose";
 import { PageHead } from "../shell/PageShell";
@@ -27,7 +27,7 @@ import { NODES_PATH, nodeHref } from "./paths";
 import {
   CertificatePill,
   Field,
-  HostStatusPill,
+  HostStatusLabel,
   LastContact,
   NodeActionsMenu,
   NodeError,
@@ -153,7 +153,7 @@ function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeContr
         actions={<NodeActionsMenu name={name} actions={actions} allowed={canWrite} node={n} onAction={setOpen} />}
       />
       <div className="hx-node-status">
-        <HostStatusPill node={n} />
+        <HostStatusLabel node={n} />
         {note && <span className="hx-note">{note}</span>}
         <span className="hx-note">
           {t("nodes.detail.lastContact")} <LastContact node={n} />
@@ -275,7 +275,7 @@ function ConnectionPanel({ node: n, control }: { node: Node; control?: NodeContr
     <Panel id="hx-node-connection" title={t("nodes.detail.connection")}>
       <dl className="hx-fields">
         <Field label={t("nodes.col.status")}>
-          <HostStatusPill node={n} />
+          <HostStatusLabel node={n} />
         </Field>
         <Field label={t("nodes.col.lastContact")}>{at(c.lastContactAt) ?? t("nodes.noContact")}</Field>
         <Field label={t("nodes.detail.connectedAt")}>{at(c.connectedAt) ?? "—"}</Field>
@@ -286,7 +286,7 @@ function ConnectionPanel({ node: n, control }: { node: Node; control?: NodeContr
           {c.clockSkewSeconds == null ? (
             "—"
           ) : c.clockSkewWarning ? (
-            <StatusPill tone="warn">{t("nodes.detail.skew", { count: c.clockSkewSeconds })}</StatusPill>
+            <StatusLabel tone="warn">{t("nodes.detail.skew", { count: c.clockSkewSeconds })}</StatusLabel>
           ) : (
             t("nodes.detail.skew", { count: c.clockSkewSeconds })
           )}
@@ -296,7 +296,7 @@ function ConnectionPanel({ node: n, control }: { node: Node; control?: NodeContr
         </Field>
         {control && CONTROL_TONE[control.state ?? ""] && (
           <Field label={t("nodes.control.label")}>
-            <StatusPill tone={CONTROL_TONE[control.state ?? ""]!}>{t(`nodes.control.${control.state}`)}</StatusPill>
+            <StatusLabel tone={CONTROL_TONE[control.state ?? ""]!}>{t(`nodes.control.${control.state}`)}</StatusLabel>
             <span className="hx-note">
               {t(`nodes.control.${control.state}Detail`, { when: at(control.refusedAt) ?? "" })}
             </span>
@@ -338,7 +338,7 @@ function CertificatePanel({ node: n }: { node: Node }) {
 
 const RECHECK_TONE: Record<string, StatusTone> = {
   pending: "warn",
-  checking: "info",
+  checking: "run",
   passed: "ok",
   failed: "danger",
   inconclusive: "warn",
@@ -371,7 +371,7 @@ function PowerPanel({ node: n }: { node: Node }) {
     <Panel
       id="hx-node-power"
       title={t("nodes.power.panel")}
-      extra={<StatusPill tone={stateTone(job.state)}>{stateLabel(job.state, t)}</StatusPill>}
+      extra={<StatusLabel tone={stateTone(job.state)}>{stateLabel(job.state, t)}</StatusLabel>}
     >
       <dl className="hx-fields">
         <Field label={t("nodes.power.last")}>
@@ -412,7 +412,7 @@ function MaintenancePanel({ node: n, canWrite }: { node: Node; canWrite: boolean
     <Panel
       id="hx-node-maint"
       title={t("nodes.detail.maintenance")}
-      extra={m.enabled ? <StatusPill tone="info">{t("nodes.status.maintenance")}</StatusPill> : undefined}
+      extra={m.enabled ? <StatusLabel tone="info">{t("nodes.status.maintenance")}</StatusLabel> : undefined}
     >
       <dl className="hx-fields">
         {m.enabled && <Field label={t("nodes.detail.since")}>{at(m.since)}</Field>}
@@ -421,9 +421,9 @@ function MaintenancePanel({ node: n, canWrite }: { node: Node; canWrite: boolean
         {m.checkedAt && <Field label={t("nodes.detail.reconnectedAt")}>{at(m.checkedAt)}</Field>}
         {r && (
           <Field label={t("nodes.detail.recheck")}>
-            <StatusPill tone={RECHECK_TONE[r.state] ?? "warn"}>
+            <StatusLabel tone={RECHECK_TONE[r.state] ?? "warn"}>
               {t(`nodes.recheck.${r.state}`, { defaultValue: r.state })}
-            </StatusPill>
+            </StatusLabel>
           </Field>
         )}
         {r?.finishedAt && <Field label={t("nodes.detail.recheckFinished")}>{at(r.finishedAt)}</Field>}
@@ -483,7 +483,7 @@ function RevocationPanel({ node: n }: { node: Node }) {
         <Field label={t("nodes.detail.sessionClosed")}>{at(r.sessionClosedAt) ?? t("nodes.detail.noSession")}</Field>
         <Field label={t("nodes.detail.agentNotified")}>
           {r.pending ? (
-            <StatusPill tone="warn">{t("nodes.detail.revocationPending")}</StatusPill>
+            <StatusLabel tone="warn">{t("nodes.detail.revocationPending")}</StatusLabel>
           ) : (
             (at(r.agentNotifiedAt) ?? "—")
           )}

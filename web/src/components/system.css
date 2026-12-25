@@ -3,56 +3,87 @@
  * Uses theme tokens only (--color-kumo-*, --text-color-kumo-*, --hx-*).
  */
 
-/* Status Pill (DESIGN.md: status pill: 11px/500, rounded-full, shape + text) */
-.hx-status-pill {
+/* Status (DESIGN.md「狀態標示」): a shape and words, no ground. The words keep the size of the text around them. */
+.hx-status {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 500;
-  padding: 1px 8px;
-  border-radius: 999px;
+  align-items: flex-start;
+  gap: 7px;
+  font-weight: 400;
   word-break: keep-all;
   /* keep-all keeps a Chinese phrase whole; when a sentence still does not fit (Safari's wider glyphs at
      360px), it may break anywhere rather than push the page sideways. */
   overflow-wrap: anywhere;
   max-width: 100%;
 }
-
-.hx-status-pill--ok {
-  color: var(--text-color-kumo-success);
-  background: light-dark(var(--color-kumo-elevated), color-mix(in srgb, var(--color-kumo-success) 13%, transparent));
-  /* Light mode: raised fill plus a 35% status ring, because a 13% tint misses 4.5:1 (DESIGN.md status pill). */
-  box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--color-kumo-success) 35%, transparent), transparent);
+.hx-status--ok,
+.hx-status--run,
+.hx-status--info {
+  color: var(--text-color-kumo-default);
 }
-
-.hx-status-pill--warn {
+.hx-status--warn {
   color: var(--text-color-kumo-warning);
-  background: light-dark(var(--color-kumo-elevated), color-mix(in srgb, var(--color-kumo-warning) 13%, transparent));
-  /* Light mode: raised fill plus a 35% status ring, because a 13% tint misses 4.5:1 (DESIGN.md status pill). */
-  box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--color-kumo-warning) 35%, transparent), transparent);
 }
-
-.hx-status-pill--danger {
+.hx-status--danger {
   color: var(--text-color-kumo-danger);
-  background: light-dark(var(--color-kumo-elevated), color-mix(in srgb, var(--color-kumo-danger) 13%, transparent));
-  /* Light mode: raised fill plus a 35% status ring, because a 13% tint misses 4.5:1 (DESIGN.md status pill). */
-  box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--color-kumo-danger) 35%, transparent), transparent);
+}
+.hx-status--off {
+  color: var(--text-color-kumo-subtle);
 }
 
-.hx-status-pill--info {
-  color: var(--text-color-kumo-info);
-  background: light-dark(var(--color-kumo-elevated), color-mix(in srgb, var(--color-kumo-info) 13%, transparent));
-  /* Light mode: raised fill plus a 35% status ring, because a 13% tint misses 4.5:1 (DESIGN.md status pill). */
-  box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--color-kumo-info) 35%, transparent), transparent);
-}
-
+/* One line high, so the mark stays on the first line when the words wrap. */
 .hx-status-shape {
-  font-size: 8px;
-  line-height: 1;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
+  width: 10px;
+  height: 1lh;
+}
+.hx-status-shape::before {
+  content: "";
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+}
+.hx-status-shape--ok::before {
+  border-radius: 50%;
+  background: var(--text-color-kumo-success);
+}
+.hx-status-shape--warn::before {
+  width: 10px;
+  height: 9px;
+  background: var(--text-color-kumo-warning);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.hx-status-shape--danger::before {
+  border-radius: 2px;
+  background: var(--text-color-kumo-danger);
+}
+.hx-status-shape--off::before {
+  border: 1.5px solid var(--text-color-kumo-subtle);
+  border-radius: 50%;
+}
+.hx-status-shape--info::before {
+  background: var(--text-color-kumo-info);
+  transform: rotate(45deg);
+}
+.hx-status-shape--run::before {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--text-color-kumo-info);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: hx-status-spin 1.1s linear infinite;
+}
+@keyframes hx-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-status-shape--run::before {
+    animation: none;
+  }
 }
 
 /* ── 1. HostBar ───────────────────────────────────────────── */
@@ -632,6 +663,34 @@
   }
   .hx-table.hx-cards-sm td.hx-acts {
     padding-top: 8px;
+  }
+  /* A row whose only control is its ⋯ menu: the button sits in the card's corner, beside the name. */
+  .hx-table.hx-cards-sm tr:has(> .hx-acts .hx-ib):not(:has(> .hx-acts :is(a, button:not(.hx-ib)))) {
+    position: relative;
+  }
+  .hx-table.hx-cards-sm td.hx-acts:has(.hx-ib):not(:has(a, button:not(.hx-ib))) {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: auto;
+    padding: 0;
+  }
+  .hx-table.hx-cards-sm tr:has(> .hx-acts .hx-ib):not(:has(> .hx-acts :is(a, button:not(.hx-ib)))) td:first-child {
+    padding-right: 44px;
+  }
+}
+
+/* Rows have no stripes (Kumo draws every other one raised): a line parts them, and the one under the pointer is
+   raised (DESIGN.md table-row). */
+.hx-table tbody tr {
+  background: transparent;
+}
+.hx-table tbody tr:not(:last-child) > td {
+  border-bottom: 1px solid var(--color-kumo-hairline);
+}
+@media (hover: hover) {
+  .hx-table tbody tr:hover {
+    background: var(--color-kumo-elevated);
   }
 }
 

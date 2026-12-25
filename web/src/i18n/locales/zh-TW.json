@@ -2490,8 +2490,6 @@
     "expires": "{{count}} {{unit}}",
     "enable": "啟用",
     "disable": "停用",
-    "enableOf": "啟用 {{name}}",
-    "disableOf": "停用 {{name}}",
     "invite": {
       "open": "邀請",
       "title": "邀請成員",
@@ -2514,9 +2512,7 @@
     "pending": {
       "until": "有效到 {{time}}",
       "resend": "重寄",
-      "resendOf": "重寄給 {{name}}",
-      "withdraw": "撤回",
-      "withdrawOf": "撤回給 {{name}} 的邀請"
+      "resendOf": "重寄給 {{name}}"
     },
     "withdraw": {
       "title": "撤回給 {{name}} 的邀請",
@@ -2541,18 +2537,18 @@
       "jobsNote": "不能中斷的步驟會先跑完才停，進度在「活動」看。"
     },
     "roles": {
-      "open": "角色",
-      "openOf": "{{name}} 的角色",
       "title": "{{name}} 的角色",
       "none": "這個帳號沒有任何角色，登入後什麼都不能做。",
       "current": "目前的角色",
       "remove": "移除",
       "removeOf": "移除 {{role}} · {{scope}}",
       "add": "加一個角色",
-      "addSubmit": "指派"
+      "addSubmit": "指派",
+      "change": "改角色"
     },
     "listFailed": "讀不到成員清單",
-    "listFailedImpact": "成員的登入和權限不受影響。"
+    "listFailedImpact": "成員的登入和權限不受影響。",
+    "menuOf": "{{name}} 的更多操作"
   },
   "invite": {
     "title": "加入 HazelminX",

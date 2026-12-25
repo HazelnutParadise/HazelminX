@@ -1,3 +1,4 @@
+import { stateTone } from "../jobs/model";
 import { Button } from "@cloudflare/kumo/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -6,7 +7,7 @@ import { Link } from "react-router";
 import { Notice } from "../auth/parts";
 import { AppDialog } from "../components/AppDialog";
 import { ConfirmDetails, ConfirmFacts } from "../components/ConfirmFacts";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { UntrustedName } from "../components/UntrustedText";
 import { APPROVALS_PATH } from "../jobs/paths";
 import { nodeKeys, nodesApi, powerApi, type Node, type PowerImpact, type PowerMode, type PowerPlan } from "./api";
@@ -36,7 +37,9 @@ function ImpactLists({ impact }: { impact: PowerImpact }) {
               <Link to={`/jobs/${encodeURIComponent(j.id)}`} className="hx-mono">
                 {j.kind}
               </Link>
-              <StatusPill tone="info">{t(`nodes.jobState.${j.state}`, { defaultValue: j.state })}</StatusPill>
+              <StatusLabel tone={stateTone(j.state)}>
+                {t(`nodes.jobState.${j.state}`, { defaultValue: j.state })}
+              </StatusLabel>
               <span className="hx-sub hx-mono">{j.id}</span>
             </li>
           ))}
@@ -236,9 +239,9 @@ export function PowerDialog({
               <ul className="hx-job-list" aria-label={t("nodes.power.checks")}>
                 {checks.map((c) => (
                   <li key={c.id}>
-                    <StatusPill tone={TONE[c.status as keyof typeof TONE] ?? "info"}>
+                    <StatusLabel tone={TONE[c.status as keyof typeof TONE] ?? "info"}>
                       {t(`nodes.power.checkStatus.${c.status}`, { defaultValue: c.status })}
-                    </StatusPill>
+                    </StatusLabel>
                     <span>{t(`nodes.power.check.${checkKey(c)}`, { defaultValue: c.detail ?? c.id })}</span>
                   </li>
                 ))}

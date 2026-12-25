@@ -104,6 +104,34 @@ test.describe("navigation", () => {
     await expect(page.getByRole("button", { name: "展開側欄" })).toBeVisible();
   });
 
+  test("the entries stand in four groups set off by a gap, in the sidebar and in the phone's panel", async ({
+    page,
+  }) => {
+    /** Entries with more space above them than the entry before has: where a group starts. */
+    const starts = () =>
+      page
+        .getByRole("navigation", { name: "主導覽" })
+        .getByRole("link")
+        .evaluateAll((els) => {
+          const box = els.map((e) => e.getBoundingClientRect());
+          const gaps = box.map((b, i) => (i === 0 ? 0 : b.top - box[i - 1]!.bottom));
+          const usual = Math.min(...gaps.slice(1));
+          return els.filter((_, i) => i > 0 && gaps[i]! >= usual + 5).map((e) => e.textContent!.trim());
+        });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/");
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    expect(await starts()).toEqual(["專案", "主機", "備份", "擴充功能"]);
+    // Collapsed to icons, the groups stay.
+    await page.getByRole("button", { name: "收合側欄" }).click();
+    await expect(page.getByRole("button", { name: "展開側欄" })).toBeVisible();
+    expect(await starts()).toEqual(["專案", "主機", "備份", "擴充功能"]);
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByRole("button", { name: "主導覽" }).click();
+    expect(await starts()).toEqual(["專案", "主機", "備份", "擴充功能"]);
+  });
+
   test("phone: one row on top; the navigation button opens every entry, and Esc, a choice or a press outside close it", async ({
     page,
   }) => {

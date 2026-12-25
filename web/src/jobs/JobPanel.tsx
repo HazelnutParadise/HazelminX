@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { ApiError } from "../api/client";
 import { KeepFocusInside } from "../components/KeepFocusInside";
 import { ApiErrorMessage, RawMessage } from "../components/RawMessage";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { AnsiLog, UntrustedName } from "../components/UntrustedText";
 import { usePermission } from "../nodes/hooks";
 import { useNow } from "../shell/useNow";
@@ -73,7 +73,7 @@ function JobBody({ job: j }: { job: Job }) {
   return (
     <>
       <p className="hx-job-summary">
-        <StatusPill tone={stateTone(j.state)}>{stateLabel(j.state, t)}</StatusPill>
+        <StatusLabel tone={stateTone(j.state)}>{stateLabel(j.state, t)}</StatusLabel>
         {stepProgress(j, t) && <span>{stepProgress(j, t)}</span>}
         {total !== undefined && (
           <span className="hx-muted">
@@ -116,9 +116,9 @@ function JobBody({ job: j }: { job: Job }) {
         <ul className="hx-job-checks" aria-label={t("jobs.panel.checks")}>
           {(j.completion?.checks ?? []).map((c) => (
             <li key={c.name}>
-              <StatusPill tone={c.passed ? "ok" : c.required ? "danger" : "warn"}>
+              <StatusLabel tone={c.passed ? "ok" : c.required ? "danger" : "warn"}>
                 {t(c.passed ? "jobs.check.passed" : "jobs.check.failed")}
-              </StatusPill>
+              </StatusLabel>
               <span className="hx-mono">{c.detail ? `${c.name} · ${c.detail}` : c.name}</span>
             </li>
           ))}
@@ -139,7 +139,7 @@ function StepRow({ step: s, now, current }: { step: Step; now: Date; current: bo
   return (
     <li aria-current={current ? "step" : undefined}>
       <div className="hx-job-step">
-        <StatusPill tone={stepTone(s.status)}>{t(`jobs.step.${s.status}`, { defaultValue: s.status })}</StatusPill>
+        <StatusLabel tone={stepTone(s.status)}>{t(`jobs.step.${s.status}`, { defaultValue: s.status })}</StatusLabel>
         <UntrustedName className="hx-job-step-name" value={s.name} />
         {secs !== undefined && s.status !== "running" && <span className="hx-muted">{formatDuration(secs, t)}</span>}
       </div>

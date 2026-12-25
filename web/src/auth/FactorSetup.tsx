@@ -1,3 +1,4 @@
+import { StatusShape } from "../components/StatusLabel";
 import { Button } from "@cloudflare/kumo/components/button";
 import { Input } from "@cloudflare/kumo/components/input";
 import { CopyIcon, LockSimpleIcon } from "@phosphor-icons/react";
@@ -240,9 +241,7 @@ function PasskeyStatus({ state }: { state: PasskeyState }) {
   if (state.kind === "blocked") {
     return state.why === "ip-address" ? (
       <div className="hx-check hx-check--danger" role="alert">
-        <span className="hx-check-shape" aria-hidden="true">
-          ■
-        </span>
+        <StatusShape tone="danger" />
         <div>
           <strong>{t("auth.passkey.ipAddress")}</strong>
           <span className="hx-mono">{t("auth.passkey.ipAddressDetail", { host: hostname })}</span>
@@ -251,9 +250,7 @@ function PasskeyStatus({ state }: { state: PasskeyState }) {
       </div>
     ) : (
       <div className="hx-check hx-check--danger" role="alert">
-        <span className="hx-check-shape" aria-hidden="true">
-          ■
-        </span>
+        <StatusShape tone="danger" />
         <div>
           <strong>{t("auth.passkey.unsupported")}</strong>
         </div>
@@ -263,9 +260,7 @@ function PasskeyStatus({ state }: { state: PasskeyState }) {
   if (state.kind === "cancelled") {
     return (
       <div className="hx-check hx-check--warn" role="status">
-        <span className="hx-check-shape" aria-hidden="true">
-          ○
-        </span>
+        <StatusShape tone="warn" />
         <div>
           <strong>{t("auth.passkey.cancelled")}</strong>
           <span>{t("auth.passkey.cancelledDetail")}</span>
@@ -277,9 +272,7 @@ function PasskeyStatus({ state }: { state: PasskeyState }) {
   return (
     <>
       <div className="hx-check hx-check--ok">
-        <span className="hx-check-shape" aria-hidden="true">
-          ●
-        </span>
+        <StatusShape tone="ok" />
         <div>
           <strong>{t("auth.passkey.available")}</strong>
           <span className="hx-mono">

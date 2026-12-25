@@ -1,3 +1,4 @@
+import { ActionMenu } from "../components/ActionMenu";
 import { AppDialog } from "../components/AppDialog";
 import { Button } from "@cloudflare/kumo/components/button";
 import { Input } from "@cloudflare/kumo/components/input";
@@ -13,7 +14,7 @@ import { useCopy } from "../auth/hooks";
 import { Notice } from "../auth/parts";
 import { useSession } from "../auth/session";
 import { ApiErrorMessage } from "../components/RawMessage";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { UntrustedName } from "../components/UntrustedText";
 import { at } from "../nodes/status";
 import { useNodeList, usePermission } from "../nodes/hooks";
@@ -68,6 +69,7 @@ export function MembersSection() {
   const canRead = usePermission(USERS_READ)();
   const canWrite = usePermission(USERS_WRITE)();
   const canAssign = usePermission(ROLES_ASSIGN)();
+  const blocked = usePlatformBlock();
   const session = useSession();
   const me = session.status === "signed-in" ? session.session.user.id : "";
   const users = useQuery({
@@ -117,6 +119,11 @@ export function MembersSection() {
   if (!users.data) return <PageSkeleton delayMs={400} />;
 
   const pending = invitations.data?.invitations ?? [];
+  /** Whether a menu entry can be used, and why not. Until the permissions are known it is off, with no reason. */
+  const gate = (allowed: boolean | undefined, action: string) => ({
+    disabled: allowed === undefined,
+    locked: blocked ?? (allowed === false ? t("members.need", { action }) : null),
+  });
   return (
     <section className="hx-panel" aria-labelledby="hx-members-title">
       {users.isError && (
@@ -176,40 +183,32 @@ export function MembersSection() {
                     <GrantList lines={lines} part="scope" empty="" />
                   </Table.Cell>
                   <Table.Cell className="c5" data-label={t("members.col.status")}>
-                    <StatusPill tone={disabled ? "warn" : "ok"}>
+                    <StatusLabel tone={disabled ? "off" : "ok"}>
                       {t(disabled ? "members.status.disabled" : "members.status.active")}
-                    </StatusPill>
+                    </StatusLabel>
                   </Table.Cell>
                   <Table.Cell className="hx-acts">
                     <div className="hx-members-acts">
-                      <WriteAction
-                        allowed={canAssign}
-                        reason={t("members.need", { action: ROLES_ASSIGN })}
-                        label={t("members.roles.open")}
-                      >
-                        <Button
-                          variant="secondary"
-                          aria-label={t("members.roles.openOf", { name })}
-                          onClick={() => setOpen({ kind: "roles", user: u })}
-                        >
-                          {t("members.roles.open")}
-                        </Button>
-                      </WriteAction>
-                      <WriteAction
-                        allowed={u.id === me ? false : canWrite}
-                        reason={
-                          u.id === me ? t("members.statusDialog.self") : t("members.need", { action: USERS_WRITE })
-                        }
-                        label={t(disabled ? "members.enable" : "members.disable")}
-                      >
-                        <Button
-                          variant="secondary"
-                          aria-label={t(disabled ? "members.enableOf" : "members.disableOf", { name })}
-                          onClick={() => setOpen({ kind: "status", user: u })}
-                        >
-                          {t(disabled ? "members.enable" : "members.disable")}
-                        </Button>
-                      </WriteAction>
+                      <ActionMenu
+                        label={t("members.menuOf", { name })}
+                        actions={[
+                          {
+                            key: "roles",
+                            label: t("members.roles.change"),
+                            onSelect: () => setOpen({ kind: "roles", user: u }),
+                            ...gate(canAssign, ROLES_ASSIGN),
+                          },
+                          {
+                            key: "status",
+                            label: t(disabled ? "members.enable" : "members.disable"),
+                            onSelect: () => setOpen({ kind: "status", user: u }),
+                            danger: !disabled,
+                            ...(u.id === me && canWrite && !blocked
+                              ? { locked: t("members.statusDialog.self") }
+                              : gate(canWrite, USERS_WRITE)),
+                          },
+                        ]}
+                      />
                     </div>
                   </Table.Cell>
                 </Table.Row>
@@ -232,7 +231,7 @@ export function MembersSection() {
                     <GrantList lines={lines} part="scope" empty="" />
                   </Table.Cell>
                   <Table.Cell className="c5">
-                    <StatusPill tone="warn">{t("members.status.pending")}</StatusPill>
+                    <StatusLabel tone="warn">{t("members.status.pending")}</StatusLabel>
                   </Table.Cell>
                   <Table.Cell className="hx-acts">
                     <div className="hx-members-acts">
@@ -250,19 +249,17 @@ export function MembersSection() {
                           {t("members.pending.resend")}
                         </Button>
                       </WriteAction>
-                      <WriteAction
-                        allowed={canWrite}
-                        reason={t("members.need", { action: USERS_WRITE })}
-                        label={t("members.pending.withdraw")}
-                      >
-                        <Button
-                          variant="secondary"
-                          aria-label={t("members.pending.withdrawOf", { name: inv.label })}
-                          onClick={() => setOpen({ kind: "withdraw", invitation: inv })}
-                        >
-                          {t("members.pending.withdraw")}
-                        </Button>
-                      </WriteAction>
+                      <ActionMenu
+                        label={t("members.menuOf", { name: inv.label })}
+                        actions={[
+                          {
+                            key: "withdraw",
+                            label: t("members.withdraw.submit"),
+                            onSelect: () => setOpen({ kind: "withdraw", invitation: inv }),
+                            ...gate(canWrite, USERS_WRITE),
+                          },
+                        ]}
+                      />
                     </div>
                   </Table.Cell>
                 </Table.Row>

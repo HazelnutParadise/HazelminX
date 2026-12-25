@@ -163,7 +163,7 @@
   .hx-disk-use .hx-meter {
     display: none;
   }
-  .hx-disk-alerts .hx-status-pill {
+  .hx-disk-alerts .hx-status {
     word-break: keep-all;
   }
 }

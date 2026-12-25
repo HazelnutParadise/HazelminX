@@ -18,7 +18,7 @@ import type { Node } from "./api";
 import { useNodeList, useWritePermission } from "./hooks";
 import { Enrollments } from "./Enrollments";
 import { NodeActionDialog } from "./NodeActions";
-import { CertificatePill, HostStatusPill, LastContact, NodeActionsMenu, PendingSync, WriteButton } from "./parts";
+import { CertificatePill, HostStatusLabel, LastContact, NodeActionsMenu, PendingSync, WriteButton } from "./parts";
 import {
   availableActions,
   apiState,
@@ -295,7 +295,7 @@ function HostTable({
                   )}
                 </Table.Cell>
                 <Table.Cell data-label={t("nodes.col.status")}>
-                  <HostStatusPill node={n} />
+                  <HostStatusLabel node={n} />
                   {note && <div className="hx-sub">{note}</div>}
                 </Table.Cell>
                 <Table.Cell className="hx-nowrap c4" data-label={t("nodes.col.lastContact")}>
