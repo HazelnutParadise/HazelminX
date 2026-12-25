@@ -14,7 +14,7 @@ import { at } from "../nodes/status";
 import { useMayApprove, useStepFocus } from "../nodes/system/hooks";
 import { hasFailed } from "../nodes/system/model";
 import { packageKeys, packagesApi, type Plan } from "./api";
-import { checkText, counts, findCheck, makePlans, nodeName, notedChecks, type Work } from "./model";
+import { checkText, counts, findCheck, makePlans, nodeName, notedChecks, plain, type Work } from "./model";
 
 /** Names from the host, each drawn as untrusted text; a long list is cut with a count. */
 export function Names({ names, max = 6 }: { names: string[]; max?: number }) {
@@ -314,8 +314,8 @@ function Details({ items, several }: { items: Item[]; several: boolean }) {
               <li key={`${c.op}:${c.path}`}>
                 <UntrustedName value={c.path} />
                 <span className="hx-sub hx-mono">
-                  <UntrustedName value={String(c.before ?? t("packages.notInstalled"))} /> →{" "}
-                  <UntrustedName value={String(c.after ?? t("packages.removed"))} />
+                  <UntrustedName value={plain(c.before) ?? t("packages.notInstalled")} /> →{" "}
+                  <UntrustedName value={plain(c.after) ?? t("packages.removed")} />
                 </span>
               </li>
             ))}

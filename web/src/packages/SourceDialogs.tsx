@@ -15,10 +15,10 @@ import { useMayApprove, useRunPlan, useStepFocus } from "../nodes/system/hooks";
 import { hasFailed } from "../nodes/system/model";
 import { RunError } from "../nodes/system/plan";
 import { packageKeys, packagesApi, type Plan, type SigningKey } from "./api";
-import { checkText, nodeName, notedChecks } from "./model";
+import { checkText, nodeName, notedChecks, plain } from "./model";
 
 const values = (pl: Plan, path: string) =>
-  (pl.changes ?? []).filter((c) => c.path === path).map((c) => String(c.after ?? c.before ?? ""));
+  (pl.changes ?? []).filter((c) => c.path === path).map((c) => plain(c.after) ?? plain(c.before) ?? "");
 
 /** What a source plan does, its fingerprints first: whoever approves it trusts that key as root. */
 function SourceReview({ node, plan, keys }: { node: Node; plan: Plan; keys?: SigningKey["keys"] }) {

@@ -2916,7 +2916,7 @@
       "sources-readable": "The host's present sources could not be read; try again.",
       "fits-host": "This kind of source does not fit the host's package manager.",
       "not-there-yet": "The host already has a source of this name or at this address.",
-      "still-there": "The host does not have this source, or someone changed it.",
+      "source-found": "The host does not have this source, or someone changed it.",
       "trusted-as-root": "From then on, packages of this source run their install scripts on the host as root.",
       "packages-stay": "Packages installed from this source stay, but get no more updates."
     }

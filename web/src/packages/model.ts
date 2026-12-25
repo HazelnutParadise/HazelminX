@@ -86,6 +86,9 @@ export async function makePlans({ node, now, later = [] }: Work): Promise<Plan[]
   return [await packagesApi.plan(node.id, { op: "upgrade", names: [...later, ...names] }, true)];
 }
 
+/** A version or address in a plan's changes; the schema leaves its type open. */
+export const plain = (v: unknown): string | null => (typeof v === "string" ? v : null);
+
 type Check = NonNullable<Plan["checks"]>[number];
 export const findCheck = (pl: Plan, id: string): Check | undefined => (pl.checks ?? []).find((c) => c.id === id);
 
