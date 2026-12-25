@@ -31,6 +31,7 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostmetrics"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostpackages"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostpower"
+	"github.com/HazelnutParadise/hazelminx/core/internal/hostprocesses"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hoststorage"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostunits"
 	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
@@ -277,6 +278,11 @@ func run(args []string) error {
 	if err := engine.Register(hostpackages.SourceHandler{S: packages}); err != nil {
 		return err
 	}
+	// Processes (ticket 023.1).
+	processes := &hostprocesses.Service{Node: unitNode(registry.GetNode), Hub: hub, Grants: issuer, Steps: runner}
+	if err := engine.Register(hostprocesses.Handler{S: processes}); err != nil {
+		return err
+	}
 	if err := engine.Register(composedeploy.RestoreHandler{D: deployer}); err != nil {
 		return err
 	}
@@ -308,6 +314,7 @@ func run(args []string) error {
 	router.RegisterHostEngines(registry, engineStore, engineProber)
 	router.RegisterHostUnits(registry, units)
 	router.RegisterHostPackages(registry, packages)
+	router.RegisterHostProcesses(registry, processes)
 	router.MountListQueries(listQueries)
 	go listQueries.RunPurger(ctx, time.Hour)
 	router.MountConfirmations(confirm.New(st.DB, nil))
@@ -325,6 +332,9 @@ func run(args []string) error {
 		return err
 	}
 	if err := changePlans.Register(hostunits.ConfigPlanKind{S: units}); err != nil {
+		return err
+	}
+	if err := changePlans.Register(hostprocesses.PlanKind{S: processes}); err != nil {
 		return err
 	}
 	if err := changePlans.Register(hostpackages.PlanKind{S: packages}); err != nil {

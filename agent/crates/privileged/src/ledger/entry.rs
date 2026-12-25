@@ -40,6 +40,11 @@ pub enum Target {
         project: ComposeProjectName,
         environment: EnvironmentId,
     },
+    /// One process of the boot the entry was made in (ticket 023.1).
+    Process {
+        pid: u32,
+        start_ticks: u64,
+    },
 }
 
 impl Target {
@@ -58,6 +63,7 @@ impl Target {
                 project.as_str(),
                 environment.as_str()
             ),
+            Target::Process { pid, .. } => format!("process {pid}"),
         }
     }
 }
@@ -230,6 +236,13 @@ pub struct GroupState {
     pub members: Vec<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct ProcessState {
+    /// It was running; one that ended and waits for its parent is not.
+    pub exists: bool,
+    pub nice: Option<i32>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum TargetState {
@@ -239,6 +252,7 @@ pub enum TargetState {
     User(UserState),
     Group(GroupState),
     ComposeProject(ComposeState),
+    Process(ProcessState),
 }
 
 impl TargetState {
@@ -250,6 +264,7 @@ impl TargetState {
             TargetState::User(s) => s.exists,
             TargetState::Group(s) => s.exists,
             TargetState::ComposeProject(s) => s.exists,
+            TargetState::Process(s) => s.exists,
         }
     }
 
@@ -279,6 +294,10 @@ pub fn classify(
     before: &TargetState,
     after: Option<&TargetState>,
 ) -> Ownership {
+    // A process is nothing an uninstall could put back or take away.
+    if matches!(before, TargetState::Process(_)) {
+        return Ownership::Existing;
+    }
     let this = if !before.exists() {
         Ownership::PlatformInstalled
     } else {

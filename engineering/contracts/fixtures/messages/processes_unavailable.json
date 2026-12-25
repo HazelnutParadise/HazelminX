@@ -1,0 +1,6 @@
+{
+  "type": "processes_unavailable",
+  "requestId": "prr_1b4d6f8a0c2e3f57",
+  "code": "EXECUTOR_UNREACHABLE",
+  "message": "cannot reach the privileged executor: connection refused"
+}

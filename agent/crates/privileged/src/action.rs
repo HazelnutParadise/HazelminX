@@ -13,12 +13,14 @@ use crate::compose_manifest::{
 use crate::handlers::packages::apply::{self, PackagePlan, PlanNames};
 use crate::handlers::packages::source::{self, NewSource, SourceName};
 use crate::handlers::packages::{PackageChange, PackageQuery};
+use crate::handlers::processes::ProcessAct;
 use crate::handlers::unit_config::{self, UnitSettings};
 use crate::handlers::units::UnitVerb;
 use crate::ledger::entry::{ChangeKind, Target};
 use crate::ledger::recorder::{Declared, LedgerDecl};
 use crate::params::{HostPath, PackageName, RestartableUnit, UnitName};
 use hazelminx_protocol::packages::PackageManager;
+use hazelminx_protocol::processes::ProcessRef;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -34,6 +36,8 @@ pub const PERM_HOST_SERVICES_MANAGE: &str = "host.services.manage";
 /// Reading and changing unit settings. Its own permission: whoever can set
 /// `ExecStart=` can run any program as root (ticket 022.3).
 pub const PERM_HOST_SERVICES_CONFIGURE: &str = "host.services.configure";
+pub const PERM_HOST_PROCESSES_READ: &str = "host.processes.read";
+pub const PERM_HOST_PROCESSES_MANAGE: &str = "host.processes.manage";
 pub const PERM_HOST_LEDGER_READ: &str = "host.ledger.read";
 pub const PERM_HOST_ENGINES_READ: &str = "host.engines.read";
 pub const PERM_HOST_STORAGE_READ: &str = "host.storage.read";
@@ -140,6 +144,18 @@ pub enum Action {
         #[serde(default)]
         content: Option<UnitSettings>,
     },
+    /// The host's processes, or the one that has `pid` now, without their
+    /// arguments (ticket 023.1).
+    ProcessList {
+        #[serde(default)]
+        pid: Option<u32>,
+    },
+    /// Ends one process or changes its priority, only while it is still the
+    /// one `process` names.
+    ProcessControl {
+        process: ProcessRef,
+        act: ProcessAct,
+    },
     /// Raw host-ledger lines after `after_seq`, for Core's copy (55.1).
     LedgerExport {
         after_seq: u64,
@@ -199,6 +215,8 @@ impl Action {
         "unit_control",
         "unit_config_read",
         "unit_config_write",
+        "process_list",
+        "process_control",
         "ledger_export",
         "engine_inspect",
         "storage_usage",
@@ -227,6 +245,8 @@ impl Action {
             Action::UnitControl { .. } => "unit_control",
             Action::UnitConfigRead { .. } => "unit_config_read",
             Action::UnitConfigWrite { .. } => "unit_config_write",
+            Action::ProcessList { .. } => "process_list",
+            Action::ProcessControl { .. } => "process_control",
             Action::LedgerExport { .. } => "ledger_export",
             Action::EngineInspect {} => "engine_inspect",
             Action::StorageUsage {} => "storage_usage",
@@ -253,6 +273,7 @@ impl Action {
             | Action::UnitList {}
             | Action::UnitInspect { .. }
             | Action::UnitConfigRead { .. }
+            | Action::ProcessList { .. }
             | Action::LedgerExport { .. }
             | Action::EngineInspect {}
             | Action::StorageUsage {}
@@ -331,6 +352,16 @@ impl Action {
                     environment: environment.clone(),
                 },
                 change: ChangeKind::Modify,
+            }]),
+            Action::ProcessControl { process, act } => LedgerDecl::Changes(vec![Declared {
+                target: Target::Process {
+                    pid: process.pid,
+                    start_ticks: process.start_ticks,
+                },
+                change: match act {
+                    ProcessAct::Terminate {} | ProcessAct::Kill {} => ChangeKind::Stop,
+                    ProcessAct::Priority { .. } => ChangeKind::Modify,
+                },
             }]),
             Action::HostPower { mode } => LedgerDecl::Changes(vec![Declared {
                 target: Target::SystemdUnit {
@@ -411,6 +442,18 @@ impl Action {
                 let text = format!("{}:{}:{}", self.kind(), verb.verb(), unit.as_str());
                 Some(hex::encode(Sha256::digest(text.as_bytes())))
             }
+            // Bound to the process and what is done to it.
+            Action::ProcessControl { process, act } => {
+                let text = format!(
+                    "{}:{}:{}:{}:{}",
+                    self.kind(),
+                    act.binding(),
+                    process.pid,
+                    process.start_ticks,
+                    process.boot_id
+                );
+                Some(hex::encode(Sha256::digest(text.as_bytes())))
+            }
             Action::PackageApply { change, plan } => Some(apply::binding(change, plan)),
             Action::PackageSourceAdd { source } => Some(source::add_binding(source)),
             Action::PackageSourceRemove {
@@ -458,6 +501,8 @@ impl Action {
             "restart_service" | "unit_control" => Some(PERM_HOST_SERVICES_MANAGE),
             "unit_list" | "unit_inspect" => Some(PERM_HOST_SERVICES_READ),
             "unit_config_read" | "unit_config_write" => Some(PERM_HOST_SERVICES_CONFIGURE),
+            "process_list" => Some(PERM_HOST_PROCESSES_READ),
+            "process_control" => Some(PERM_HOST_PROCESSES_MANAGE),
             "ledger_export" => Some(PERM_HOST_LEDGER_READ),
             "engine_inspect" => Some(PERM_HOST_ENGINES_READ),
             "storage_usage" | "disk_health" => Some(PERM_HOST_STORAGE_READ),
@@ -508,6 +553,46 @@ mod tests {
                 "revision": "r1", "digest": "A".repeat(64)}),
         ] {
             assert!(serde_json::from_value::<Action>(bad).is_err());
+        }
+    }
+
+    #[test]
+    fn a_process_grant_is_for_one_act_on_one_process() {
+        let of = |pid: u32, start: u64, boot: &str, act: serde_json::Value| -> Action {
+            serde_json::from_value(json!({"kind": "process_control", "act": act,
+                "process": {"pid": pid, "startTicks": start, "bootId": boot}}))
+            .unwrap()
+        };
+        let term = json!({"verb": "terminate"});
+        let a = of(42, 7, "b1", term.clone());
+        // Core's hostprocesses.Binding gives the same value.
+        assert_eq!(
+            a.binding().unwrap(),
+            hex::encode(Sha256::digest(b"process_control:terminate:42:7:b1"))
+        );
+        for other in [
+            of(43, 7, "b1", term.clone()),
+            of(42, 8, "b1", term.clone()),
+            of(42, 7, "b2", term),
+            of(42, 7, "b1", json!({"verb": "kill"})),
+            of(42, 7, "b1", json!({"verb": "priority", "nice": 5})),
+        ] {
+            assert_ne!(a.binding(), other.binding(), "{other:?}");
+        }
+        assert_eq!(a.required_permission(), PERM_HOST_PROCESSES_MANAGE);
+        for bad in [
+            json!({"verb": "priority", "nice": 20}),
+            json!({"verb": "priority", "nice": -21}),
+            json!({"verb": "priority"}),
+            json!({"verb": "terminate", "signal": 9}),
+            json!({"verb": "stop"}),
+        ] {
+            assert!(
+                serde_json::from_value::<Action>(json!({"kind": "process_control", "act": bad,
+                    "process": {"pid": 42, "startTicks": 7, "bootId": "b1"}}))
+                .is_err(),
+                "{bad}"
+            );
         }
     }
 

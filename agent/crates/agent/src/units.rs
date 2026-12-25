@@ -213,25 +213,48 @@ pub async fn run(
         parse(params)
     }
     .map_err(|e| fail("INVALID_PARAMS".into(), e))?;
+    execute(
+        client,
+        request_id,
+        job_id,
+        &p.grant,
+        &p.action,
+        "UNIT_ACTION_FAILED",
+    )
+    .await
+}
+
+/// Runs a step's action on the executor. `failed` is the code for when the
+/// host or the executor's own check said no; the message then says why.
+pub async fn execute(
+    client: &Client,
+    request_id: &str,
+    job_id: &str,
+    grant: &Grant,
+    action: &Action,
+    failed: &str,
+) -> Result<Value, StepFailure> {
+    let fail = |code: &str, summary: String| StepFailure {
+        code: code.into(),
+        summary,
+        retryable: false,
+    };
     client
-        .execute_for_job(request_id, Some(job_id), &p.grant, &p.action, |_, _| {})
+        .execute_for_job(request_id, Some(job_id), grant, action, |_, _| {})
         .await
         .map_err(|e| match e {
-            // systemd or the executor's own check said no; the message says
-            // which and what state the unit is in.
             ClientError::Rejected(b) if b.code == ErrorCode::ActionFailed => {
-                fail("UNIT_ACTION_FAILED".into(), b.message)
+                fail(failed, b.message)
             }
-            ClientError::Rejected(b) => fail(
-                "EXECUTOR_REFUSED".into(),
-                format!("{:?}: {}", b.code, b.message),
-            ),
+            ClientError::Rejected(b) => {
+                fail("EXECUTOR_REFUSED", format!("{:?}: {}", b.code, b.message))
+            }
             ClientError::Io(e) => fail(
-                "EXECUTOR_UNREACHABLE".into(),
+                "EXECUTOR_UNREACHABLE",
                 format!("the privileged executor could not be reached: {e}"),
             ),
             ClientError::Protocol(m) => fail(
-                "EXECUTOR_WENT_AWAY".into(),
+                "EXECUTOR_WENT_AWAY",
                 format!("the privileged executor closed the connection without an answer: {m}"),
             ),
         })

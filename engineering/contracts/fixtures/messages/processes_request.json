@@ -1,0 +1,15 @@
+{
+  "type": "processes_request",
+  "requestId": "prr_1b4d6f8a0c2e3f57",
+  "grant": {
+    "id": "grant-processes-01",
+    "subject": "system:processes",
+    "permissions": [
+      "host.processes.read"
+    ],
+    "not_before": "2026-11-14T03:05:00Z",
+    "expires_at": "2026-11-14T03:10:00Z",
+    "signature": "2fa524355de6c74329d890e58181869704ca982e5d7de5d3c27afbc358f987ebe00de1fc1ef661a50a9c45fc986f33a4219ae466e7057bf99ead7b950d53ac01"
+  },
+  "pid": 2210
+}

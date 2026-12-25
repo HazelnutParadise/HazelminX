@@ -1,0 +1,71 @@
+{
+  "type": "processes_report",
+  "requestId": "prr_1b4d6f8a0c2e3f57",
+  "report": {
+    "collectedAt": "2026-11-14T03:05:01Z",
+    "processes": [
+      {
+        "process": {
+          "pid": 2210,
+          "startTicks": 81234,
+          "bootId": "0b1c2d3e-4f50-4162-8374-95a6b7c8d9e0"
+        },
+        "parentPid": 1,
+        "name": "node server.js",
+        "uid": 1001,
+        "user": "app",
+        "startedAt": "2026-11-13T22:10:12Z",
+        "cpuPercent": 12.5,
+        "memoryBytes": 104857600,
+        "state": "S",
+        "nice": 5,
+        "threads": 11,
+        "unit": "shop.service",
+        "containerId": null,
+        "protection": null
+      },
+      {
+        "process": {
+          "pid": 3300,
+          "startTicks": 99001,
+          "bootId": "0b1c2d3e-4f50-4162-8374-95a6b7c8d9e0"
+        },
+        "parentPid": 3280,
+        "name": "redis-server",
+        "uid": 999,
+        "user": null,
+        "startedAt": null,
+        "cpuPercent": null,
+        "memoryBytes": 7340032,
+        "state": "R",
+        "nice": 0,
+        "threads": 4,
+        "unit": null,
+        "containerId": "4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f",
+        "protection": null
+      },
+      {
+        "process": {
+          "pid": 1,
+          "startTicks": 3,
+          "bootId": "0b1c2d3e-4f50-4162-8374-95a6b7c8d9e0"
+        },
+        "parentPid": 0,
+        "name": "systemd",
+        "uid": 0,
+        "user": "root",
+        "startedAt": "2026-11-13T21:56:40Z",
+        "cpuPercent": 0.5,
+        "memoryBytes": 12582912,
+        "state": "S",
+        "nice": 0,
+        "threads": 1,
+        "unit": null,
+        "containerId": null,
+        "protection": "init"
+      }
+    ],
+    "skipped": 0,
+    "kernelThreads": 112
+  }
+}
