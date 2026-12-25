@@ -10,7 +10,7 @@
 use crate::compose_manifest::{
     ComposeManifest, ComposeProjectName, EnvironmentId, RevisionId, Sha256Hex,
 };
-use crate::handlers::packages::apply::{self, PackagePlan};
+use crate::handlers::packages::apply::{self, PackagePlan, PlanNames};
 use crate::handlers::packages::{PackageChange, PackageQuery};
 use crate::handlers::unit_config::{self, UnitSettings};
 use crate::handlers::units::UnitVerb;
@@ -89,6 +89,9 @@ pub enum Action {
     PackageSources {},
     /// What a change would install, update and remove. Changes nothing.
     PackageSimulate { change: PackageChange },
+    /// What the package database holds about these packages now (ticket
+    /// 021.3).
+    PackageState { names: PlanNames },
     /// Carries the change out, only if it still comes to exactly `plan`
     /// (ticket 021.2).
     PackageApply {
@@ -171,6 +174,7 @@ impl Action {
         "package_show",
         "package_sources",
         "package_simulate",
+        "package_state",
         "package_apply",
         "restart_service",
         "unit_list",
@@ -196,6 +200,7 @@ impl Action {
             Action::PackageShow { .. } => "package_show",
             Action::PackageSources {} => "package_sources",
             Action::PackageSimulate { .. } => "package_simulate",
+            Action::PackageState { .. } => "package_state",
             Action::PackageApply { .. } => "package_apply",
             Action::RestartService { .. } => "restart_service",
             Action::UnitList {} => "unit_list",
@@ -225,6 +230,7 @@ impl Action {
             | Action::PackageShow { .. }
             | Action::PackageSources {}
             | Action::PackageSimulate { .. }
+            | Action::PackageState { .. }
             | Action::UnitList {}
             | Action::UnitInspect { .. }
             | Action::UnitConfigRead { .. }
@@ -416,7 +422,8 @@ impl Action {
             | "package_search"
             | "package_show"
             | "package_sources"
-            | "package_simulate" => Some(PERM_HOST_PACKAGES_READ),
+            | "package_simulate"
+            | "package_state" => Some(PERM_HOST_PACKAGES_READ),
             "package_apply" => Some(PERM_HOST_PACKAGES_MANAGE),
             "restart_service" | "unit_control" => Some(PERM_HOST_SERVICES_MANAGE),
             "unit_list" | "unit_inspect" => Some(PERM_HOST_SERVICES_READ),

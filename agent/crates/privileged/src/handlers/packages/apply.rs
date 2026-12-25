@@ -19,6 +19,7 @@ use hazelminx_protocol::packages::*;
 use sha2::{Digest, Sha256};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Instant, SystemTime};
 use tokio::io::AsyncReadExt;
 
@@ -185,6 +186,26 @@ pub async fn apply(
     apply_within(runner, sysroot, sink, change, plan, LOCK_WAIT).await
 }
 
+/// Changes this process is working on. Before the package manager starts
+/// there may be a long wait for its lock, and [`state`] must not call that
+/// "nothing is running".
+static AT_WORK: AtomicUsize = AtomicUsize::new(0);
+
+struct AtWork;
+
+impl AtWork {
+    fn begin() -> Self {
+        AT_WORK.fetch_add(1, Ordering::SeqCst);
+        AtWork
+    }
+}
+
+impl Drop for AtWork {
+    fn drop(&mut self) {
+        AT_WORK.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
 /// [`apply`] with its own patience for other package managers.
 pub async fn apply_within(
     runner: Arc<dyn CommandRunner>,
@@ -194,6 +215,7 @@ pub async fn apply_within(
     plan: PackagePlan,
     lock_wait: Duration,
 ) -> ActionResult {
+    let _at_work = AtWork::begin();
     let manager = detect(sysroot)?;
     refuse_vital(sysroot, &plan)?;
     let deadline = Instant::now() + lock_wait;
@@ -206,10 +228,7 @@ pub async fn apply_within(
             PackageManager::Dnf => dnf::simulate(&*runner, &change).await?,
         };
         if !now.essential.is_empty() {
-            return Err(ActionError::new(format!(
-                "refused: the distribution marks {} as essential",
-                now.essential.join(", ")
-            )));
+            return Err(ActionError::new(essential_refusal(&now.essential)));
         }
         same(
             &plan,
@@ -270,15 +289,18 @@ pub async fn apply_within(
             return Err(ActionError::new(m));
         }
         let root = sysroot.to_path_buf();
-        let settings = tokio::task::spawn_blocking(move || settings_since(&root, started))
-            .await
-            .map_err(|e| ActionError::new(format!("settings task: {e}")))?;
+        let (settings, outdated) = tokio::task::spawn_blocking(move || {
+            (settings_since(&root, started), usage::outdated(&root))
+        })
+        .await
+        .map_err(|e| ActionError::new(format!("settings task: {e}")))?;
         return json(PackagesApplied {
             manager,
             install: changed.install,
             upgrade: changed.upgrade,
             remove: changed.remove,
             settings,
+            outdated,
         });
     }
 }
@@ -321,6 +343,97 @@ fn is_running_kernel(s: &PackageStep, release: &str) -> bool {
         && release
             .strip_prefix(from)
             .is_some_and(|r| r.is_empty() || r.starts_with(['.', '+']))
+}
+
+/// Why [`apply`] would refuse this change, as far as that can be known now.
+pub fn refusal(sysroot: &Path, s: &PackageSimulation) -> Option<String> {
+    let raw = RawPlan {
+        install: s.install.clone(),
+        upgrade: s.upgrade.clone(),
+        remove: s.remove.clone(),
+    };
+    if raw.install.is_empty() && raw.upgrade.is_empty() && raw.remove.is_empty() {
+        return None;
+    }
+    if !s.essential.is_empty() {
+        return Some(essential_refusal(&s.essential));
+    }
+    let plan = match PackagePlan::try_from(raw) {
+        Ok(p) => p,
+        Err(e) => return Some(e.to_string()),
+    };
+    refuse_vital(sysroot, &plan).err().map(|e| e.message)
+}
+
+fn essential_refusal(names: &[String]) -> String {
+    format!(
+        "refused: the distribution marks {} as essential",
+        names.join(", ")
+    )
+}
+
+/// The packages of a plan, to ask what became of them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "Vec<PackageName>", into = "Vec<PackageName>")]
+pub struct PlanNames(Vec<PackageName>);
+
+impl TryFrom<Vec<PackageName>> for PlanNames {
+    type Error = crate::params::ParamError;
+    fn try_from(names: Vec<PackageName>) -> Result<Self, Self::Error> {
+        if names.is_empty() || names.len() > MAX_PLAN {
+            return Err(Self::Error::new("ask for 1 to 3000 packages"));
+        }
+        Ok(PlanNames(names))
+    }
+}
+
+impl From<PlanNames> for Vec<PackageName> {
+    fn from(v: PlanNames) -> Self {
+        v.0
+    }
+}
+
+/// What the package database holds about `names` now, and whether a change
+/// is still under way: the package manager outlives the executor.
+pub async fn state(
+    runner: Arc<dyn CommandRunner>,
+    sysroot: &Path,
+    names: PlanNames,
+) -> ActionResult {
+    let manager = detect(sysroot)?;
+    // Asked first: a change that ends in between is then read as still
+    // running, and read again.
+    let mut changing = AT_WORK.load(Ordering::SeqCst) > 0;
+    if !changing && sysroot.join("run/systemd/system").is_dir() {
+        let spec = CommandSpec::new(crate::handlers::units::SYSTEMCTL)
+            .arg("show")
+            .arg("--property=ActiveState")
+            .arg("--value")
+            .arg("--")
+            .arg(UNIT);
+        changing = !matches!(run_ok(&*runner, spec).await?.trim(), "inactive" | "failed");
+    }
+    let wanted: BTreeSet<&str> = names.0.iter().map(PackageName::as_str).collect();
+    let (all, unfinished) = installed(&*runner, manager).await?;
+    let root = sysroot.to_path_buf();
+    let outdated = tokio::task::spawn_blocking(move || usage::outdated(&root))
+        .await
+        .ok()
+        .flatten();
+    json(PackageState {
+        manager,
+        installed: all
+            .into_iter()
+            .filter(|(n, _)| wanted.contains(n.as_str()))
+            .map(|(name, version)| InstalledPackage { name, version })
+            .collect(),
+        unfinished: unfinished
+            .into_iter()
+            .filter(|n| wanted.contains(n.as_str()))
+            .collect(),
+        changing,
+        outdated,
+    })
 }
 
 /// The approved plan against what would happen now.
@@ -837,6 +950,70 @@ mod tests {
         assert!(run.args.ends_with(&["install", "--", "jq"].map(Into::into)));
     }
 
+    fn simulated() -> PackageSimulation {
+        PackageSimulation {
+            manager: PackageManager::Apt,
+            install: vec![],
+            upgrade: vec![],
+            remove: vec![],
+            essential: vec![],
+            download_bytes: None,
+            disk_bytes: None,
+            services: None,
+            reboot: vec![],
+            refusal: None,
+        }
+    }
+
+    #[test]
+    fn what_would_be_refused_is_said_in_the_simulation() {
+        let dir = apt_host();
+        let mut s = simulated();
+        assert_eq!(refusal(dir.path(), &s), None);
+        s.remove = vec![step("vim", Some("9".into()), None)];
+        assert_eq!(refusal(dir.path(), &s), None);
+        s.essential = vec!["bash".into()];
+        assert!(refusal(dir.path(), &s).unwrap().contains("bash"));
+        s.essential = vec![];
+        s.install = (0..=MAX_PLAN)
+            .map(|i| step(&format!("p{i}"), None, Some("1".into())))
+            .collect();
+        assert!(refusal(dir.path(), &s).is_some());
+    }
+
+    #[tokio::test]
+    async fn the_state_is_that_of_the_packages_asked_for() {
+        let dir = apt_host();
+        std::fs::create_dir_all(dir.path().join("run/systemd/system")).unwrap();
+        let ask = async |active: &str| -> PackageState {
+            let runner = Arc::new(RecordingRunner::with_replies([
+                output(0, active),
+                output(
+                    0,
+                    "jq\t1.7\tii \tarm64\tjq\nvim\t9\tii \tarm64\tvim\nlibx\t1\tiF \tarm64\tlibx\ncurl\t8\tiU \tarm64\tcurl\n",
+                ),
+                output(0, "arm64\n"),
+            ]));
+            let names = serde_json::from_value(json!(["jq", "libx", "gone"])).unwrap();
+            serde_json::from_value(state(runner, dir.path(), names).await.unwrap()).unwrap()
+        };
+        let s = ask("inactive\n").await;
+        assert_eq!(
+            s.installed,
+            [InstalledPackage {
+                name: "jq".into(),
+                version: "1.7".into()
+            }]
+        );
+        assert_eq!(s.unfinished, ["libx"]);
+        assert!(!s.changing);
+        for running in ["active\n", "activating\n", "deactivating\n"] {
+            assert!(ask(running).await.changing, "{running}");
+        }
+        assert!(serde_json::from_value::<PlanNames>(json!([])).is_err());
+        assert!(serde_json::from_value::<PlanNames>(json!(["jq", "a b"])).is_err());
+    }
+
     #[tokio::test]
     async fn anything_but_the_approved_plan_changes_nothing() {
         for now in [
@@ -953,6 +1130,10 @@ mod tests {
             .await
             .unwrap_err();
             assert!(e.message.starts_with("refused"), "{name}: {}", e.message);
+            // Said before anybody approves it, too.
+            let mut s = simulated();
+            s.remove = vec![step(name, Some("1".into()), None)];
+            assert_eq!(refusal(dir.path(), &s), Some(e.message));
             assert!(runner.calls().is_empty());
         }
         let mut r =
