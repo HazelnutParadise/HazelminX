@@ -59,3 +59,35 @@ pub struct UnitReport {
     /// Set when one unit was asked for.
     pub dependencies: Option<UnitDependencies>,
 }
+
+/// One file a unit's settings come from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UnitFile {
+    pub path: String,
+    pub sha256: String,
+    /// `None` when the file is not text or too long to send.
+    pub content: Option<String>,
+}
+
+/// A unit's settings files and the one file HazelminX writes
+/// (ticket 022.3). It can hold secrets (`Environment=`), so reading it takes
+/// the same permission as changing it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UnitConfig {
+    #[serde(with = "time::serde::rfc3339")]
+    pub collected_at: OffsetDateTime,
+    /// systemd's own name for the unit.
+    pub unit: String,
+    /// The unit file and the drop-ins of others. They are never written.
+    pub files: Vec<UnitFile>,
+    /// Where HazelminX's drop-in is or would be.
+    pub own_path: String,
+    /// The drop-in as it is on disk now; `None` when there is none.
+    pub own: Option<UnitFile>,
+    /// Files changed on disk that systemd has not read yet.
+    pub needs_reload: bool,
+    /// Why the settings cannot be changed from here; `None` when they can.
+    pub refusal: Option<String>,
+}

@@ -32,7 +32,7 @@ pub const MAX_UNITS: usize = 2000;
 pub const MAX_DESCRIPTION: usize = 200;
 /// Unit types `unit_control` acts on. A socket is here because stopping a
 /// service its socket can start again takes stopping both.
-const CONTROLLED: &[&str] = &[".service", ".timer", ".socket"];
+pub(super) const CONTROLLED: &[&str] = &[".service", ".timer", ".socket"];
 /// More dependent units than this are not followed; a stop is refused then.
 const MAX_DEPENDENTS: usize = 1000;
 /// How long `systemctl` may wait for a unit. The unit's own job goes on in
@@ -103,7 +103,7 @@ const DEPENDENT_PROPERTIES: &str =
 const CONTROL_PROPERTIES: &str = "Id,Description,LoadState,ActiveState,SubState,UnitFileState,CanStart,CanStop,CanReload,Triggers,TriggeredBy,RequiredBy,RequisiteOf,BoundBy,ConsistsOf,PropagatesStopTo,Conflicts,ConflictedBy";
 const DETAIL_PROPERTIES: &str = "Id,Description,LoadState,ActiveState,SubState,UnitFileState,CanStart,CanStop,CanReload,NextElapseUSecRealtime,LastTriggerUSec,Triggers,TriggeredBy,FragmentPath,DropInPaths,Requires,Requisite,BindsTo,Wants,RequiredBy,RequisiteOf,BoundBy,ConsistsOf,PropagatesStopTo,WantedBy";
 
-type Properties = HashMap<String, String>;
+pub(super) type Properties = HashMap<String, String>;
 
 /// `systemctl show` prints one block of `Key=value` lines per unit, with an
 /// empty line between blocks.
@@ -122,11 +122,11 @@ fn parse_blocks(text: &str) -> Vec<Properties> {
     out
 }
 
-fn text(p: &Properties, key: &str) -> String {
+pub(super) fn text(p: &Properties, key: &str) -> String {
     p.get(key).cloned().unwrap_or_default()
 }
 
-fn words(p: &Properties, keys: &[&str]) -> Vec<String> {
+pub(super) fn words(p: &Properties, keys: &[&str]) -> Vec<String> {
     let set: BTreeSet<String> = keys
         .iter()
         .filter_map(|k| p.get(*k))
@@ -164,7 +164,10 @@ fn unit_of(p: &Properties) -> Unit {
 }
 
 /// Runs `systemctl` for its output. `TZ` makes the timestamps UTC.
-async fn read(runner: &Arc<dyn CommandRunner>, args: &[&str]) -> Result<String, ActionError> {
+pub(super) async fn read(
+    runner: &Arc<dyn CommandRunner>,
+    args: &[&str],
+) -> Result<String, ActionError> {
     let mut spec = CommandSpec::new(SYSTEMCTL).env("TZ", "UTC");
     for a in args {
         spec = spec.arg(a);
@@ -259,7 +262,7 @@ fn report(
     Ok(serde_json::to_value(r).expect("UnitReport serializes"))
 }
 
-async fn one(
+pub(super) async fn one(
     runner: &Arc<dyn CommandRunner>,
     properties: &str,
     unit: &str,
@@ -331,12 +334,12 @@ async fn dependents(
 }
 
 /// Whether `unit` is one HazelminX reaches this host through.
-fn is_platform(unit: &str, own: Option<&str>) -> bool {
+pub(super) fn is_platform(unit: &str, own: Option<&str>) -> bool {
     PLATFORM_UNITS.contains(&unit) || own == Some(unit)
 }
 
 /// The unit this process runs in, from its cgroup.
-fn own_unit(sysroot: &Path) -> Option<String> {
+pub(super) fn own_unit(sysroot: &Path) -> Option<String> {
     let cgroup = std::fs::read_to_string(sysroot.join("proc/self/cgroup")).ok()?;
     cgroup
         .lines()
