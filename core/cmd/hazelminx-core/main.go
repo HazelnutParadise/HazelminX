@@ -256,8 +256,12 @@ func run(args []string) error {
 		return err
 	}
 	// systemd services and timers (ticket 022.2).
-	units := &hostunits.Service{Node: unitNode(registry.GetNode), Hub: hub, Grants: issuer, Steps: runner}
+	units := &hostunits.Service{Node: unitNode(registry.GetNode), Hub: hub, Grants: issuer, Steps: runner, Vault: sec}
 	if err := engine.Register(hostunits.Handler{S: units}); err != nil {
+		return err
+	}
+	// Changing their settings (ticket 022.3).
+	if err := engine.Register(hostunits.ConfigHandler{S: units}); err != nil {
 		return err
 	}
 	if err := engine.Register(composedeploy.RestoreHandler{D: deployer}); err != nil {
@@ -306,6 +310,9 @@ func run(args []string) error {
 		return err
 	}
 	if err := changePlans.Register(hostunits.PlanKind{S: units}); err != nil {
+		return err
+	}
+	if err := changePlans.Register(hostunits.ConfigPlanKind{S: units}); err != nil {
 		return err
 	}
 	if err := changePlans.Register(composedeploy.RestoreKind{D: deployer}); err != nil {

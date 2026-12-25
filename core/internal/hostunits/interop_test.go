@@ -20,6 +20,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -52,6 +53,9 @@ func (m *memSecrets) Create(_ context.Context, in secrets.CreateInput) (secrets.
 func (m *memSecrets) Reveal(_ context.Context, req secrets.RevealRequest) ([]byte, int, error) {
 	for _, s := range m.list {
 		if s.ID == req.ID {
+			if !slices.Contains(s.Scope, req.Consumer) {
+				return nil, 0, secrets.ErrOutOfScope
+			}
 			return append([]byte(nil), m.vals[s.ID]...), 1, nil
 		}
 	}

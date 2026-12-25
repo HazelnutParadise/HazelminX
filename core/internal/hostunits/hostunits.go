@@ -69,6 +69,7 @@ type Node struct{ ID, Name, Fingerprint, State string }
 // Hub asks an agent (nodes.Hub).
 type Hub interface {
 	RequestUnits(ctx context.Context, fingerprint string, grant protocol.ExecutorGrant, unit string) (*protocol.UnitReport, error)
+	RequestUnitConfig(ctx context.Context, fingerprint string, grant protocol.ExecutorGrant, unit string) (*protocol.UnitConfig, error)
 }
 
 // Grants issues executor grants (grants.Issuer).
@@ -89,6 +90,8 @@ type Service struct {
 	Hub    Hub
 	Grants Grants
 	Steps  Steps
+	// Vault keeps the settings people wrote (host.unit-config).
+	Vault Vault
 
 	views sync.Map // fingerprint → chan struct{}, the slots of View
 }
@@ -107,12 +110,31 @@ var unitName = regexp.MustCompile(`^[A-Za-z0-9:_.\\@][A-Za-z0-9:_.\\@-]{0,254}$`
 // ValidName: shaped like a unit name. The executor checks again.
 func ValidName(s string) bool { return unitName.MatchString(s) && strings.Contains(s, ".") }
 
+func failure(code, msg string) error {
+	return &Failure{Code: code, Message: msg, At: time.Now().UTC().Truncate(time.Second)}
+}
+
+// readFailure turns the hub's error into the *Failure people see. ctx is the
+// caller's: when it ended there is nobody to tell.
+func readFailure(ctx context.Context, err error) error {
+	var unavailable *nodes.UnitsUnavailableError
+	switch {
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case errors.Is(err, nodes.ErrNodeOffline), errors.Is(err, nodes.ErrSessionClosed):
+		return failure(CodeNodeOffline, "the node's agent is not connected")
+	case errors.Is(err, nodes.ErrUnitsUnsupported):
+		return failure(CodeAgentUnsupported, "the node's agent is too old for this; update it")
+	case errors.As(err, &unavailable):
+		return failure(unavailable.Code, unavailable.Message)
+	default:
+		return failure(CodeNoAnswer, "the node did not answer in time")
+	}
+}
+
 // Read asks the node for its services and timers, or for unit alone when it
 // is not empty. A node that could not be read is a *Failure.
 func (s *Service) Read(ctx context.Context, fingerprint, unit string) (*protocol.UnitReport, error) {
-	fail := func(code, msg string) error {
-		return &Failure{Code: code, Message: msg, At: time.Now().UTC().Truncate(time.Second)}
-	}
 	g, err := s.Grants.Issue(ReadSubject, []string{PermRead}, time.Minute)
 	if err != nil {
 		return nil, err
@@ -120,27 +142,16 @@ func (s *Service) Read(ctx context.Context, fingerprint, unit string) (*protocol
 	rctx, cancel := context.WithTimeout(ctx, readTimeout)
 	defer cancel()
 	r, err := s.Hub.RequestUnits(rctx, fingerprint, g, unit)
-	var unavailable *nodes.UnitsUnavailableError
-	switch {
-	case err == nil:
-	case ctx.Err() != nil:
-		return nil, ctx.Err()
-	case errors.Is(err, nodes.ErrNodeOffline), errors.Is(err, nodes.ErrSessionClosed):
-		return nil, fail(CodeNodeOffline, "the node's agent is not connected")
-	case errors.Is(err, nodes.ErrUnitsUnsupported):
-		return nil, fail(CodeAgentUnsupported, "the node's agent is too old to read services; update it")
-	case errors.As(err, &unavailable):
-		return nil, fail(unavailable.Code, unavailable.Message)
-	default:
-		return nil, fail(CodeNoAnswer, "the node did not answer in time")
+	if err != nil {
+		return nil, readFailure(ctx, err)
 	}
 	// The report comes from the node: it must answer what was asked.
 	if (unit == "") != (r.Dependencies == nil) || (unit != "" && len(r.Units) != 1) {
-		return nil, fail(CodeInvalidReport, "the node answered something else than what was asked")
+		return nil, failure(CodeInvalidReport, "the node answered something else than what was asked")
 	}
 	for _, u := range r.Units {
 		if !ValidName(u.Name) {
-			return nil, fail(CodeInvalidReport, "the node reported a unit without a valid name")
+			return nil, failure(CodeInvalidReport, "the node reported a unit without a valid name")
 		}
 	}
 	return r, nil
@@ -151,18 +162,26 @@ func (s *Service) Read(ctx context.Context, fingerprint, unit string) (*protocol
 // limit an account that may only read could keep deployments waiting. One
 // that waits longer than readTimeout is a *Failure like any other.
 func (s *Service) View(ctx context.Context, fingerprint, unit string) (*protocol.UnitReport, error) {
+	release, err := s.slot(ctx, fingerprint)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	return s.Read(ctx, fingerprint, unit)
+}
+
+func (s *Service) slot(ctx context.Context, fingerprint string) (release func(), err error) {
 	v, _ := s.views.LoadOrStore(fingerprint, make(chan struct{}, maxViews))
 	slots := v.(chan struct{})
 	wait := time.NewTimer(readTimeout)
 	defer wait.Stop()
 	select {
 	case slots <- struct{}{}:
-		defer func() { <-slots }()
-		return s.Read(ctx, fingerprint, unit)
+		return func() { <-slots }, nil
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	case <-wait.C:
-		return nil, &Failure{Code: CodeBusy, Message: "too many people are reading this host's services; try again", At: time.Now().UTC().Truncate(time.Second)}
+		return nil, failure(CodeBusy, "too many people are reading this host's services; try again")
 	}
 }
 
@@ -200,8 +219,6 @@ func parse(raw json.RawMessage) (Params, error) {
 	return p, nil
 }
 
-func resourceID(p Params) string { return p.NodeID + "/" + p.Unit }
-
 // PlanKind is the change plan for one verb on one unit.
 type PlanKind struct{ S *Service }
 
@@ -217,14 +234,21 @@ func (k PlanKind) target(ctx context.Context, raw json.RawMessage) (Params, Node
 	if err != nil {
 		return p, Node{}, plans.Target{}, err
 	}
-	n, err := k.S.Node(ctx, p.NodeID)
+	n, t, err := k.S.target(ctx, p.NodeID, p.Unit)
+	return p, n, t, err
+}
+
+// target names a unit from what Core already knows.
+func (s *Service) target(ctx context.Context, nodeID, unit string) (Node, plans.Target, error) {
+	n, err := s.Node(ctx, nodeID)
 	if errors.Is(err, ErrNoNode) {
-		return p, n, plans.Target{}, fmt.Errorf("%w: no such node", plans.ErrNotFound)
+		return n, plans.Target{}, fmt.Errorf("%w: no such node", plans.ErrNotFound)
 	}
 	if err != nil {
-		return p, n, plans.Target{}, err
+		return n, plans.Target{}, err
 	}
-	return p, n, plans.Target{Key: ResourceKind + ":" + resourceID(p), Kind: ResourceKind, ID: resourceID(p), Name: p.Unit, Node: n.Fingerprint, NodeName: n.Name,
+	id := nodeID + "/" + unit
+	return n, plans.Target{Key: ResourceKind + ":" + id, Kind: ResourceKind, ID: id, Name: unit, Node: n.Fingerprint, NodeName: n.Name,
 		Scope: iam.Scope{Kind: iam.ScopeNode, ID: n.ID}, Version: 1}, nil
 }
 

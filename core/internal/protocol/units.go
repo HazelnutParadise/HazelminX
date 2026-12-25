@@ -79,3 +79,45 @@ type UnitsUnavailable struct {
 	Code      string `json:"code"`
 	Message   string `json:"message"`
 }
+
+// UnitFile is one file a unit's settings come from. Content is nil when the
+// file is not text or too long to send.
+type UnitFile struct {
+	Path    string  `json:"path"`
+	SHA256  string  `json:"sha256"`
+	Content *string `json:"content"`
+}
+
+// UnitConfig is where a unit's settings come from and the one file HazelminX
+// writes (ticket 022.3). It can hold secrets.
+type UnitConfig struct {
+	CollectedAt time.Time `json:"collectedAt"`
+	// Unit is systemd's own name for the unit.
+	Unit string `json:"unit"`
+	// Files is the unit file and the drop-ins of others; never written.
+	Files []UnitFile `json:"files"`
+	// OwnPath is where HazelminX's drop-in is or would be; Own is the file
+	// as it is on disk now, nil when there is none.
+	OwnPath string    `json:"ownPath"`
+	Own     *UnitFile `json:"own"`
+	// NeedsReload: files changed on disk that systemd has not read yet.
+	NeedsReload bool `json:"needsReload"`
+	// Refusal is why the settings cannot be changed from here.
+	Refusal *string `json:"refusal"`
+}
+
+// UnitConfigRequest asks for one unit's settings files; Grant carries
+// host.services.configure. Refusals come as UnitsUnavailable.
+type UnitConfigRequest struct {
+	Type      string        `json:"type"`
+	RequestID string        `json:"requestId"`
+	Grant     ExecutorGrant `json:"grant"`
+	Unit      string        `json:"unit"`
+}
+
+// UnitConfigReport is the executor's reading.
+type UnitConfigReport struct {
+	Type      string     `json:"type"`
+	RequestID string     `json:"requestId"`
+	Report    UnitConfig `json:"report"`
+}

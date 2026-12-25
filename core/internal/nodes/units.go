@@ -10,9 +10,9 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/protocol"
 )
 
-// ErrUnitsUnsupported: the agent did not declare host.units v1; nothing was
-// sent.
-var ErrUnitsUnsupported = errors.New("nodes: agent does not support host.units v1")
+// ErrUnitsUnsupported: the agent did not declare host.units at the version the
+// question needs; nothing was sent.
+var ErrUnitsUnsupported = errors.New("nodes: agent does not support this host.units version")
 
 // UnitsUnavailableError is the agent's units_unavailable answer.
 type UnitsUnavailableError struct {
@@ -32,11 +32,47 @@ func (e *UnitsUnavailableError) Error() string {
 // agent's units_unavailable is a *UnitsUnavailableError; a session or ctx
 // that ends first is ErrSessionClosed or ctx.Err().
 func (h *Hub) RequestUnits(ctx context.Context, nodeID string, grant protocol.ExecutorGrant, unit string) (*protocol.UnitReport, error) {
+	v, err := h.askUnits(ctx, nodeID, 1, func(reqID string) any {
+		msg := protocol.UnitsRequest{Type: protocol.TypeUnitsRequest, RequestID: reqID, Grant: grant}
+		if unit != "" {
+			msg.Unit = &unit
+		}
+		return msg
+	})
+	if err != nil {
+		return nil, err
+	}
+	m, ok := v.(*protocol.UnitsReport)
+	if !ok {
+		return nil, fmt.Errorf("nodes: unexpected answer %T to units_request", v)
+	}
+	return &m.Report, nil
+}
+
+// RequestUnitConfig asks node's agent for the files unit's settings come
+// from. grant must carry host.services.configure. Results as RequestUnits;
+// an agent with host.units v1 is ErrUnitsUnsupported.
+func (h *Hub) RequestUnitConfig(ctx context.Context, nodeID string, grant protocol.ExecutorGrant, unit string) (*protocol.UnitConfig, error) {
+	v, err := h.askUnits(ctx, nodeID, 2, func(reqID string) any {
+		return protocol.UnitConfigRequest{Type: protocol.TypeUnitConfigRequest, RequestID: reqID, Grant: grant, Unit: unit}
+	})
+	if err != nil {
+		return nil, err
+	}
+	m, ok := v.(*protocol.UnitConfigReport)
+	if !ok {
+		return nil, fmt.Errorf("nodes: unexpected answer %T to unit_config_request", v)
+	}
+	return &m.Report, nil
+}
+
+// askUnits sends one host.units question and waits for the answer.
+func (h *Hub) askUnits(ctx context.Context, nodeID string, version int, question func(reqID string) any) (any, error) {
 	s, ok := h.Session(nodeID)
 	if !ok {
 		return nil, ErrNodeOffline
 	}
-	if !s.Supports(protocol.CapHostUnits, 1) {
+	if !s.Supports(protocol.CapHostUnits, version) {
 		return nil, ErrUnitsUnsupported
 	}
 	b := make([]byte, 8)
@@ -44,24 +80,17 @@ func (h *Hub) RequestUnits(ctx context.Context, nodeID string, grant protocol.Ex
 		return nil, err
 	}
 	reqID := "unr_" + hex.EncodeToString(b)
-	msg := protocol.UnitsRequest{Type: protocol.TypeUnitsRequest, RequestID: reqID, Grant: grant}
-	if unit != "" {
-		msg.Unit = &unit
-	}
 	p := &pending{result: make(chan any, 1)}
-	if err := s.request(reqID, p, msg); err != nil {
+	if err := s.request(reqID, p, question(reqID)); err != nil {
 		return nil, err
 	}
 	defer s.forget(reqID)
 	select {
 	case v := <-p.result:
-		switch m := v.(type) {
-		case *protocol.UnitsReport:
-			return &m.Report, nil
-		case *protocol.UnitsUnavailable:
+		if m, ok := v.(*protocol.UnitsUnavailable); ok {
 			return nil, &UnitsUnavailableError{Code: m.Code, Message: m.Message}
 		}
-		return nil, fmt.Errorf("nodes: unexpected answer %T to units_request", v)
+		return v, nil
 	case <-s.Done():
 		return nil, ErrSessionClosed
 	case <-ctx.Done():

@@ -23,6 +23,14 @@ type fake struct {
 	binding string
 	action  nodes.Action
 	stepErr error
+	config  protocol.UnitConfig
+	vault   *memSecrets
+}
+
+func (f *fake) RequestUnitConfig(context.Context, string, protocol.ExecutorGrant, string) (*protocol.UnitConfig, error) {
+	f.reads++
+	c := f.config
+	return &c, f.readErr
 }
 
 func (f *fake) RequestUnits(_ context.Context, _ string, g protocol.ExecutorGrant, unit string) (*protocol.UnitReport, error) {
@@ -58,7 +66,10 @@ func running() *fake {
 }
 
 func (f *fake) service() *Service {
-	return &Service{Hub: f, Grants: f, Steps: f, Node: func(_ context.Context, id string) (Node, error) {
+	if f.vault == nil {
+		f.vault = &memSecrets{vals: map[string][]byte{}}
+	}
+	return &Service{Hub: f, Grants: f, Steps: f, Vault: f.vault, Node: func(_ context.Context, id string) (Node, error) {
 		if id != "nod_1" {
 			return Node{}, ErrNoNode
 		}

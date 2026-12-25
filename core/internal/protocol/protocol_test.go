@@ -145,6 +145,8 @@ var messageCases = map[string]messageCase{
 	"units_request_all.json":         {false, reflect.TypeOf(&UnitsRequest{})},
 	"units_report.json":              {false, reflect.TypeOf(&UnitsReport{})},
 	"units_unavailable.json":         {false, reflect.TypeOf(&UnitsUnavailable{})},
+	"unit_config_request.json":       {false, reflect.TypeOf(&UnitConfigRequest{})},
+	"unit_config_report.json":        {false, reflect.TypeOf(&UnitConfigReport{})},
 	"ledger_page.json":               {false, reflect.TypeOf(&LedgerPage{})},
 	"ledger_pull.json":               {false, reflect.TypeOf(&LedgerPull{})},
 	"ledger_unavailable.json":        {false, reflect.TypeOf(&LedgerUnavailable{})},
