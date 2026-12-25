@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { createUser, enrollAs, fakeHost, signedInContext, type FakeHost } from "./core";
-import { scanIssues, seedPrefs, watchErrors } from "./scan";
+import { scanIssues, settled, seedPrefs, watchErrors } from "./scan";
 
 /**
  * Hosts against a real Core (ticket 125). The host side of enrollment is simulated through Core's agent
@@ -136,9 +136,7 @@ test("add a host: the code is shown once, the host's report is checked, then it 
   await expect(page.getByRole("menuitem", { name: "重新開機" })).toBeDisabled();
   await expect(page.getByText("主機離線，重新開機與關機的要求送不到")).toBeVisible();
   // The menu fades in: a picture taken before that ends shows it half transparent.
-  await page.waitForFunction(() =>
-    document.getAnimations().every((x) => x.playState !== "running" || x.effect?.getTiming().iterations === Infinity),
-  );
+  await settled(page);
   await page.screenshot({ path: "test-results/host-menu-power-locked.png" });
   await page.keyboard.press("Escape");
 

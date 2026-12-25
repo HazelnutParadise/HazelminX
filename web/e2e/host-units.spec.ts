@@ -5,7 +5,7 @@ import { expect, request, test, type Page } from "@playwright/test";
 import { BASE_URL, call, E2E_DIR, enrollAs, fakeHost, OWNER_STATE } from "./core";
 import { addMachine, haveHostBinaries, onMachine } from "./machine";
 import { expectFocusRing, tabTo } from "./keyboard";
-import { scanIssues, seedPrefs, watchErrors } from "./scan";
+import { scanIssues, settled, seedPrefs, watchErrors } from "./scan";
 
 /**
  * The host page's 系統 tab (ticket 022.4). The first test replaces Core's replies about units, because the
@@ -29,9 +29,7 @@ async function scanScreen(page: Page, errors: string[], label: string) {
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate((m) => document.documentElement.setAttribute("data-mode", m), mode);
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
-    );
+    await settled(page);
     await page.screenshot({ path: join(SHOTS, `units-${label}-${width}-${mode}.png`) });
     expect(await scanIssues(page), `${label} @${width} ${mode}`).toEqual([]);
   }

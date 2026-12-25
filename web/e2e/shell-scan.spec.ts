@@ -5,6 +5,7 @@ import {
   isCancelledFetchNoise,
   layoutIssues,
   seedPrefs,
+  settled,
   type Lang,
   type Mode,
 } from "./scan";
@@ -60,7 +61,7 @@ for (const c of cases) {
     await seedPrefs(page, { mode: c.mode, lang: c.lang, sidebar: c.sidebar });
     await page.goto(c.path);
     await page.locator("main h1").first().waitFor();
-    await page.evaluate(() => document.fonts.ready);
+    await settled(page);
 
     await expect(page.locator("html")).toHaveAttribute("data-mode", c.mode);
     await expect(page.locator("html")).toHaveAttribute("lang", c.lang === "en" ? "en" : "zh-Hant-TW");
