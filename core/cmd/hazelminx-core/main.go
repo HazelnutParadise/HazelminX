@@ -27,6 +27,7 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/github"
 	"github.com/HazelnutParadise/hazelminx/core/internal/gitunits"
 	"github.com/HazelnutParadise/hazelminx/core/internal/grants"
+	"github.com/HazelnutParadise/hazelminx/core/internal/hostaccounts"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostledger"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostmetrics"
 	"github.com/HazelnutParadise/hazelminx/core/internal/hostpackages"
@@ -283,6 +284,11 @@ func run(args []string) error {
 	if err := engine.Register(hostprocesses.Handler{S: processes}); err != nil {
 		return err
 	}
+	// Users, groups and sudo (ticket 023.3).
+	accounts := &hostaccounts.Service{Node: unitNode(registry.GetNode), Hub: hub, Grants: issuer, Steps: runner, Vault: sec}
+	if err := engine.Register(hostaccounts.Handler{S: accounts}); err != nil {
+		return err
+	}
 	if err := engine.Register(composedeploy.RestoreHandler{D: deployer}); err != nil {
 		return err
 	}
@@ -315,6 +321,8 @@ func run(args []string) error {
 	router.RegisterHostUnits(registry, units)
 	router.RegisterHostPackages(registry, packages)
 	router.RegisterHostProcesses(registry, processes)
+	router.RegisterHostAccounts(registry, accounts)
+	go accounts.RunPurger(ctx, time.Hour)
 	router.MountListQueries(listQueries)
 	go listQueries.RunPurger(ctx, time.Hour)
 	router.MountConfirmations(confirm.New(st.DB, nil))
@@ -335,6 +343,9 @@ func run(args []string) error {
 		return err
 	}
 	if err := changePlans.Register(hostprocesses.PlanKind{S: processes}); err != nil {
+		return err
+	}
+	if err := changePlans.Register(hostaccounts.PlanKind{S: accounts}); err != nil {
 		return err
 	}
 	if err := changePlans.Register(hostpackages.PlanKind{S: packages}); err != nil {

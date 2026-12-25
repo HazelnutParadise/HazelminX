@@ -1256,6 +1256,40 @@ export interface paths {
         patch: operations["updateNode"];
         trace?: never;
     };
+    "/management/v1/nodes/{id}/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** users and groups of the host, read now by the privileged executor; a value the host did not give is null; password says set, locked, none or empty, never the password or its hash; reachesRoot says somebody can log in with the account and become root; protection says why an account is not changed from here; every change goes through a change plan of kind host.account with params nodeId, name, uid (left out only for a new account), verb and what goes with it: create (fullName, shell, groups), disable, enable, delete (home, to remove it as well), groups (add, remove), password (draft) or sudo (allow); report is null and error says why and when if the host could not be read */
+        get: operations["listNodeAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/management/v1/nodes/{id}/accounts/{name}/password-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** keep a new password for one account, encrypted, and get the draft id for a change plan of kind host.account with the verb password; uid is the account's as the list gave it; nothing changes on the host until the plan was approved; the password is erased once it was used, or after three days */
+        post: operations["createNodeAccountPasswordDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/management/v1/nodes/{id}/engines": {
         parameters: {
             query?: never;
@@ -2117,10 +2151,40 @@ export interface components {
             username: string;
         };
         Account: {
-            /** Format: int64 */
-            id: number;
-            login: string;
-            type: string;
+            expired: boolean;
+            fullName: string;
+            gid: number;
+            groups: string[];
+            home: string;
+            /** Format: date-time */
+            lastLogin: string;
+            loginShell: boolean;
+            name: string;
+            password: string;
+            protection: string;
+            reachesRoot: boolean;
+            shell: string;
+            sshKeys: number;
+            sudo: components["schemas"]["SudoRule"][];
+            uid: number;
+        };
+        AccountGroup: {
+            gid: number;
+            givesRoot: boolean;
+            members: string[];
+            name: string;
+        };
+        accountPasswordDraftResponse: {
+            draft: string;
+        };
+        AccountReport: {
+            accounts: components["schemas"]["Account"][];
+            /** Format: date-time */
+            collectedAt: string;
+            groups: components["schemas"]["AccountGroup"][];
+            lastLoginUnavailable: string;
+            shells: string[];
+            sudoUnavailable: string;
         };
         Actor: {
             id: string;
@@ -2192,7 +2256,7 @@ export interface components {
             id: string;
             installUrl: string;
             name: string;
-            owner: components["schemas"]["Account"];
+            owner: components["schemas"]["github.Account"];
             permissions: {
                 [key: string]: string;
             };
@@ -2853,10 +2917,16 @@ export interface components {
             analysis: components["schemas"]["Analysis"];
             source: components["schemas"]["Source"];
         };
+        "github.Account": {
+            /** Format: int64 */
+            id: number;
+            login: string;
+            type: string;
+        };
         "github.Connection": {
             /** Format: date-time */
             accessExpiresAt?: string;
-            account: components["schemas"]["Account"];
+            account: components["schemas"]["github.Account"];
             appId?: string;
             capabilities: components["schemas"]["Capabilities"];
             /** Format: date-time */
@@ -2983,6 +3053,10 @@ export interface components {
             delivered_at: string;
             event: string;
             status_code: number;
+        };
+        hostAccountsResponse: {
+            error: components["schemas"]["hostunits.Failure"];
+            report: components["schemas"]["AccountReport"];
         };
         hostEnginesResponse: {
             /** Format: date-time */
@@ -3497,6 +3571,10 @@ export interface components {
             txErrors: number;
             txPacketsPerSecond: number;
         };
+        NewPassword: {
+            password: string;
+            uid: number;
+        };
         Node: {
             arch: string;
             certificate: components["schemas"]["Certificate"];
@@ -3948,7 +4026,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             name: string;
-            owner: components["schemas"]["Account"];
+            owner: components["schemas"]["github.Account"];
             private: boolean;
             push: boolean;
             /** Format: date-time */
@@ -4266,6 +4344,11 @@ export interface components {
             /** Format: int64 */
             requiredBytes?: number;
             resources?: components["schemas"]["ResourceRef"][];
+        };
+        SudoRule: {
+            all: boolean;
+            file: string;
+            noPassword: boolean;
         };
         Swap: {
             /** Format: int64 */
@@ -11579,6 +11662,166 @@ export interface operations {
             };
             /** @description Precondition Required: VERSION_REQUIRED */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    listNodeAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["hostAccountsResponse"];
+                };
+            };
+            /** @description Bad Request: VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Internal Server Error: INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+        };
+    };
+    createNodeAccountPasswordDraft: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description required with cookie sessions: the csrfToken from login or /auth/session */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPassword"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["accountPasswordDraftResponse"];
+                };
+            };
+            /** @description Bad Request: DRY_RUN_UNSUPPORTED, VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Unauthorized: UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Forbidden: CSRF_TOKEN_MISMATCH, FORBIDDEN, ORIGIN_MISMATCH */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Not Found: NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Conflict: SCOPE_DEGRADED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Request Entity Too Large: PAYLOAD_TOO_LARGE */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
