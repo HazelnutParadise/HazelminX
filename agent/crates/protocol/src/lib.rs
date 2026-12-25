@@ -14,6 +14,7 @@
 pub mod engines;
 pub mod enroll;
 pub mod metrics;
+pub mod packages;
 pub mod storage;
 pub mod units;
 

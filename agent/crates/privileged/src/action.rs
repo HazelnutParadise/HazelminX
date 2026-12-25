@@ -10,11 +10,12 @@
 use crate::compose_manifest::{
     ComposeManifest, ComposeProjectName, EnvironmentId, RevisionId, Sha256Hex,
 };
+use crate::handlers::packages::{PackageChange, PackageQuery};
 use crate::handlers::unit_config::{self, UnitSettings};
 use crate::handlers::units::UnitVerb;
 use crate::ledger::entry::{ChangeKind, Target};
 use crate::ledger::recorder::{Declared, LedgerDecl};
-use crate::params::{HostPath, RestartableUnit, UnitName};
+use crate::params::{HostPath, PackageName, RestartableUnit, UnitName};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -77,6 +78,14 @@ pub enum Action {
     SystemInfo {},
     /// Packages with a newer candidate version, via the detected package manager.
     ListPackageUpdates {},
+    /// Packages whose name or description holds the words (ticket 021.1).
+    PackageSearch { query: PackageQuery },
+    /// One package: its versions, what it needs and how big it is.
+    PackageShow { name: PackageName },
+    /// Where packages come from and whether that is checked.
+    PackageSources {},
+    /// What a change would install, update and remove. Changes nothing.
+    PackageSimulate { change: PackageChange },
     /// `systemctl restart <unit>` followed by `systemctl is-active <unit>`.
     /// Targets and the units that change the host's power state are refused
     /// when the parameters are read.
@@ -149,6 +158,10 @@ impl Action {
     pub const KINDS: &'static [&'static str] = &[
         "system_info",
         "list_package_updates",
+        "package_search",
+        "package_show",
+        "package_sources",
+        "package_simulate",
         "restart_service",
         "unit_list",
         "unit_inspect",
@@ -169,6 +182,10 @@ impl Action {
         match self {
             Action::SystemInfo {} => "system_info",
             Action::ListPackageUpdates {} => "list_package_updates",
+            Action::PackageSearch { .. } => "package_search",
+            Action::PackageShow { .. } => "package_show",
+            Action::PackageSources {} => "package_sources",
+            Action::PackageSimulate { .. } => "package_simulate",
             Action::RestartService { .. } => "restart_service",
             Action::UnitList {} => "unit_list",
             Action::UnitInspect { .. } => "unit_inspect",
@@ -193,6 +210,10 @@ impl Action {
         match self {
             Action::SystemInfo {}
             | Action::ListPackageUpdates {}
+            | Action::PackageSearch { .. }
+            | Action::PackageShow { .. }
+            | Action::PackageSources {}
+            | Action::PackageSimulate { .. }
             | Action::UnitList {}
             | Action::UnitInspect { .. }
             | Action::UnitConfigRead { .. }
@@ -361,7 +382,11 @@ impl Action {
     pub fn permission_for_kind(kind: &str) -> Option<&'static str> {
         match kind {
             "system_info" => Some(PERM_HOST_INFO_READ),
-            "list_package_updates" => Some(PERM_HOST_PACKAGES_READ),
+            "list_package_updates"
+            | "package_search"
+            | "package_show"
+            | "package_sources"
+            | "package_simulate" => Some(PERM_HOST_PACKAGES_READ),
             "restart_service" | "unit_control" => Some(PERM_HOST_SERVICES_MANAGE),
             "unit_list" | "unit_inspect" => Some(PERM_HOST_SERVICES_READ),
             "unit_config_read" | "unit_config_write" => Some(PERM_HOST_SERVICES_CONFIGURE),

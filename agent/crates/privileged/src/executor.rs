@@ -92,7 +92,17 @@ impl Executor for HostExecutor {
             match action {
                 Action::SystemInfo {} => handlers::system_info::run(&sysroot).await,
                 Action::ListPackageUpdates {} => {
-                    handlers::packages::run(runner, &sysroot, sink).await
+                    handlers::packages::updates(runner, &sysroot).await
+                }
+                Action::PackageSearch { query } => {
+                    handlers::packages::search(runner, &sysroot, query).await
+                }
+                Action::PackageShow { name } => {
+                    handlers::packages::show(runner, &sysroot, name).await
+                }
+                Action::PackageSources {} => handlers::packages::sources(runner, &sysroot).await,
+                Action::PackageSimulate { change } => {
+                    handlers::packages::simulate(runner, &sysroot, change).await
                 }
                 // The same checks as `unit_control`: a name can be an alias of
                 // a unit that powers the host off.

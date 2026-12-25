@@ -1,0 +1,139 @@
+//! `host.packages` v1: operating system packages read by the privileged
+//! executor (ticket 021). A `null` is "not known", never a zero or an empty
+//! value made up for it.
+
+use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PackageManager {
+    Apt,
+    Dnf,
+}
+
+/// One package in a search.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageSummary {
+    pub name: String,
+    pub summary: String,
+    pub installed: Option<String>,
+    /// The version an install would bring; `None` when no source has it.
+    pub candidate: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageSearch {
+    pub manager: PackageManager,
+    pub packages: Vec<PackageSummary>,
+    /// More packages match than are listed.
+    pub more: bool,
+}
+
+/// A version a source offers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageVersion {
+    pub version: String,
+    pub source: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageDetail {
+    pub manager: PackageManager,
+    pub package: PackageSummary,
+    pub versions: Vec<PackageVersion>,
+    /// What the candidate (or else the installed version) needs, as the
+    /// package manager writes it.
+    pub depends: Vec<String>,
+    pub installed_bytes: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageUpdate {
+    pub name: String,
+    pub current: Option<String>,
+    pub candidate: String,
+    /// apt: the version comes from a security suite. dnf: a security
+    /// advisory covers the update. Never decided from the package's name.
+    pub security: bool,
+    pub sources: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageUpdates {
+    pub manager: PackageManager,
+    pub updates: Vec<PackageUpdate>,
+    /// When the host last fetched its package lists. Old lists miss updates.
+    /// `None`: never fetched, or the manager does not say (dnf refreshes
+    /// them itself).
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub lists_refreshed_at: Option<OffsetDateTime>,
+}
+
+/// Whether what a source delivers is checked against a signature.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceTrust {
+    /// Checked on every use.
+    Verified,
+    /// Not signed, or the signature did not verify.
+    Unverified,
+    /// The host's settings say not to check.
+    CheckOff,
+    /// Set up, but the host has no package list of it: never fetched, or the
+    /// source holds nothing. Nothing can be installed from it now.
+    NotFetched,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageSource {
+    pub name: String,
+    /// Without user names, passwords and query strings.
+    pub url: String,
+    pub trust: SourceTrust,
+    /// Key files the source is bound to. Empty: any key the host trusts.
+    pub keys: Vec<String>,
+    /// The file that sets the source up.
+    pub file: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageSources {
+    pub manager: PackageManager,
+    pub sources: Vec<PackageSource>,
+}
+
+/// One package a change touches. `from` is `None` for a new package, `to`
+/// for a removed one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageStep {
+    pub name: String,
+    pub from: Option<String>,
+    pub to: Option<String>,
+}
+
+/// What a change would do, worked out by the package manager itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageSimulation {
+    pub manager: PackageManager,
+    pub install: Vec<PackageStep>,
+    /// Packages whose version changes, up or down.
+    pub upgrade: Vec<PackageStep>,
+    pub remove: Vec<PackageStep>,
+    /// Packages among `remove` that the distribution marks essential.
+    pub essential: Vec<String>,
+    /// As the package manager writes them, which rounds.
+    pub download_bytes: Option<u64>,
+    /// Disk space used afterwards; negative when space is freed.
+    pub disk_bytes: Option<i64>,
+}
