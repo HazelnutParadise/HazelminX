@@ -47,7 +47,7 @@ func (s *Server) RegisterHostUnits(reg *nodereg.Registry, svc *hostunits.Service
 			fail(c, CodeInternal, "internal error")
 			return
 		}
-		r, err := svc.Read(c.Request.Context(), n.Fingerprint, unit)
+		r, err := svc.View(c.Request.Context(), n.Fingerprint, unit)
 		var f *hostunits.Failure
 		switch {
 		case err == nil, errors.As(err, &f):

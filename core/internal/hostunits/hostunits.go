@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
@@ -44,6 +45,8 @@ const (
 
 	// readTimeout bounds one reading; systemctl answers within a second.
 	readTimeout = 20 * time.Second
+	// maxViews is how many readings for people run at once on one host.
+	maxViews = 2
 	// grantLifetime covers the executor's two-minute wait for systemd.
 	grantLifetime = 5 * time.Minute
 )
@@ -54,6 +57,7 @@ const (
 	CodeAgentUnsupported = "AGENT_UNSUPPORTED"
 	CodeNoAnswer         = "NO_ANSWER"
 	CodeInvalidReport    = "INVALID_REPORT"
+	CodeBusy             = "BUSY"
 )
 
 // ErrNoNode is what Service.Node returns for an id that is not a node.
@@ -85,6 +89,8 @@ type Service struct {
 	Hub    Hub
 	Grants Grants
 	Steps  Steps
+
+	views sync.Map // fingerprint → chan struct{}, the slots of View
 }
 
 // Failure is why a host could not be read.
@@ -138,6 +144,26 @@ func (s *Service) Read(ctx context.Context, fingerprint, unit string) (*protocol
 		}
 	}
 	return r, nil
+}
+
+// View is Read for people looking at a page: at most maxViews at a time per
+// host. The executor runs eight actions at once for everybody, so without a
+// limit an account that may only read could keep deployments waiting. One
+// that waits longer than readTimeout is a *Failure like any other.
+func (s *Service) View(ctx context.Context, fingerprint, unit string) (*protocol.UnitReport, error) {
+	v, _ := s.views.LoadOrStore(fingerprint, make(chan struct{}, maxViews))
+	slots := v.(chan struct{})
+	wait := time.NewTimer(readTimeout)
+	defer wait.Stop()
+	select {
+	case slots <- struct{}{}:
+		defer func() { <-slots }()
+		return s.Read(ctx, fingerprint, unit)
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-wait.C:
+		return nil, &Failure{Code: CodeBusy, Message: "too many people are reading this host's services; try again", At: time.Now().UTC().Truncate(time.Second)}
+	}
 }
 
 // Binding is the value a grant for one verb on one unit is bound to; the

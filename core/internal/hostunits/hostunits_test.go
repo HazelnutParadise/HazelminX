@@ -235,3 +235,71 @@ func TestReadRefusesAnAnswerToAnotherQuestion(t *testing.T) {
 		t.Fatalf("read grant carries %v", f.perms)
 	}
 }
+
+// slowHub holds every list until release is closed; a single unit is answered
+// at once.
+type slowHub struct {
+	*fake
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (h slowHub) RequestUnits(ctx context.Context, _ string, _ protocol.ExecutorGrant, unit string) (*protocol.UnitReport, error) {
+	r := &protocol.UnitReport{Units: []protocol.HostUnit{h.unit}}
+	if unit != "" {
+		r.Dependencies = &protocol.UnitDependencies{}
+		return r, nil
+	}
+	h.entered <- struct{}{}
+	<-h.release
+	return r, nil
+}
+
+// anyGrant issues grants without recording them, for concurrent callers.
+type anyGrant struct{}
+
+func (anyGrant) Issue(string, []string, time.Duration) (protocol.ExecutorGrant, error) {
+	return protocol.ExecutorGrant{}, nil
+}
+func (anyGrant) IssueBound(string, []string, time.Duration, string) (protocol.ExecutorGrant, error) {
+	return protocol.ExecutorGrant{}, nil
+}
+
+// The executor has eight slots for everybody; people looking at pages get two
+// of them, and a job's own reading does not wait for theirs.
+func TestReadersCannotUseUpTheExecutor(t *testing.T) {
+	f := running()
+	h := slowHub{f, make(chan struct{}, 20), make(chan struct{})}
+	s := f.service()
+	s.Hub, s.Grants = h, anyGrant{}
+	done := make(chan error, 20)
+	for range 10 {
+		go func() { _, err := s.View(t.Context(), "fp", ""); done <- err }()
+	}
+	<-h.entered
+	<-h.entered
+	select {
+	case <-h.entered:
+		t.Fatal("a third reader reached the host")
+	case <-time.After(100 * time.Millisecond):
+	}
+	if _, err := s.Read(t.Context(), "fp", "nginx.service"); err != nil {
+		t.Fatalf("a job's own reading: %v", err)
+	}
+	other := make(chan error, 1)
+	go func() { _, err := s.View(t.Context(), "another-host", "nginx.service"); other <- err }()
+	if err := <-other; err != nil {
+		t.Fatalf("another host: %v", err)
+	}
+	gone, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := s.View(gone, "fp", ""); !errors.Is(err, context.Canceled) {
+		t.Fatalf("a reader that left: %v", err)
+	}
+	close(h.release)
+	for range 10 {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+}

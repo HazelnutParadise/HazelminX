@@ -150,6 +150,9 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `engines_probe` | Core→Agent | 要主機上的容器引擎：`requestId`、`grant`（帶 `host.engines.read`），見下方「容器引擎」 |
 | `engines_report` | Agent→Core | 執行器的引擎報告原樣轉送：`requestId`、`collectedAt`、`report` |
 | `engines_unavailable` | Agent→Core | 拿不到報告：`requestId`、`code`（`EXECUTOR_UNREACHABLE`、`EXECUTOR_REFUSED`、`INSPECT_FAILED`）、`message` |
+| `units_request` | Core→Agent | 要 systemd 的服務與計時器：`requestId`、`grant`（帶 `host.services.read`）、選填的 `unit`（只問一個單元，不問就整個省略，不寫 `null`），見下方「systemd 單元」 |
+| `units_report` | Agent→Core | 執行器的讀取結果：`requestId`、`report` |
+| `units_unavailable` | Agent→Core | 拿不到讀取結果：`requestId`、`code`（同 `storage_usage_unavailable`）、`message` |
 
 ### 能力
 
@@ -169,6 +172,8 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `compose.deploy` | 1 | 步驟動作：寫入修訂版並執行 `docker compose up --wait`。參數同 `compose.check` |
 | `compose.restore` | 1 | 步驟動作：把 Compose 專案帶回主機之前部署過的修訂版（失敗部署的回滾）。參數見下方「Compose 部署」 |
 | `host.power` | 1 | 步驟動作：把重新開機或關機交給執行器的 `host_power`。參數只有 `grant` 與 `mode`（`reboot` 或 `poweroff`）；步驟資源是 `{kind: "host", id: "self"}`；授權要列 `host.power` 並綁定模式（決策 0042）。結果 `{mode, requested: true}` 只表示 systemd 接受了要求。執行器接了要求卻沒回覆就斷線時，步驟以 `EXECUTOR_WENT_AWAY` 失敗，Core 把它當成主機正在關機，等之後的回報 |
+| `host.units` | 1 | `units_request`、`units_report`、`units_unavailable`。Agent 宣告時 Core 才送 `units_request` |
+| `host.unit` | 1 | 步驟動作：對一個 systemd 單元做一個動作，交給執行器的 `unit_control`。參數只有 `grant`、`unit` 與 `verb`（`start`、`stop`、`restart`、`reload`、`enable`、`disable`）；步驟資源是 `{kind: "systemd-unit", id: <單元名>}`；授權要列 `host.services.manage` 並綁定單元與動作。結果是動作後的 `activeState`、`subState`、`unitFileState` |
 
 Core 派送前先比對能力；Agent 沒宣告或版本較低的動作，Core 不送出，直接讓步驟失敗為 `CAPABILITY_UNSUPPORTED`。Agent 收到未宣告的動作、多餘參數欄位、別的節點、已過期、控制世代倒退或碰到工作沒保留的資源的步驟，一律回 `step_rejected`，不執行。
 
@@ -295,6 +300,17 @@ hazelminx-grant-v1
 - `state`：`ok`（smartctl 讀到而且沒有異常）、`warning`（有磨損或損壞的跡象，還不算故障，例如有重新配置的磁區、NVMe 溫度超出範圍、耐用度用完）、`failing`（磁碟自己回報故障，或 NVMe 的可靠度下降、變成唯讀、備用空間低於門檻）、`unsupported`（USB 轉接器不轉送 SMART、虛擬磁碟、裝置不支援或關閉了 SMART）、`unreadable`（這次讀不到：休眠中、開不了裝置、逾時、smartctl 沒有給出結論）。不是 `ok` 時 `reason` 寫原因。`unsupported` 與 `unreadable` 另外帶 `reasonCode`（`usb_bridge`、`virtual_disk`、`no_smart`、`smart_off`、`asleep`、`open_failed`、`timeout`、`round_timeout`、`no_verdict`、`tool_failed`），畫面依代碼顯示對應語言的說明；`warning` 與 `failing` 的細節在數字欄位與 `reason`，`reasonCode` 是 `null`。
 - 沒有 smartctl 的話判斷不出健康，所以任何讀不到的情況都不會回 `ok`。主機沒裝 smartctl 時整輪回 `unavailable`（寫出要裝 `smartmontools`），`disks` 是空的。
 - Core 不保存 `collectedAt`（或 `startedAt`）比 Core 的時鐘快 5 分鐘以上的訊息（量測被拒時記為 `INVALID_USAGE`）、比已存的舊的重送、索引超出 `configs` 範圍的清單，類別重複或不認得的用量，以及標成 `complete` 卻加不起來的用量。
+
+### systemd 單元
+
+型別在 `agent/crates/protocol/src/units.rs` 與 `core/internal/protocol/units.go`，樣本見 `fixtures/messages/units_request.json`（一個單元）、`units_request_all.json`（全部）、`units_report.json`、`units_unavailable.json`。
+
+- 由高權限執行器的唯讀動作 `unit_list` 與 `unit_inspect`（權限 `host.services.read`）讀取。Core 不保存結果，每次都是當下問到的狀態，或問不到的原因。
+- `name` 是 systemd 的本名，別名不另外列。清單太長時裁切，裁掉的數量寫在 `skipped`。
+- 問全部時 `dependencies` 是 `null`；問一個單元時 `units` 剛好一筆並帶 `dependencies`。對不上時 Core 記為 `INVALID_REPORT`，不採用。
+- `alsoStops` 是停掉這個單元時會一起停的執行中單元，包含間接的。`carriesPlatform` 為 true 表示 HazelminX 靠這個單元連到主機，執行器會拒絕停止或重啟它。
+- `nextRun` 與 `lastRun` 是 systemd 寫的文字（UTC），沒有就是 `null`。
+- 給人看的讀取，Core 對每台主機同時最多送 2 個，其餘排隊，最久 20 秒，之後回 `BUSY`。執行器全機同時只做 8 個動作，不限制的話，只有讀取權的帳號可以讓部署一直等。工作完成後的核對不受這個限制。
 
 ### 容器引擎
 

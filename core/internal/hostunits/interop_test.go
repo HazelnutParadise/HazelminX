@@ -105,7 +105,7 @@ func TestInteropUnitsOnARealHost(t *testing.T) {
 		must(os.WriteFile("/etc/systemd/system/"+name, []byte(body), 0o644))
 	}
 	unitFile("hzx-i-base.service", "[Unit]\nDescription=interop base\n[Service]\nExecStart=/bin/sleep infinity\n[Install]\nWantedBy=multi-user.target\n")
-	unitFile("hzx-i-app.service", "[Unit]\nRequires=hzx-i-base.service\nAfter=hzx-i-base.service\n[Service]\nExecStart=/bin/sleep infinity\n")
+	unitFile("hzx-i-app.service", "[Unit]\nRequires=hzx-i-base.service\nAfter=hzx-i-base.service\nStartLimitIntervalSec=0\n[Service]\nExecStart=/bin/sleep infinity\n")
 	unitFile("hzx-i-broken.service", "[Service]\nType=oneshot\nExecStart=/bin/false\n")
 	sh("systemctl daemon-reload; systemctl start hzx-i-app.service")
 	t.Cleanup(func() {
@@ -139,7 +139,8 @@ func TestInteropUnitsOnARealHost(t *testing.T) {
 				return
 			}
 		}
-		t.Fatalf("%s did not happen\n%s", what, logs.b.String())
+		out := logs.b.String()
+		t.Fatalf("%s did not happen\n%s", what, out[max(0, len(out)-3000):])
 	}
 	work := t.TempDir()
 	base := fmt.Sprintf("/var/lib/hzx-units-interop-%d", os.Getpid())
@@ -242,6 +243,34 @@ func TestInteropUnitsOnARealHost(t *testing.T) {
 		if got := sh(step.probe); got != step.want {
 			t.Fatalf("after %s %s systemd says %q", step.verb, step.unit, got)
 		}
+	}
+	// People who may only read cannot use up the executor's slots: work still
+	// gets through while many of them read at once.
+	stop, readers := make(chan struct{}), sync.WaitGroup{}
+	for range 60 {
+		readers.Go(func() {
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+					_, _ = svc.View(ctx, fp, "")
+				}
+			}
+		})
+	}
+	refused := 0
+	for range 10 {
+		if j := do("hzx-i-app.service", VerbRestart); j.State != jobs.StateSucceeded {
+			refused++
+			b, _ := json.Marshal(j.Steps)
+			t.Logf("steps: %s", b)
+		}
+	}
+	close(stop)
+	readers.Wait()
+	if refused > 0 {
+		t.Fatalf("%d of 10 jobs failed while others were reading", refused)
 	}
 	// A start that fails is a failed job that says why.
 	j := do("hzx-i-broken.service", VerbStart)
