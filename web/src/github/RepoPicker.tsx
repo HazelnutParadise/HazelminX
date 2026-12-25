@@ -9,6 +9,7 @@ import { useDeferredValue, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
+import { KeepFocusInside } from "../components/KeepFocusInside";
 import { StatusPill } from "../components/StatusPill";
 import { activeLocale } from "../i18n";
 import { formatRelative } from "../lib/time";
@@ -68,6 +69,7 @@ export function RepoPicker({ onPick, onClose }: { onPick: (s: RepoSelection) => 
   return (
     <Dialog.Root open onOpenChange={(o: boolean) => !o && onClose()}>
       <Dialog className="hx-dialog hx-gh-picker" size="xl">
+        <KeepFocusInside />
         <Dialog.Title className="hx-dialog-title">
           {picked ? t("github.picker.versionTitle") : t("github.picker.title")}
         </Dialog.Title>

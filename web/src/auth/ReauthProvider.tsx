@@ -10,6 +10,7 @@ import { AuthError, Notice, OtpInput } from "./parts";
 import { useRetryCountdown } from "./hooks";
 import { ReauthCancelled, ReauthContext, reauthMethods, type Ask } from "./reauth";
 import { getPasskey, passkeyFailure } from "./webauthn";
+import { KeepFocusInside } from "../components/KeepFocusInside";
 
 /**
  * Hosts the reauthentication dialog (board MfaDialogs「…前 · 確認是你」). Credential changes need a sign-in
@@ -131,6 +132,7 @@ function ReauthDialog({ title, onDone, onCancel }: { title: string; onDone: () =
       }}
     >
       <Dialog className="hx-dialog" size="base">
+        <KeepFocusInside />
         <form onSubmit={submit} noValidate>
           <Dialog.Title className="hx-dialog-title">{t("auth.reauth.title", { action: title })}</Dialog.Title>
           <div className="hx-dialog-body">

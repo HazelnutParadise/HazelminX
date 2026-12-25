@@ -23,6 +23,7 @@ import { nodeHref, NODES_PATH } from "./paths";
 import { Field, NodeError, WriteButton } from "./parts";
 import { at, parseTags, retiredReasonParts } from "./status";
 import "./nodes.css";
+import { KeepFocusInside } from "../components/KeepFocusInside";
 
 /** Validity choices offered, in seconds (Core accepts 1 to 60 minutes). */
 const TTL_CHOICES = [300, 600, 1800, 3600];
@@ -530,6 +531,7 @@ function RejectDialog({ enrollment: e, onClose }: { enrollment: Enrollment; onCl
   return (
     <Dialog.Root open onOpenChange={(open: boolean) => !open && !reject.isPending && onClose()}>
       <Dialog className="hx-dialog" size="base">
+        <KeepFocusInside />
         <Dialog.Title className="hx-dialog-title">{t("nodes.addFlow.rejectTitle", { host })}</Dialog.Title>
         <div className="hx-dialog-body">
           <ul className="hx-consequences">

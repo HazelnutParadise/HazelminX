@@ -94,6 +94,8 @@
 | 130 | 使用者在已經做好的畫面上看到新的九項側欄與單欄版面 | 設計系統 | 129 | [#194](https://github.com/HazelnutParadise/hazelminx/issues/194) |
 | 131 | 已完成的畫面換成改版後的方向 E：一整塊內容面、手機選單、⋯ 選單與確認框 | 設計系統 | 130 | [#273](https://github.com/HazelnutParadise/hazelminx/issues/273) |
 | 132 | 會動到主機的動作，確認框固定回答四件事 | 設計系統 | 131 | [#274](https://github.com/HazelnutParadise/hazelminx/issues/274) |
+| 133 | 對話框一打開，按鍵就留在對話框裡，不會跑到關閉鈕 | 設計系統 | — | [#283](https://github.com/HazelnutParadise/HazelminX/issues/283) |
+| 134 | 狀態標示、成員列的動作與側欄分組和方向 E 的畫板一致 | 設計系統 | 131 | [#284](https://github.com/HazelnutParadise/HazelminX/issues/284) |
 
 ## M2 容器、Compose 與 GitHub
 

@@ -24,6 +24,7 @@ import { AuthError, RecoveryCodes } from "../auth/parts";
 import { ReauthCancelled, useReauth } from "../auth/reauth";
 import { useSession } from "../auth/session";
 import { describeUserAgent } from "../auth/webauthn";
+import { KeepFocusInside } from "../components/KeepFocusInside";
 import { StatusPill, type StatusTone } from "../components/StatusPill";
 import { activeLocale } from "../i18n";
 import { displayTimeZone, formatDateTime, formatRelative } from "../lib/time";
@@ -337,6 +338,7 @@ function RemoveFactorDialog({
   return (
     <Dialog.Root open onOpenChange={(open: boolean) => !open && !remove.isPending && onClose()}>
       <Dialog className="hx-dialog" size="base">
+        <KeepFocusInside />
         <Dialog.Title className="hx-dialog-title">{t("account.factors.removeTitle", { name: row.name })}</Dialog.Title>
         <div className="hx-dialog-body">
           <div className={`hx-check hx-check--${check.tone}`}>
