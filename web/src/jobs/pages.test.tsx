@@ -193,7 +193,7 @@ describe("activity › jobs", () => {
   it("shows the number of jobs under way in the top bar", async () => {
     coreWith([running, failed, done]);
     renderAt("/activity");
-    expect(await screen.findByRole("link", { name: "進行中的工作 · 1 個工作進行中" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "進行中的工作 · 1 件進行中" })).toBeInTheDocument();
   });
 
   it("filters on the server and keeps the filter in the address", async () => {

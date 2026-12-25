@@ -390,7 +390,7 @@
 .hx-chart-x span:nth-child(even) {
   display: none;
 }
-@media (min-width: 768px) {
+@media (min-width: 901px) {
   .hx-chart-x span:nth-child(even) {
     display: inline;
   }
@@ -424,7 +424,7 @@
 }
 
 /* Phones: every control is a 44px touch target (DESIGN.md 斷點). */
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-seg button,
   .hx-chart-tablebtn,
   .hx-bars-more summary,

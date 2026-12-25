@@ -249,10 +249,10 @@
   justify-content: flex-end;
 }
 .hx-settings-lead {
-  margin: -8px 0 16px;
+  margin: -18px 0 0;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-gh-actions {
     text-align: left;
     white-space: normal;

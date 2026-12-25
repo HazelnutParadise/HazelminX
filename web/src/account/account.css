@@ -1,8 +1,8 @@
-/* Settings-style page (DESIGN.md Layout): a 190px menu on the left and one section of stacked panels. */
+/* Settings-style page (DESIGN.md Layout): a 150px menu on the left and one section of stacked panels. */
 
 .hx-settings {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
+  grid-template-columns: 150px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -33,7 +33,7 @@
 .hx-settings-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 28px;
   min-width: 0;
 }
 
@@ -41,15 +41,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  min-height: 40px;
-  padding: 6px 14px;
-  border-bottom: 1px solid var(--color-kumo-hairline);
+  gap: 6px 12px;
+  min-height: 38px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--color-kumo-line);
 }
 .hx-panel-head h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
+  letter-spacing: -0.005em;
 }
 .hx-panel-actions {
   margin-left: auto;
@@ -60,14 +61,15 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
-  padding: 14px;
+  gap: 16px;
+  padding: 16px 0 0;
 }
 .hx-panel-foot {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 12px 0 0;
+  margin-top: 16px;
   border-top: 1px solid var(--color-kumo-hairline);
 }
 
@@ -85,6 +87,12 @@
 }
 .hx-table td {
   vertical-align: middle;
+}
+/* As wide as the table reaches past the text (.hx-panel > .hx-table-wrap), so the first column starts under
+   the section's heading. */
+.hx-table th,
+.hx-table td {
+  padding-inline: 14px;
 }
 .hx-name {
   font-family: var(--font-mono);
@@ -125,7 +133,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-settings-menu a {
     min-height: 44px;
   }

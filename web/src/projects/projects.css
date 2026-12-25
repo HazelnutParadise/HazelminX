@@ -6,7 +6,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  margin: -8px 0 0;
+  margin: -18px 0 0;
   color: var(--text-color-kumo-subtle);
   font-size: 13px;
 }
@@ -209,7 +209,7 @@
   margin: 0 0 12px;
 }
 
-.hx-steps {
+.hx-deploy-steps {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -322,7 +322,7 @@ textarea.hx-code-area {
   font-size: 13px;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   /* Tables whose cells hold long values read row by row on a phone: each row becomes a block. */
   .hx-stack-sm thead {
     display: none;

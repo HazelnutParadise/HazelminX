@@ -1,11 +1,11 @@
+import { ActionMenu } from "../components/ActionMenu";
 import { DialogShell } from "../components/AppDialog";
 import { useDialogDirty } from "../components/dialogDirty";
 import { Button } from "@cloudflare/kumo/components/button";
-import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
 import { Input } from "@cloudflare/kumo/components/input";
 import { Select } from "@cloudflare/kumo/components/select";
 import { Table } from "@cloudflare/kumo/components/table";
-import { DotsThreeIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -211,42 +211,31 @@ function ConnectionRow({ connection: c }: { connection: Connection }) {
               {t(`github.action.${renew}`)}
             </Button>
           )}
-          <DropdownMenu>
-            <DropdownMenu.Trigger
-              render={
-                <button
-                  type="button"
-                  className="hx-ib hx-ib--line"
-                  aria-label={t("github.moreFor", { name: c.name })}
-                  title={t("github.more")}
-                >
-                  <DotsThreeIcon size={18} aria-hidden="true" />
-                </button>
-              }
-            />
-            <DropdownMenu.Content align="end">
-              <DropdownMenu.Item onClick={() => setDialog("details")}>{t("github.action.details")}</DropdownMenu.Item>
-              <DropdownMenu.Item onClick={() => setDialog("rename")}>{t("github.action.rename")}</DropdownMenu.Item>
-              <DropdownMenu.Item disabled={c.state === STATE.disabled} onClick={() => act.mutate("check")}>
-                {t("github.action.check")}
-              </DropdownMenu.Item>
-              {c.kind === KIND.pat ? (
-                <DropdownMenu.Item onClick={() => setDialog("rotate")}>{t("github.action.rotate")}</DropdownMenu.Item>
-              ) : (
-                <DropdownMenu.Item disabled={!c.appId} onClick={() => act.mutate("reauthorize")}>
-                  {t("github.action.reauthorize")}
-                </DropdownMenu.Item>
-              )}
-              {c.state === STATE.disabled ? (
-                <DropdownMenu.Item onClick={() => act.mutate("enable")}>{t("github.action.enable")}</DropdownMenu.Item>
-              ) : (
-                <DropdownMenu.Item onClick={() => act.mutate("disable")}>
-                  {t("github.action.disable")}
-                </DropdownMenu.Item>
-              )}
-              <DropdownMenu.Item onClick={() => setDialog("delete")}>{t("github.action.delete")}</DropdownMenu.Item>
-            </DropdownMenu.Content>
-          </DropdownMenu>
+          <ActionMenu
+            label={t("github.moreFor", { name: c.name })}
+            actions={[
+              { key: "details", label: t("github.action.details"), onSelect: () => setDialog("details") },
+              { key: "rename", label: t("github.action.rename"), onSelect: () => setDialog("rename") },
+              {
+                key: "check",
+                label: t("github.action.check"),
+                disabled: c.state === STATE.disabled,
+                onSelect: () => act.mutate("check"),
+              },
+              c.kind === KIND.pat
+                ? { key: "rotate", label: t("github.action.rotate"), onSelect: () => setDialog("rotate") }
+                : {
+                    key: "reauthorize",
+                    label: t("github.action.reauthorize"),
+                    disabled: !c.appId,
+                    onSelect: () => act.mutate("reauthorize"),
+                  },
+              c.state === STATE.disabled
+                ? { key: "enable", label: t("github.action.enable"), onSelect: () => act.mutate("enable") }
+                : { key: "disable", label: t("github.action.disable"), onSelect: () => act.mutate("disable") },
+              { key: "delete", label: t("github.action.delete"), danger: true, onSelect: () => setDialog("delete") },
+            ]}
+          />
         </div>
         {act.isError && <GitHubError error={act.error} />}
         {dialog === "details" && <DetailsDialog connection={c} onClose={() => setDialog(null)} />}

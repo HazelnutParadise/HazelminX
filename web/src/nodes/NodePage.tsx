@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, NavLink, useParams, useSearchParams } from "react-router";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
+import { Crumbs } from "../components/Crumbs";
 import { StatusPill, type StatusTone } from "../components/StatusPill";
 import { PurposeBadge } from "../components/Purpose";
 import { purposeOf } from "../lib/purpose";
@@ -52,10 +53,12 @@ export function NodePage() {
   const n = q.data?.node;
   useDocumentTitle(n ? n.name || n.hostname || n.id : t("nodes.title"));
   const crumbs = (
-    <nav className="hx-crumbs" aria-label={t("nodes.breadcrumb")}>
-      <Link to={NODES_PATH}>{t("nodes.title")}</Link>
-      <span aria-hidden="true"> / </span>
-    </nav>
+    <Crumbs
+      label={t("nodes.breadcrumb")}
+      to={NODES_PATH}
+      parent={t("nodes.title")}
+      here={n && <UntrustedName value={n.name || n.hostname || n.id} />}
+    />
   );
   if (q.isError && !n) {
     return (

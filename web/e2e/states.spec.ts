@@ -82,7 +82,8 @@ test("when a refresh fails the rows stay and the note says when they were read",
     }),
   );
   await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
-  await expect(page.getByText(/更新失敗 · 畫面上是 \d\d:\d\d:\d\d 讀到的資料/)).toBeVisible();
+  // The event re-reads the list unless the 10-second refresh is already on its way; then the next refresh fails.
+  await expect(page.getByText(/更新失敗 · 畫面上是 \d\d:\d\d:\d\d 讀到的資料/)).toBeVisible({ timeout: 20_000 });
   await scanAt(page, "hosts list stale");
   await shot(page, "state-stale");
   await shot(page, "state-stale", 360);

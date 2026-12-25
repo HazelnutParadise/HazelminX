@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { isApiError } from "../auth/api";
 import { Notice, StepBar, type StepState } from "../auth/parts";
+import { Crumbs } from "../components/Crumbs";
 import { StatusPill } from "../components/StatusPill";
 import { parseRfc3339 } from "../lib/time";
 import { PageHead } from "../shell/PageShell";
@@ -80,10 +81,7 @@ export function AddNodePage() {
 
   return (
     <div className="hx-narrow">
-      <nav className="hx-crumbs" aria-label={t("nodes.breadcrumb")}>
-        <Link to={NODES_PATH}>{t("nodes.title")}</Link>
-        <span aria-hidden="true"> / </span>
-      </nav>
+      <Crumbs label={t("nodes.breadcrumb")} to={NODES_PATH} parent={t("nodes.title")} here={t("nodes.add")} />
       <PageHead
         title={t("nodes.add")}
         actions={

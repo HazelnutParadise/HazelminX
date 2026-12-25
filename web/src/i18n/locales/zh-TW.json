@@ -55,7 +55,8 @@
       "project": "專案",
       "environment": "環境"
     },
-    "legal": "法律與授權"
+    "legal": "法律與授權",
+    "jobsRunning": "{{n}} 件進行中"
   },
   "hostBar": {
     "label": "主機狀態",
@@ -195,6 +196,7 @@
   },
   "dialog": {
     "unsaved": "輸入的內容還沒儲存。",
+    "dismiss": "關掉視窗",
     "keepEditing": "繼續編輯",
     "discard": "不儲存，關閉",
     "saveAndClose": "儲存並關閉"
@@ -2449,5 +2451,8 @@
       "licence": "授權",
       "use": "用在哪裡"
     }
+  },
+  "menu": {
+    "more": "更多操作"
   }
 }

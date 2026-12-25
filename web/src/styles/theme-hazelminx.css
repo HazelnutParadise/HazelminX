@@ -58,7 +58,9 @@ html[data-theme="hazelminx"] {
   --hx-danger-fill: light-dark(#b91c1c, #b93838);
   --hx-use: light-dark(#7d8696, #8a91a0);
   --hx-os: light-dark(#3b362f, #c4bdb0);
-  --hx-scrim: light-dark(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.45));
+  --hx-scrim: light-dark(rgb(15 20 30 / 0.38), rgb(4 5 8 / 0.66));
+  /* Frame of what floats above the page: menus and dialogs (DESIGN.md Elevation) */
+  --hx-edge: light-dark(#c6ccd6, #363a49);
   --hx-series-1: light-dark(#7c4b02, #af711f);
   --hx-series-2: light-dark(#2e598f, #5682bb);
   --hx-series-3: light-dark(#218a45, #47aa62);

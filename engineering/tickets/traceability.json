@@ -3456,6 +3456,32 @@
       "requirements": [],
       "acceptance_tests": [],
       "issue": 194
+    },
+    {
+      "id": "131",
+      "file": "done/131-reworked-direction-e-shell.md",
+      "title": "已完成的畫面換成改版後的方向 E：一整塊內容面、手機選單、⋯ 選單與確認框",
+      "epic": "design",
+      "milestone": "M1",
+      "blocked_by": [
+        "130"
+      ],
+      "requirements": [],
+      "acceptance_tests": [],
+      "issue": 273
+    },
+    {
+      "id": "132",
+      "file": "132-confirmations-answer-four-questions.md",
+      "title": "會動到主機的動作，確認框固定回答四件事",
+      "epic": "design",
+      "milestone": "M1",
+      "blocked_by": [
+        "131"
+      ],
+      "requirements": [],
+      "acceptance_tests": [],
+      "issue": 274
     }
   ]
 }

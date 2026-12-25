@@ -402,7 +402,7 @@ describe("shell", () => {
     const router = renderAt("/backups");
     await heading("備份");
     const u = userEvent.setup();
-    await u.click(screen.getByRole("button", { name: "tim · 擁有者" }));
+    await u.click(screen.getByRole("button", { name: "TI · tim · 擁有者" }));
     await u.click(await screen.findByRole("menuitem", { name: "登出" }));
     await heading("登入管理介面");
     expect(router.state.location.pathname + router.state.location.search).toBe("/login");
@@ -427,7 +427,7 @@ describe("shell", () => {
     renderAt("/backups");
     await heading("備份");
     const u = userEvent.setup();
-    await u.click(screen.getByRole("button", { name: "tim · 擁有者" }));
+    await u.click(screen.getByRole("button", { name: "TI · tim · 擁有者" }));
     await u.click(await screen.findByRole("menuitem", { name: "登出" }));
     expect(await screen.findByText("還沒確認登出成功，正在重試")).toBeInTheDocument();
     core.on("POST /management/v1/auth/logout", () => {
@@ -448,7 +448,7 @@ describe("shell", () => {
     renderAt("/backups");
     await heading("備份");
     const u = userEvent.setup();
-    await u.click(screen.getByRole("button", { name: "tim · 擁有者" }));
+    await u.click(screen.getByRole("button", { name: "TI · tim · 擁有者" }));
     await u.click(await screen.findByRole("menuitem", { name: "登出" }));
     expect(await screen.findByText("沒有確認登出成功，這台裝置可能還在登入狀態")).toBeInTheDocument();
     // The session still works, but the login page stays put instead of signing the user back in.

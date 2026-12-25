@@ -24,6 +24,7 @@ import {
 import { NameDialog } from "./ProjectsPage";
 import { envHref, PROJECTS_PATH, projectHref } from "./paths";
 import "./projects.css";
+import { Crumbs } from "../components/Crumbs";
 import { PurposeBadge, PurposeSelect } from "../components/Purpose";
 import { purposeOf } from "../lib/purpose";
 import { UntrustedName } from "../components/UntrustedText";
@@ -46,10 +47,12 @@ export function ProjectPage() {
   const [manage, setManage] = useState<ManageAction | null>(null);
   useDocumentTitle(p ? p.displayName || p.name : t("nav.projects"));
   const crumbs = (
-    <nav className="hx-crumbs" aria-label={t("projects.breadcrumb")}>
-      <Link to={PROJECTS_PATH}>{t("nav.projects")}</Link>
-      <span aria-hidden="true"> / </span>
-    </nav>
+    <Crumbs
+      label={t("projects.breadcrumb")}
+      to={PROJECTS_PATH}
+      parent={t("nav.projects")}
+      here={p && <UntrustedName value={p.displayName || p.name} />}
+    />
   );
   if (project.isError && !p) {
     const missing = isApiError(project.error, "NOT_FOUND");

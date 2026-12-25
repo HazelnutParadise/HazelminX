@@ -117,7 +117,7 @@
   gap: 8px;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-hostbar-host {
     min-height: 44px;
     padding: 0 4px;
@@ -196,7 +196,7 @@
   margin-left: 6px;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-savebar-actions {
     flex-wrap: wrap;
     margin-left: 0;
@@ -329,7 +329,7 @@
   color: var(--text-color-kumo-default);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-cdown-actions button,
   .hx-cdown-actions .hx-cdown-lock-wrapper {
     min-height: 44px;
@@ -382,7 +382,7 @@
   color: var(--text-color-kumo-default);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-raw-details-summary {
     min-height: 44px;
     display: inline-flex;
@@ -447,7 +447,7 @@
 .hx-skeleton-slow {
   margin: 8px 0 0;
 }
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-report-parts > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
@@ -482,7 +482,7 @@
 .hx-list-foot-error {
   flex-basis: 100%;
 }
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-list-foot-actions button {
     min-height: 44px;
   }
@@ -578,7 +578,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-conflict-actions button {
     min-height: 44px;
   }
@@ -587,7 +587,7 @@
 /* A table as cards on a phone (ticket 017.9): each row is a card, each cell a line with its column's name in
    front, and the row's actions sit inside the card. Columns hidden at narrower widths come back, since a card
    has room for them. Cells carry their column name in data-label; the first cell is the card's title. */
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-table.hx-cards-sm,
   .hx-table.hx-cards-sm tbody {
     display: block;

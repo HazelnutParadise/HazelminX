@@ -3,9 +3,13 @@
 @import "../auth/auth.css";
 
 .hx-crumbs {
-  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  font-size: 13px;
   color: var(--text-color-kumo-subtle);
-  margin-bottom: -10px;
+  margin-bottom: -24px;
 }
 .hx-crumbs a {
   display: inline-flex;
@@ -80,9 +84,9 @@
 .hx-filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 10px 12px;
-  padding: 10px 14px;
+  padding: 14px 0;
   border-bottom: 1px solid var(--color-kumo-hairline);
 }
 .hx-filter-search {
@@ -110,28 +114,9 @@
   flex: 1 1 100%;
   order: 3;
 }
-.hx-chip {
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--color-kumo-line);
-  border-radius: 999px;
-  background: var(--color-kumo-elevated);
-  color: var(--text-color-kumo-default);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.hx-chip:hover {
-  border-color: var(--color-kumo-brand);
-}
-.hx-chip[aria-pressed="true"] {
-  border-color: var(--color-kumo-brand);
-  background: var(--hx-accent-soft);
-  font-weight: 600;
-}
 .hx-panel-note {
   margin: 0;
-  padding: 8px 14px;
+  padding: 8px 0;
   border-top: 1px solid var(--color-kumo-hairline);
 }
 
@@ -203,13 +188,16 @@
   margin: 2px 0 0;
   overflow-wrap: anywhere;
 }
+.hx-field dd .hx-status-pill {
+  margin-right: 6px;
+}
 
 .hx-node-status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-  margin-top: -8px;
+  margin-top: -18px;
 }
 .hx-node-grid {
   display: grid;
@@ -402,7 +390,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-enr-deadline {
     display: none;
   }
@@ -413,7 +401,7 @@
     display: none;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-hosts .c4 {
     display: none;
   }
@@ -424,7 +412,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-chip,
   .hx-btn-link,
   .hx-choice,
@@ -486,7 +474,7 @@
   color: var(--text-color-kumo-default);
   font-weight: 600;
 }
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   .hx-tabs a {
     min-height: 44px;
   }

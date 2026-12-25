@@ -1,11 +1,11 @@
 import { Button } from "@cloudflare/kumo/components/button";
-import { DropdownMenu } from "@cloudflare/kumo/components/dropdown";
 import { Tooltip } from "@cloudflare/kumo/components/tooltip";
-import { DotsThreeIcon, LockIcon } from "@phosphor-icons/react";
+import { LockIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
+import { ActionMenu } from "../components/ActionMenu";
 import { ApiErrorMessage } from "../components/RawMessage";
 import { StatusPill } from "../components/StatusPill";
 import type { ApiError } from "../api/client";
@@ -165,47 +165,18 @@ export function NodeActionsMenu({
   // Why a power action is off, in the order a person can do something about it.
   const powerOff =
     blocked ?? (canPower === false ? t("nodes.power.needHostWrite") : !online ? t("nodes.power.needOnline") : null);
-  const hasPower = actions.some(isPowerAction);
-  if (actions.length === 0) return null;
+  const noWrite = blocked ?? (allowed === false ? t("nodes.needWrite") : null);
   return (
-    <DropdownMenu>
-      <DropdownMenu.Trigger
-        render={
-          <button
-            type="button"
-            className="hx-ib hx-ib--line"
-            aria-label={t("nodes.moreFor", { name })}
-            title={t("nodes.more")}
-          >
-            <DotsThreeIcon size={18} aria-hidden="true" />
-          </button>
-        }
-      />
-      <DropdownMenu.Content align="end">
-        {actions.map((a) =>
-          isPowerAction(a) ? (
-            <DropdownMenu.Item key={a} disabled={canPower !== true || !!powerOff} onClick={() => onAction(a)}>
-              {powerOff && <LockIcon size={14} aria-hidden="true" />}
-              {t(`nodes.action.${a}`)}
-            </DropdownMenu.Item>
-          ) : (
-            <DropdownMenu.Item key={a} disabled={allowed !== true || !!blocked} onClick={() => onAction(a)}>
-              {(allowed === false || blocked) && <LockIcon size={14} aria-hidden="true" />}
-              {t(`nodes.action.${a}`)}
-            </DropdownMenu.Item>
-          ),
-        )}
-        {hasPower && powerOff && !blocked && (
-          <div className="hx-menu-note" role="note">
-            {powerOff}
-          </div>
-        )}
-        {(allowed === false || blocked) && (
-          <div className="hx-menu-note" role="note">
-            {blocked ?? t("nodes.needWrite")}
-          </div>
-        )}
-      </DropdownMenu.Content>
-    </DropdownMenu>
+    <ActionMenu
+      label={t("nodes.moreFor", { name })}
+      actions={actions.map((a) => ({
+        key: a,
+        label: t(`nodes.action.${a}`),
+        danger: a === "revoke" || a === "remove",
+        locked: isPowerAction(a) ? powerOff : noWrite,
+        disabled: (isPowerAction(a) ? canPower : allowed) === undefined,
+        onSelect: () => onAction(a),
+      }))}
+    />
   );
 }

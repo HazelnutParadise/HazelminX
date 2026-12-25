@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, request, test, type Page } from "@playwright/test";
+import { BASE_URL, call, OWNER_STATE } from "./core";
 import { seedPrefs } from "./scan";
 
 test.describe("preferences", () => {
@@ -13,14 +14,17 @@ test.describe("preferences", () => {
 
   test("theme toggle switches mode, keeps it across reloads", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "切換成淺色" }).click();
+    const account = page.getByRole("button", { name: /· 擁有者$/ });
+    await account.click();
+    await page.getByRole("menuitem", { name: "切換成淺色" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe(
       "rgb(246, 247, 249)",
     );
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
-    await page.getByRole("button", { name: "切換成深色" }).click();
+    await account.click();
+    await page.getByRole("menuitem", { name: "切換成深色" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
   });
 
@@ -100,16 +104,40 @@ test.describe("navigation", () => {
     await expect(page.getByRole("button", { name: "展開側欄" })).toBeVisible();
   });
 
-  test("phone: chip row scrolls the current page into view", async ({ page }) => {
+  test("phone: one row on top; the navigation button opens every entry, and Esc, a choice or a press outside close it", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/settings");
-    const row = page.locator(".hx-chiprow");
-    const chip = page.getByRole("navigation", { name: "主導覽" }).getByRole("link", { name: "設定" });
-    await expect(chip).toHaveAttribute("aria-current", "page");
-    const r = (await row.boundingBox())!;
-    const c = (await chip.boundingBox())!;
-    expect(c.x).toBeGreaterThanOrEqual(r.x - 1);
-    expect(c.x + c.width).toBeLessThanOrEqual(r.x + r.width + 1);
+    const open = page.getByRole("button", { name: "主導覽" });
+    const panel = page.getByRole("navigation", { name: "主導覽" });
+    await expect(panel).toHaveCount(0);
+    // Everything in the top bar shares one row (DESIGN.md 手機頂列).
+    const tops = await page
+      .locator(".hx-top :is(button, a)")
+      .evaluateAll((els) =>
+        els.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)),
+      );
+    expect(new Set(tops).size, JSON.stringify(tops)).toBe(1);
+
+    await open.click();
+    const here = panel.getByRole("link", { name: "設定" });
+    await expect(here).toHaveAttribute("aria-current", "page");
+    // The page you are on is in view even though the list is longer than the screen.
+    await expect(here).toBeFocused();
+    await expect(here).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(open).toBeFocused();
+
+    await open.click();
+    await page.mouse.click(180, 790);
+    await expect(panel).toHaveCount(0);
+
+    await open.click();
+    await panel.getByRole("link", { name: "主機", exact: true }).click();
+    await expect(page).toHaveURL(/\/nodes$/);
+    await expect(panel).toHaveCount(0);
   });
 
   test("old direction-B addresses land on their new page", async ({ page }) => {
@@ -146,28 +174,15 @@ test.describe("navigation", () => {
 });
 
 test.describe("top bar layout", () => {
-  test("desktop: 48px high, jobs and bell, no global terminal", async ({ page }) => {
+  test("desktop: 54px high, jobs and bell, no global terminal", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await page.getByRole("heading", { level: 1 }).waitFor();
     const top = page.locator("header.hx-top");
-    expect((await top.boundingBox())!.height).toBe(48);
+    expect((await top.boundingBox())!.height).toBe(54);
     await expect(top.getByRole("link", { name: /^進行中的工作/ })).toHaveAttribute("href", "/activity");
     await expect(top.getByRole("link", { name: /^要處理的事/ })).toHaveAttribute("href", "/monitoring");
     await expect(top.getByRole("link", { name: "終端機" })).toHaveCount(0);
-  });
-
-  test("phone: logo, bell, theme and account on row one, search on row two", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto("/");
-    await page.getByRole("heading", { level: 1 }).waitFor();
-    const top = page.locator("header.hx-top");
-    const row = async (name: RegExp | string) =>
-      (await top.getByRole("button", { name }).or(top.getByRole("link", { name })).first().boundingBox())!.y;
-    const logoY = (await top.getByRole("link", { name: "HazelminX 首頁" }).boundingBox())!.y;
-    for (const name of [/^要處理的事/, "切換成淺色", /· 擁有者$/])
-      expect(Math.abs((await row(name)) - logoY)).toBeLessThan(8);
-    expect((await top.getByRole("button", { name: "搜尋或下指令" }).boundingBox())!.y).toBeGreaterThan(logoY + 30);
   });
 });
 
@@ -228,10 +243,79 @@ test("crossing the phone breakpoint keeps the page mounted (no lost input)", asy
   await page.locator("main h1").waitFor();
   await page.evaluate(() => ((document.querySelector("main h1") as HTMLElement & { _mark?: number })._mark = 1));
   await page.setViewportSize({ width: 600, height: 800 });
-  await expect(page.locator(".hx-chiprow")).toBeVisible();
+  await expect(page.getByRole("button", { name: "主導覽" })).toBeVisible();
   await page.setViewportSize({ width: 1024, height: 800 });
   await expect(page.getByRole("button", { name: "收合側欄" })).toBeVisible();
   expect(await page.evaluate(() => (document.querySelector("main h1") as HTMLElement & { _mark?: number })._mark)).toBe(
     1,
   );
+});
+
+test.describe("content column", () => {
+  /** Left edges of the page's blocks, rounded; the wide tables reach past the column on purpose and are inside one. */
+  const lefts = (page: Page) =>
+    page
+      .locator("main > *")
+      .evaluateAll((els) => [
+        ...new Set(els.filter((e) => e.clientHeight > 0).map((e) => Math.round(e.getBoundingClientRect().left))),
+      ]);
+
+  for (const width of [1440, 360]) {
+    test(`every block of a page starts on the same line @${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ["/nodes", "/projects", "/settings/members", "/settings/connections", "/activity"]) {
+        await page.goto(path);
+        await page.locator("main h1").first().waitFor();
+        await page.waitForLoadState("networkidle");
+        expect(await lefts(page), path).toHaveLength(1);
+      }
+    });
+  }
+
+  test("a table's first column starts under its section's heading", async ({ page }) => {
+    await page.goto("/settings/members");
+    const head = page.getByRole("heading", { level: 2 }).first();
+    const cell = page.getByRole("columnheader").first();
+    await cell.waitFor();
+    const x = (l: typeof head) =>
+      l.evaluate((e) => {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        return r.getBoundingClientRect().left;
+      });
+    expect(Math.abs((await x(head)) - (await x(cell)))).toBeLessThan(2);
+  });
+
+  test("the add-host wizard shows its steps in one row, after another page's styles have loaded too", async ({
+    page,
+  }) => {
+    await page.goto("/projects");
+    await page.locator("main h1").first().waitFor();
+    await page.goto("/nodes/new");
+    await page.locator(".hx-steps > li").first().waitFor();
+    const tops = await page
+      .locator(".hx-steps > li")
+      .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(tops).toHaveLength(4);
+    expect(new Set(tops).size).toBe(1);
+  });
+
+  test("a hostile project name stays text in the path above the title and does not widen a phone page", async ({
+    page,
+  }) => {
+    const owner = await request.newContext({ baseURL: BASE_URL, storageState: OWNER_STATE });
+    const displayName = `<img src=x onerror=window.__x=1>${"W".repeat(60)}`;
+    const r = (await call(owner, "POST", "/projects", {
+      name: `hostile-${Date.now().toString(36)}`,
+      displayName,
+      description: "",
+    })) as { project: { id: string } };
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/projects/${r.project.id}`);
+    const here = page.locator('.hx-crumbs [aria-current="page"]');
+    await expect(here).toContainText("<img src=x onerror=window.__x=1>");
+    expect(await page.evaluate(() => (window as { __x?: number }).__x)).toBeUndefined();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await owner.dispose();
+  });
 });

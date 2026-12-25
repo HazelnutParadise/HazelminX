@@ -57,7 +57,8 @@
       "project": "Project",
       "environment": "Environment"
     },
-    "legal": "Legal and licences"
+    "legal": "Legal and licences",
+    "jobsRunning": "{{n}} running"
   },
   "hostBar": {
     "label": "Host status",
@@ -203,6 +204,7 @@
   },
   "dialog": {
     "unsaved": "What you typed is not saved.",
+    "dismiss": "Dismiss",
     "keepEditing": "Keep editing",
     "discard": "Close without saving",
     "saveAndClose": "Save and close"
@@ -2479,5 +2481,8 @@
       "licence": "Licence",
       "use": "Used for"
     }
+  },
+  "menu": {
+    "more": "More actions"
   }
 }
