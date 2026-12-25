@@ -10,7 +10,7 @@ import (
 
 // digest is the identity of a plan's content: kind, params, targets with
 // their versions, the diff, the affected services, each check's id, status
-// and target, the risk and the approval it needs. It leaves out what may
+// and target, when it may begin, the risk and the approval it needs. It leaves out what may
 // differ between two computations of the same content: check titles and
 // details (free space, timings), the deadline and the plan id. Secret
 // values enter as an HMAC under the plan's salt, so the digest changes when
@@ -65,7 +65,8 @@ func digest(kind string, params json.RawMessage, d *Draft, appr Approval, risk R
 		Required      bool       `json:"approvalRequired"`
 		OwnerRequired bool       `json:"ownerRequired"`
 		Action        string     `json:"action"`
-	}{kind, canonParams, d.Summary, d.Targets, changes, d.Affected, checks, risk, appr.Required, appr.OwnerRequired, string(appr.Action)})
+		Schedule      *Schedule  `json:"schedule,omitempty"`
+	}{kind, canonParams, d.Summary, d.Targets, changes, d.Affected, checks, risk, appr.Required, appr.OwnerRequired, string(appr.Action), d.Schedule})
 	if err != nil {
 		return "", err
 	}

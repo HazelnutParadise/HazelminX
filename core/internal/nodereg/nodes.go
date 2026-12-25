@@ -15,6 +15,7 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/nodes"
 	"github.com/HazelnutParadise/hazelminx/core/internal/protocol"
 	"github.com/HazelnutParadise/hazelminx/core/internal/purpose"
+	"github.com/HazelnutParadise/hazelminx/core/internal/window"
 )
 
 // Node is a managed host as administrators see it.
@@ -25,28 +26,32 @@ type Node struct {
 	Group string   `json:"group"`
 	// Purpose is the purpose level the administrator gave the node
 	// (purpose.Production, Test, Experimental), or "" when unlabelled.
-	Purpose     string        `json:"purpose"`
-	Fingerprint string        `json:"fingerprint"`
-	Hostname    string        `json:"hostname"`
-	MachineID   string        `json:"machineId"`
-	OS          string        `json:"os"`
-	Arch        string        `json:"arch"`
-	State       string        `json:"state"`
-	Connection  Connection    `json:"connection"`
-	Certificate Certificate   `json:"certificate"`
-	Maintenance Maintenance   `json:"maintenance"`
-	Revocation  *Revocation   `json:"revocation"`
-	Removal     *Removal      `json:"removal"`
-	ConflictAt  *time.Time    `json:"conflictAt"`
-	PendingSync []string      `json:"pendingSync"`
-	Components  []Component   `json:"components"`
-	CreatedAt   time.Time     `json:"createdAt"`
-	UpdatedAt   time.Time     `json:"updatedAt"`
-	Version     int64         `json:"version"`
-	agent       agentSnapshot // what the latest session declared
-	publicKey   ed25519.PublicKey
-	nextPEM     string
-	revokedAt   *time.Time
+	Purpose string `json:"purpose"`
+	// MaintenanceWindow is when changes that were put off may begin; null
+	// when none is set. Maintenance is something else: a switch that keeps
+	// new work away.
+	MaintenanceWindow *window.Window `json:"maintenanceWindow"`
+	Fingerprint       string         `json:"fingerprint"`
+	Hostname          string         `json:"hostname"`
+	MachineID         string         `json:"machineId"`
+	OS                string         `json:"os"`
+	Arch              string         `json:"arch"`
+	State             string         `json:"state"`
+	Connection        Connection     `json:"connection"`
+	Certificate       Certificate    `json:"certificate"`
+	Maintenance       Maintenance    `json:"maintenance"`
+	Revocation        *Revocation    `json:"revocation"`
+	Removal           *Removal       `json:"removal"`
+	ConflictAt        *time.Time     `json:"conflictAt"`
+	PendingSync       []string       `json:"pendingSync"`
+	Components        []Component    `json:"components"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
+	Version           int64          `json:"version"`
+	agent             agentSnapshot  // what the latest session declared
+	publicKey         ed25519.PublicKey
+	nextPEM           string
+	revokedAt         *time.Time
 }
 
 type agentSnapshot struct {
@@ -202,7 +207,7 @@ const nodeColumns = `id, name, tags, node_group, fingerprint, public_key, hostna
 	maintenance, maintenance_reason, maintenance_since, maintenance_ended_at, recheck_requested_at,
 	recheck_attempt, recheck_request_id, recheck_job_id, recheck_state, recheck_result, recheck_finished_at,
 	revoked_at, revoke_reason, revoked_by, revocation_closed_at, revocation_notified_at, conflict_at,
-	removed_at, removed_by, removal_mode, last_contact_at, last_connected_at, last_remote_addr, created_at, updated_at, version, purpose`
+	removed_at, removed_by, removal_mode, last_contact_at, last_connected_at, last_remote_addr, created_at, updated_at, version, purpose, maintenance_window`
 
 type scanner interface{ Scan(dest ...any) error }
 
@@ -212,7 +217,7 @@ func scanNode(sc scanner) (Node, error) {
 	var nextSerial, nextNotAfter, nextPEM, rotReq, rotDel sql.NullString
 	var mSince, mEnded, recheck, revAt, revClosed, revNotified, conflict, remAt, lastContact, lastConn sql.NullString
 	var rcReq, rcJob, rcResult, rcFinished sql.NullString
-	var rcState string
+	var rcState, win string
 	var rcAttempt int
 	var maint int
 	var revReason, revBy, remBy, remMode, rotErr, lastRemote string
@@ -223,9 +228,14 @@ func scanNode(sc scanner) (Node, error) {
 		&maint, &n.Maintenance.Reason, &mSince, &mEnded, &recheck,
 		&rcAttempt, &rcReq, &rcJob, &rcState, &rcResult, &rcFinished,
 		&revAt, &revReason, &revBy, &revClosed, &revNotified, &conflict,
-		&remAt, &remBy, &remMode, &lastContact, &lastConn, &lastRemote, &created, &updated, &n.Version, &n.Purpose)
+		&remAt, &remBy, &remMode, &lastContact, &lastConn, &lastRemote, &created, &updated, &n.Version, &n.Purpose, &win)
 	if err != nil {
 		return n, err
+	}
+	if win != "" {
+		if err := json.Unmarshal([]byte(win), &n.MaintenanceWindow); err != nil {
+			return n, fmt.Errorf("maintenance window of node %s: %w", n.ID, err)
+		}
 	}
 	n.Tags = decodeTags(tags)
 	_ = json.Unmarshal([]byte(caps), &n.agent.caps)
@@ -499,6 +509,37 @@ func (r *Registry) UpdateNode(ctx context.Context, id string, version int64, p N
 	}
 	res, err := r.db.ExecContext(ctx, `UPDATE nodes SET name = ?, tags = ?, node_group = ?, purpose = ?, updated_at = ?, version = version + 1 WHERE id = ? AND version = ?`,
 		name, encodeTags(tags), group, level, stamp(r.now()), id, version)
+	if err != nil {
+		return n, err
+	}
+	if k, _ := res.RowsAffected(); k == 0 {
+		return n, fmt.Errorf("%w: changed meanwhile", ErrVersionMismatch)
+	}
+	return r.readBack(ctx, id)
+}
+
+// SetMaintenanceWindow sets a node's maintenance window, or clears it with
+// nil. Jobs already scheduled keep the time that was approved.
+func (r *Registry) SetMaintenanceWindow(ctx context.Context, id string, version int64, w *window.Window) (Node, error) {
+	n, err := r.loadNode(ctx, r.db, "id = ?", id)
+	if err != nil {
+		return n, err
+	}
+	if n.Version != version {
+		return n, fmt.Errorf("%w: current version %d", ErrVersionMismatch, n.Version)
+	}
+	doc := ""
+	if w != nil {
+		if err := w.Check(); err != nil {
+			return n, validationf("%s", err.Error())
+		}
+		b, err := json.Marshal(w)
+		if err != nil {
+			return n, err
+		}
+		doc = string(b)
+	}
+	res, err := r.db.ExecContext(ctx, `UPDATE nodes SET maintenance_window = ?, updated_at = ?, version = version + 1 WHERE id = ? AND version = ?`, doc, stamp(r.now()), id, version)
 	if err != nil {
 		return n, err
 	}

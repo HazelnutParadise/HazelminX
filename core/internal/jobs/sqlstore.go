@@ -127,6 +127,12 @@ func jobFilter(opts ListOptions) (where []string, args []any) {
 		}
 		where = append(where, "state IN ("+strings.Join(ph, ",")+")")
 	}
+	if opts.DueBy != nil {
+		// Both are RFC 3339 in UTC, which sort as text; whole seconds, so
+		// that a fraction can only let a job in early. The caller looks again.
+		where = append(where, "NOT (state='queued' AND coalesce(json_extract(doc,'$.notBefore'),'') > ?)")
+		args = append(args, opts.DueBy.UTC().Add(time.Second).Format(time.RFC3339))
+	}
 	if opts.Kind != "" {
 		where = append(where, "kind=?")
 		args = append(args, opts.Kind)
@@ -164,6 +170,9 @@ func (s *SQLStore) CountJobs(ctx context.Context, opts ListOptions) (int, error)
 	return n, err
 }
 
+// maxListed is the most jobs one ListJobs call reads.
+const maxListed = 500
+
 func (s *SQLStore) ListJobs(ctx context.Context, opts ListOptions) ([]*Job, error) {
 	q := `SELECT doc FROM jobs`
 	where, args := jobFilter(opts)
@@ -187,8 +196,8 @@ func (s *SQLStore) ListJobs(ctx context.Context, opts ListOptions) ([]*Job, erro
 		q += " WHERE " + strings.Join(where, " AND ")
 	}
 	q += " ORDER BY " + order
-	if limit <= 0 || limit > 500 {
-		limit = 500
+	if limit <= 0 || limit > maxListed {
+		limit = maxListed
 	}
 	q += " LIMIT ?"
 	args = append(args, limit)

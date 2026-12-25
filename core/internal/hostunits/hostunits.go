@@ -22,6 +22,7 @@ import (
 	"github.com/HazelnutParadise/hazelminx/core/internal/nodes"
 	"github.com/HazelnutParadise/hazelminx/core/internal/plans"
 	"github.com/HazelnutParadise/hazelminx/core/internal/protocol"
+	"github.com/HazelnutParadise/hazelminx/core/internal/window"
 )
 
 const (
@@ -64,7 +65,11 @@ const (
 var ErrNoNode = errors.New("hostunits: no such node")
 
 // Node is what this package needs to know about a node.
-type Node struct{ ID, Name, Fingerprint, State string }
+type Node struct {
+	ID, Name, Fingerprint, State string
+	// Window is the host's maintenance window; nil when none is set.
+	Window *window.Window
+}
 
 // Hub asks an agent (nodes.Hub).
 type Hub interface {

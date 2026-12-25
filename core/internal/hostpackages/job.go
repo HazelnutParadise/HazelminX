@@ -25,7 +25,7 @@ func (Handler) load(job *jobs.Job) (Params, *jobs.StepError) {
 	if err == nil && p.Steps != nil {
 		*p.Steps, err = steps(p.Steps.Install, p.Steps.Upgrade, p.Steps.Remove)
 	}
-	if err != nil || p.Steps == nil || len(p.Steps.all()) == 0 || p.Fingerprint == "" || p.Fingerprint != job.Node {
+	if err != nil || p.Steps == nil || len(p.Steps.all()) == 0 || p.Fingerprint == "" || p.Fingerprint != job.Node || p.Change.Op == OpUpgradeSecurity {
 		return p, &jobs.StepError{Code: "INVALID_PARAMS", Summary: "nothing was changed: a host.packages job is created from a change plan", NothingChanged: true}
 	}
 	return p, nil

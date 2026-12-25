@@ -120,13 +120,16 @@ func run(args []string) error {
 	if err := guard.Load(ctx); err != nil {
 		return fmt.Errorf("refusing to start, control state: %w", err)
 	}
+	var changePlans *plans.Service
 	engine := jobs.New(jobs.NewSQLStore(st.DB), jobs.Options{FreeBytes: jobs.FreeBytesOf(cfg.DataDir), ControlGeneration: controlStore.Generation,
 		Precheck: func(ctx context.Context, j *jobs.Job) *jobs.StepError {
 			if e := guard.Precheck(ctx, j); e != nil {
 				return e
 			}
 			return hostMetrics.JobPrecheck(ctx, j)
-		}})
+		},
+		// The engine starts once changePlans is set.
+		BeforeScheduled: func(ctx context.Context, j *jobs.Job) *jobs.StepError { return changePlans.StillAllowed(ctx, j) }})
 	// Node registry (ticket 019): which nodes may connect, enrollment on the
 	// agent listener, certificate rotation, revocation and maintenance.
 	registry, err := nodereg.New(nodereg.Options{DB: st.DB, PKI: pki, IssuerKeyPEM: issuer.PublicKeyPEM(), Jobs: engine,
@@ -282,8 +285,6 @@ func run(args []string) error {
 		return fmt.Errorf("recover jobs: %w", err)
 	}
 	slog.Info("job engine recovered", "markedUnknown", len(rec.MarkedUnknown), "locksRebuilt", rec.LocksRebuilt)
-	engine.Start(ctx)
-	defer engine.Stop()
 
 	router := api.New(st, web.FS())
 	router.MountIAM(identity, api.IAMOptions{PublicOrigin: cfg.PublicOrigin})
@@ -308,7 +309,7 @@ func run(args []string) error {
 	router.MountConfirmations(confirm.New(st.DB, nil))
 	// Change plans (ticket 016.1). Resource tickets register their plan
 	// kinds on this service; until then it has none.
-	changePlans := plans.New(plans.Options{DB: st.DB, Audit: identity, Jobs: engine})
+	changePlans = plans.New(plans.Options{DB: st.DB, Audit: identity, Jobs: engine, Principal: identity.PrincipalByID})
 	if err := changePlans.Register(composedeploy.PlanKind{D: deployer}); err != nil {
 		return err
 	}
@@ -329,6 +330,8 @@ func run(args []string) error {
 		return err
 	}
 	router.MountChangePlans(changePlans)
+	engine.Start(ctx)
+	defer engine.Stop()
 	router.MountGitHub(sources)
 	// Projects, environments and Compose units (ticket 044.1). Secret
 	// files stay in the secret store; previews read the engine reports.

@@ -149,9 +149,20 @@ type Draft struct {
 	Checks   []Check
 	// RequireApproval: approval is needed even when no check is high risk.
 	RequireApproval bool
+	// Schedule puts the job off; nil runs it as soon as it is executed.
+	Schedule *Schedule
 	// TTL is how long the plan stays valid; 0 means DefaultTTL. It is
 	// clamped to MaxTTL.
 	TTL time.Duration
+}
+
+// Schedule is when the plan's job may begin (ticket 021.5). It is part of
+// what is approved.
+type Schedule struct {
+	NotBefore time.Time `json:"notBefore"`
+	NotAfter  time.Time `json:"notAfter"`
+	// TimeZone is the zone the times were set in.
+	TimeZone string `json:"timeZone"`
 }
 
 // Default and maximum plan validity.
@@ -295,6 +306,7 @@ type Plan struct {
 	Changes     []Change        `json:"changes"`
 	Affected    []Affected      `json:"affected"`
 	Checks      []Check         `json:"checks"`
+	Schedule    *Schedule       `json:"schedule,omitempty"`
 	Risk        Risk            `json:"risk"`
 	// Executable is false when a check failed.
 	Executable bool       `json:"executable"`

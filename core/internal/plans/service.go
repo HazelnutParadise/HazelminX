@@ -42,6 +42,8 @@ type Options struct {
 	Jobs  Submitter
 	// Now is the clock; UTC is applied. Defaults to time.Now.
 	Now func() time.Time
+	// Principal is an account as it stands now, for StillAllowed.
+	Principal func(ctx context.Context, userID string) (*iam.Principal, error)
 }
 
 // Service is the change-plan engine. Every method takes the calling
@@ -233,6 +235,7 @@ func (pl *Plan) setContent(d *Draft, k Kind) {
 	pl.Changes = maskSecrets(d.Changes)
 	pl.Affected = slices.Clone(d.Affected)
 	pl.Checks = slices.Clone(d.Checks)
+	pl.Schedule = d.Schedule
 	pl.Risk, pl.Executable = riskOf(d.Checks)
 	pl.Approval = Approval{Action: k.Action(), Required: d.RequireApproval || pl.Risk != RiskLow, OwnerRequired: pl.Risk == RiskHigh}
 }
@@ -690,6 +693,9 @@ func (s *Service) jobRequest(pl *Plan, k Kind) (jobs.SubmitRequest, error) {
 	}
 	req.ChangePlanID, req.ChangePlanDigest = pl.ID, pl.Digest
 	req.RequiredPermissions = []string{string(k.Action())}
+	if pl.Schedule != nil {
+		req.NotBefore, req.NotAfter = &pl.Schedule.NotBefore, &pl.Schedule.NotAfter
+	}
 	if req.Kind == "" {
 		req.Kind = k.JobKind()
 	}
@@ -881,6 +887,42 @@ func (s *Service) authorize(ctx context.Context, p *iam.Principal, pl *Plan, a i
 		if !iam.Authorize(p, a, sc) {
 			s.recordDenied(ctx, p, a, sc, src)
 			return &ForbiddenError{Reason: "missing-permission", Action: a, Scope: sc}
+		}
+	}
+	return nil
+}
+
+// StillAllowed is jobs.Options.BeforeScheduled: a scheduled job begins long
+// after people decided on it, so whoever started and approved it must still
+// be allowed to.
+func (s *Service) StillAllowed(ctx context.Context, j *jobs.Job) *jobs.StepError {
+	refuse := func(why string) *jobs.StepError {
+		return &jobs.StepError{Code: "APPROVAL_NO_LONGER_VALID", Summary: "nothing was changed: " + why, NothingChanged: true, SuggestedActions: []string{"create-a-new-plan"}}
+	}
+	pl, err := s.load(ctx, j.ChangePlanID)
+	if err != nil {
+		return refuse("the change plan of this scheduled job could not be read")
+	}
+	k, ok := s.kind(pl.Kind)
+	if !ok {
+		return refuse("this server no longer knows the plan's kind")
+	}
+	ids := []string{j.Requester}
+	if j.Approver != AutoApprover && j.Approver != j.Requester {
+		ids = append(ids, j.Approver)
+	}
+	for _, id := range ids {
+		p, err := s.o.Principal(ctx, id)
+		if err != nil {
+			return refuse("an account that decided on this change could not be read")
+		}
+		if pl.Approval.OwnerRequired && id == j.Approver && !isOwner(p) {
+			return refuse("the account that approved this change is no longer an owner")
+		}
+		for _, sc := range pl.scopes() {
+			if !iam.Visible(p, sc) || !iam.Authorize(p, k.Action(), sc) {
+				return refuse("an account that started or approved this change may no longer do so")
+			}
 		}
 	}
 	return nil
