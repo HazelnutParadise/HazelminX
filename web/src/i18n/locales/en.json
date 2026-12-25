@@ -1384,12 +1384,12 @@
       "waitsForOwner": "An owner has to approve this plan. It is now in the waiting approvals.",
       "planGone": "The plan in the address is not for a service of this host, or it has been handled or has expired.",
       "readFailed": {
-        "NODE_OFFLINE": "The host is not connected, so its services cannot be read.",
-        "AGENT_UNSUPPORTED": "The agent on the host is too old to read services. Update the agent first.",
+        "NODE_OFFLINE": "The host is not connected, so this cannot be read now.",
+        "AGENT_UNSUPPORTED": "The agent on the host is too old to read this. Update the agent first.",
         "NO_ANSWER": "The host did not answer in time.",
         "INVALID_REPORT": "The host's answer could not be understood.",
         "BUSY": "The host is busy with other readings. Try again in a moment.",
-        "other": "The host could not read its services."
+        "other": "The host could not read this."
       },
       "checkStatus": {
         "failed": "Failed",
@@ -1448,6 +1448,254 @@
         "noBackup": "There were no such settings before, so there is no backup.",
         "conflict": "Someone changed the settings on the host after you read them",
         "noFile": "The host has no such settings now."
+      }
+    },
+    "admin": {
+      "next": "Next",
+      "back": "Go back",
+      "sentTitle": "Requested: {{what}}",
+      "sent": "The job shows success only once the host has done it and the result was checked.",
+      "typeName": "Type {{name}} to confirm",
+      "unknown": "Not known",
+      "needWrite": "Changes need host:write on this host",
+      "needOnline": "The host is offline, so nothing can be changed now",
+      "planGone": "The plan in the address is not for this host, or it has been handled or has expired."
+    },
+    "processes": {
+      "title": "Processes",
+      "needRead": "Seeing processes needs host:read on this host",
+      "loadFailed": "The processes could not be read",
+      "noMatch": "No process matches",
+      "sortLabel": "Order",
+      "sort": {
+        "cpu": "Most CPU first",
+        "memory": "Most memory first"
+      },
+      "search": "Search processes",
+      "col": {
+        "process": "Process",
+        "cpu": "CPU",
+        "memory": "Memory",
+        "user": "User"
+      },
+      "since": "started {{time}}",
+      "nice": "priority {{nice}}",
+      "container": "container {{id}}",
+      "notYet": "Not measured yet",
+      "foot": "{{shown}} of {{total}} shown. Read at {{time}}",
+      "skipped_one": "The list is too long: {{count}} more process is not shown",
+      "skipped_other": "The list is too long: {{count}} more processes are not shown",
+      "kernel_one": "{{count}} kernel thread is not listed",
+      "kernel_other": "{{count}} kernel threads are not listed",
+      "verb": {
+        "priority": "Change priority",
+        "terminate": "End process",
+        "kill": "Force to end"
+      },
+      "why": {
+        "init": "The host depends on this process; it cannot be touched",
+        "platform": "This is HazelminX's own process; it cannot be touched",
+        "ended": "This process has ended and waits to be cleaned up"
+      },
+      "confirm": {
+        "priority": "Change the priority of {{name}}?",
+        "terminate": "End {{name}}?",
+        "kill": "Force {{name}} to end?"
+      },
+      "priority": {
+        "label": "Priority",
+        "hint": "-20 goes first, 19 goes last, 0 is usual. It is {{now}} now",
+        "range": "Enter a whole number from -20 to 19"
+      },
+      "effect": {
+        "priority": "The priority of {{name}} changes from {{from}} to {{to}}",
+        "terminate": "{{name}} is asked to finish and end",
+        "kill": "{{name}} is stopped at once, without finishing"
+      },
+      "interrupt": {
+        "priority": "No",
+        "terminate": "Yes, what it is doing stops",
+        "kill": "Yes, what it is doing stops, and what it has not saved is lost"
+      },
+      "ofService": "It belongs to the service",
+      "untouched": "Other processes, and its files",
+      "undo": {
+        "priority": "Change it back to {{from}}",
+        "terminate": "Cannot be taken back; start the program again if you need it",
+        "kill": "Cannot be taken back; start the program again if you need it"
+      },
+      "mayStay": "Some programs ignore the request to end. If it is still there the job says so, and you can decide whether to force it.",
+      "check": {
+        "node-active": "This host is no longer managed and takes no work.",
+        "process-readable": "The process could not be read. Try again.",
+        "process-there": "The process has ended, or its number belongs to another one now. Read the list again.",
+        "process-protected": "The host or HazelminX depends on this process, so it cannot be touched from here.",
+        "service-restarts-it": "It belongs to a service, which may start it again. To keep it stopped, stop the service:",
+        "in-container": "It runs in a container, which may stop with it or start it again:"
+      }
+    },
+    "accounts": {
+      "title": "Users",
+      "needRead": "Seeing users needs host:read on this host",
+      "loadFailed": "The users could not be read",
+      "noMatch": "No account matches",
+      "viewLabel": "Kind of account",
+      "view": {
+        "people": "People",
+        "system": "System accounts"
+      },
+      "search": "Search accounts",
+      "col": {
+        "account": "Account",
+        "login": "Logs in with",
+        "sudo": "Can use sudo",
+        "lastLogin": "Last login"
+      },
+      "login": {
+        "disabled": "Disabled",
+        "noShell": "Cannot log in",
+        "empty": "Logs in without a password",
+        "none": "Cannot log in yet",
+        "keysUnknown": "SSH keys not known",
+        "password": "Password",
+        "keys_one": "{{count}} SSH key",
+        "keys_other": "{{count}} SSH keys"
+      },
+      "sudo": {
+        "yes": "Yes",
+        "some": "Some commands only",
+        "no": "No",
+        "noPassword": "Without a password"
+      },
+      "noLogin": "No record",
+      "foot": "{{shown}} of {{total}} shown. Read at {{time}}",
+      "sudoUnavailable": "This host could not say who can use sudo",
+      "lastLoginUnavailable": "This host does not provide last logins",
+      "verb": {
+        "create": "Add user",
+        "password": "Change password",
+        "groups": "Change groups",
+        "sudo": "sudo",
+        "sudoAllow": "Allow sudo",
+        "sudoTake": "Take sudo away",
+        "enable": "Enable",
+        "disable": "Disable",
+        "delete": "Delete"
+      },
+      "why": {
+        "root": "Only root's password can be changed",
+        "system": "The system or a service uses this account; it cannot be changed",
+        "platform": "HazelminX runs as this account; it cannot be changed",
+        "sudoUnknown": "The host could not say who can use sudo, so it cannot be changed now",
+        "sudoElsewhere": "Its sudo comes from elsewhere: change its groups or the settings on the host"
+      },
+      "confirm": {
+        "create": "Add user",
+        "password": "Change the password of {{name}}?",
+        "groups": "Change the groups of {{name}}?",
+        "sudoAllow": "Allow {{name}} to use sudo?",
+        "sudoTake": "Take sudo away from {{name}}?",
+        "enable": "Enable {{name}}?",
+        "disable": "Disable {{name}}?",
+        "delete": "Delete {{name}}?"
+      },
+      "form": {
+        "name": "Account",
+        "nameHint": "Lower-case letters, digits, _ and -",
+        "nameBad": "Only lower-case letters, digits, _ and -; it cannot start with a digit or with hazelminx",
+        "fullName": "Full name (optional)",
+        "fullNameBad": "At most 100 characters, without a colon or a comma",
+        "shell": "Shell after login",
+        "groups": "Groups",
+        "mainGroup": "{{name}} (main group, cannot be removed)",
+        "rootGroup": "{{name}} (as good as root)",
+        "withHome": "Delete the home directory as well"
+      },
+      "password": {
+        "new": "New password",
+        "again": "Type it again",
+        "hint": "At least 8 characters",
+        "short": "It needs at least 8 characters",
+        "long": "The password is too long",
+        "control": "It cannot contain line breaks or other control characters",
+        "mismatch": "The two passwords are not the same"
+      },
+      "effect": {
+        "create": "The account {{name}} is created. Nobody can log in with it until it has a password or an SSH key",
+        "password": "{{name}} gets the new password; the old one stops working",
+        "groups": "The groups {{name}} belongs to change",
+        "sudoAllow": "{{name}} can run any command as root with its own password",
+        "sudoTake": "The sudo HazelminX gave {{name}} is taken back",
+        "enable": "{{name}} can log in again",
+        "disable": "{{name}} can no longer log in, not with an SSH key either",
+        "delete": "The account {{name}} is deleted",
+        "home": "With its home directory and every file in it:",
+        "shell": "It uses {{shell}} after login",
+        "added": "Joins:",
+        "taken": "Leaves:"
+      },
+      "interrupt": {
+        "create": "No",
+        "password": "No, whoever is logged in stays logged in",
+        "groups": "No; whoever is logged in has to log in again for it to apply",
+        "sudoAllow": "No",
+        "sudoTake": "No, commands already running go on",
+        "enable": "No",
+        "disable": "No, running programs and people already logged in go on",
+        "delete": "No",
+        "services": "Yes, these services can no longer start:"
+      },
+      "untouched": {
+        "create": "Other accounts",
+        "password": "SSH keys and other accounts",
+        "groups": "Its password, its files and other accounts",
+        "sudoAllow": "Its password, its groups and other accounts",
+        "sudoTake": "Its password, its groups and other accounts",
+        "enable": "Its password, its files and other accounts",
+        "disable": "Its files, its groups and other accounts",
+        "delete": "Its home directory and its other files all stay",
+        "deleteHome": "Files outside its home directory, and other accounts"
+      },
+      "undo": {
+        "create": "Delete it again",
+        "password": "The old password cannot be brought back; change it again",
+        "groups": "Change the groups back",
+        "sudoAllow": "Take sudo away again",
+        "sudoTake": "Allow sudo again",
+        "enable": "Disable it again",
+        "disable": "Enable it again",
+        "delete": "Cannot be brought back. A new account with the same name is not the same one"
+      },
+      "disableInstead": "Disable instead",
+      "noLoginYet": "Once it is created, set a password with “Change password” so that the account can log in.",
+      "check": {
+        "node-active": "This host is no longer managed and takes no work.",
+        "accounts-readable": "This host's accounts could not be read. Try again.",
+        "account-there": "The host no longer has this account, or another one has the name. Read the list again.",
+        "account-protected": "The host or HazelminX uses this account, so it cannot be changed from here. Of root only the password can be changed.",
+        "account-shared": "Another name is the same account and would change too:",
+        "groups-there": "The host has no such groups:",
+        "changes-something": "The account is like that already; there is nothing to change.",
+        "gives-root": "Whoever can log in with this account can control the whole host. Because of:",
+        "way-in-failed": "This is the only account that can log in and become root. Nobody could get back in.",
+        "way-in": "No account of this host can log in and become root now.",
+        "still-running-failed": "Programs still run as this account. End them first:",
+        "still-running": "These programs run as this account and go on running:",
+        "services-use-it-delete": "These services are set to run as this account and cannot start without it:",
+        "services-use-it": "These services run as this account and are not stopped:",
+        "schedules-use-it": "These schedules run as this account and will no longer run:",
+        "home-is-its-own": "This home directory is not only this account's, or it has moved, so it cannot be deleted with it:",
+        "home-is-lost": "Every file in the home directory is deleted. HazelminX keeps no copy:",
+        "files-stay": "Files in these places stay and may belong to a new account later:",
+        "files-complete": "Not every directory was looked through; there may be more of its files.",
+        "name-free": "The host already has an account with this name.",
+        "shell-there": "The host has no such shell:",
+        "main-group": "The main group cannot be removed:",
+        "still-disabled": "This account is disabled. The new password works once it is enabled.",
+        "sudo-readable": "The host could not say who can use sudo, so it cannot be changed now.",
+        "sudo-needs-password": "sudo asks for this account's password, and it has none that works.",
+        "sudo-is-ours": "HazelminX never gave this account sudo; what it has comes from elsewhere.",
+        "sudo-from-elsewhere": "This account also has sudo from elsewhere, which stays:"
       }
     }
   },
@@ -2405,7 +2653,9 @@
       "host.unit": "Control a system service",
       "host.unit-config": "Change service settings",
       "host.packages": "Change packages",
-      "host.package-source": "Change a package source"
+      "host.package-source": "Change a package source",
+      "host.process": "Change a process",
+      "host.account": "Change a user"
     },
     "state": {
       "created": "Submitted",

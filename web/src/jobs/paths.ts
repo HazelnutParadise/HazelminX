@@ -29,6 +29,13 @@ export const SOURCE_KIND = "host.package-source";
 /** The host's 套件 view opens the review of such a plan from this query parameter. */
 export const PACKAGE_PLAN_PARAM = "package-plan";
 
+/** Plan.kind of a change to a process and to an account (hostprocesses.Kind, hostaccounts.Kind). */
+export const PROCESS_KIND = "host.process";
+export const ACCOUNT_KIND = "host.account";
+/** The host's 程序 and 使用者 views open the review of such a plan from these query parameters. */
+export const PROCESS_PLAN_PARAM = "process-plan";
+export const ACCOUNT_PLAN_PARAM = "account-plan";
+
 export const approvalKeys = { awaiting: ["change-plans", "awaiting"] as const };
 
 /**
@@ -49,6 +56,12 @@ export function planHref(pl: Plan): string | null {
     return nodeId && pl.id
       ? `${nodeHref(nodeId)}/system/packages?${PACKAGE_PLAN_PARAM}=${encodeURIComponent(pl.id)}`
       : null;
+  }
+  if (pl.kind === PROCESS_KIND || pl.kind === ACCOUNT_KIND) {
+    const nodeId = ((pl.params ?? {}) as { nodeId?: string }).nodeId;
+    const [view, param] =
+      pl.kind === PROCESS_KIND ? ["processes", PROCESS_PLAN_PARAM] : ["accounts", ACCOUNT_PLAN_PARAM];
+    return nodeId && pl.id ? `${nodeHref(nodeId)}/system/${view}?${param}=${encodeURIComponent(pl.id)}` : null;
   }
   if (pl.kind !== KIND_DEPLOY) return null;
   const params = (pl.params ?? {}) as { projectId?: string; environmentId?: string };

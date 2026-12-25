@@ -24,6 +24,8 @@ import { HostOverview } from "./monitor/HostOverview";
 import { NodeDisks } from "./storage/NodeDisks";
 import { NodeSystem } from "./system/NodeSystem";
 import { HostPackages } from "../packages/HostPackages";
+import { Accounts } from "./admin/Accounts";
+import { Processes } from "./admin/Processes";
 import "../account/account.css";
 import { NODES_PATH, nodeHref } from "./paths";
 import {
@@ -184,8 +186,8 @@ function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeContr
         <HostOverview node={n} />
       ) : tab === "disks" ? (
         <NodeDisks node={n} />
-      ) : tab === "system" || tab === "system/packages" ? (
-        <SystemTab node={n} packages={tab !== "system"} />
+      ) : tab in SYSTEM_VIEWS ? (
+        <SystemTab node={n} view={tab as keyof typeof SYSTEM_VIEWS} />
       ) : tab === "settings" ? (
         <SettingsTab node={n} control={control} canWrite={canWrite} />
       ) : (
@@ -197,10 +199,18 @@ function NodeDetail({ node: n, control, tab }: { node: Node; control?: NodeContr
   );
 }
 
+const SYSTEM_VIEWS = {
+  system: NodeSystem,
+  "system/packages": HostPackages,
+  "system/processes": Processes,
+  "system/accounts": Accounts,
+};
+
 /** The 系統 tab's own menu (board E-HostSystem). The board's other entries come with their own tickets. */
-function SystemTab({ node: n, packages }: { node: Node; packages: boolean }) {
+function SystemTab({ node: n, view }: { node: Node; view: keyof typeof SYSTEM_VIEWS }) {
   const { t } = useTranslation();
   const base = `${nodeHref(n.id)}/system`;
+  const View = SYSTEM_VIEWS[view];
   return (
     <div className="hx-settings">
       <nav className="hx-settings-menu hx-scroll" aria-label={t("packages.systemMenu")}>
@@ -208,8 +218,12 @@ function SystemTab({ node: n, packages }: { node: Node; packages: boolean }) {
           {t("nodes.system.title")}
         </NavLink>
         <NavLink to={`${base}/packages`}>{t("packages.title")}</NavLink>
+        <NavLink to={`${base}/processes`}>{t("nodes.processes.title")}</NavLink>
+        <NavLink to={`${base}/accounts`}>{t("nodes.accounts.title")}</NavLink>
       </nav>
-      <div className="hx-settings-body">{packages ? <HostPackages node={n} /> : <NodeSystem node={n} />}</div>
+      <div className="hx-settings-body">
+        <View node={n} />
+      </div>
     </div>
   );
 }

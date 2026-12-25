@@ -8,14 +8,15 @@ import type { UnitPlan } from "./api";
 /** Approves a plan where it still needs that, and runs it. Pressing again after a failure never runs it twice. */
 export function useRunPlan(onSent: (jobId: string) => void) {
   const approved = useRef(new Set<string>());
-  const requestId = useRef(crypto.randomUUID());
+  const requestIds = useRef(new Map<string, string>());
   return useMutation({
     mutationFn: async (pl: UnitPlan) => {
       if (pl.state === AWAITING && !approved.current.has(pl.id)) {
         await powerApi.approve(pl.id, pl.digest);
         approved.current.add(pl.id);
       }
-      return powerApi.execute(pl.id, pl.digest, requestId.current);
+      if (!requestIds.current.has(pl.id)) requestIds.current.set(pl.id, crypto.randomUUID());
+      return powerApi.execute(pl.id, pl.digest, requestIds.current.get(pl.id)!);
     },
     onSuccess: (r) => onSent(r.jobId),
   });

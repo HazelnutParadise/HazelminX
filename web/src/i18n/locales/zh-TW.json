@@ -1357,12 +1357,12 @@
       "waitsForOwner": "這個計畫要由擁有者批准，已經放進「待批准」。",
       "planGone": "網址裡的計畫不是這台主機的服務，或已經處理完、過期了。",
       "readFailed": {
-        "NODE_OFFLINE": "主機沒有連線，讀不到服務。",
-        "AGENT_UNSUPPORTED": "主機上的 Agent 太舊，還不支援讀取服務。請先更新 Agent。",
+        "NODE_OFFLINE": "主機沒有連線，現在讀不到。",
+        "AGENT_UNSUPPORTED": "主機上的 Agent 太舊，還不支援這項讀取。請先更新 Agent。",
         "NO_ANSWER": "主機沒有在時間內回覆。",
         "INVALID_REPORT": "主機回覆的內容看不懂。",
         "BUSY": "這台主機正在處理其他讀取，請稍後再試。",
-        "other": "主機讀不到服務。"
+        "other": "主機讀不到這項資料。"
       },
       "checkStatus": {
         "failed": "未通過",
@@ -1420,6 +1420,251 @@
         "noBackup": "原本沒有這份設定，所以沒有備份。",
         "conflict": "別人在你讀取之後改過主機上的設定",
         "noFile": "主機上現在沒有這份設定。"
+      }
+    },
+    "admin": {
+      "next": "下一步",
+      "back": "回去改",
+      "sentTitle": "已送出：{{what}}",
+      "sent": "主機執行完、結果也核對過之後，工作才會顯示成功。",
+      "typeName": "輸入 {{name}} 確認",
+      "unknown": "不知道",
+      "needWrite": "變更需要這台主機的 host:write 權限",
+      "needOnline": "主機離線，現在不能變更",
+      "planGone": "網址裡的計畫不是這台主機的，或已經處理完、過期了。"
+    },
+    "processes": {
+      "title": "程序",
+      "needRead": "看程序需要這台主機的 host:read 權限",
+      "loadFailed": "讀不到程序",
+      "noMatch": "沒有符合條件的程序",
+      "sortLabel": "排序",
+      "sort": {
+        "cpu": "CPU 高的在前",
+        "memory": "記憶體多的在前"
+      },
+      "search": "搜尋程序",
+      "col": {
+        "process": "程序",
+        "cpu": "CPU",
+        "memory": "記憶體",
+        "user": "使用者"
+      },
+      "since": "{{time}} 啟動",
+      "nice": "優先順序 {{nice}}",
+      "container": "容器 {{id}}",
+      "notYet": "還沒量到",
+      "foot": "顯示 {{shown}} 個，共 {{total}} 個。讀取時間 {{time}}",
+      "skipped_other": "程序太多，還有 {{count}} 個沒列出來",
+      "kernel_other": "另有 {{count}} 個核心執行緒，不列出",
+      "verb": {
+        "priority": "調整優先順序",
+        "terminate": "結束程序",
+        "kill": "強制結束"
+      },
+      "why": {
+        "init": "主機要靠這個程序運作，不能動",
+        "platform": "這是 HazelminX 自己的程序，不能動",
+        "ended": "這個程序已經結束，等系統回收"
+      },
+      "confirm": {
+        "priority": "調整 {{name}} 的優先順序？",
+        "terminate": "結束 {{name}}？",
+        "kill": "強制結束 {{name}}？"
+      },
+      "priority": {
+        "label": "優先順序",
+        "hint": "-20 最優先，19 最後，一般是 0。現在是 {{now}}",
+        "range": "請填 -20 到 19 的整數"
+      },
+      "effect": {
+        "priority": "{{name}} 的優先順序從 {{from}} 改成 {{to}}",
+        "terminate": "請 {{name}} 自己收尾並結束",
+        "kill": "立刻停掉 {{name}}，不讓它收尾"
+      },
+      "interrupt": {
+        "priority": "不會",
+        "terminate": "會，它正在做的事會停下來",
+        "kill": "會，它正在做的事會停下來，還沒存的資料會不見"
+      },
+      "ofService": "它屬於服務",
+      "untouched": "其他程序，以及它的檔案",
+      "undo": {
+        "priority": "再改回 {{from}}",
+        "terminate": "不能退回，需要的話重新啟動那個程式",
+        "kill": "不能退回，需要的話重新啟動那個程式"
+      },
+      "mayStay": "有些程式不會理會結束的要求。它還在的話，工作會寫明，再決定要不要強制結束。",
+      "check": {
+        "node-active": "這台主機已經不再受管理，不接受工作。",
+        "process-readable": "讀不到這個程序現在的狀態，請再試一次。",
+        "process-there": "這個程序已經結束，或編號已經給了別的程序。請重新讀取清單。",
+        "process-protected": "主機或 HazelminX 要靠這個程序運作，不能從這裡動。",
+        "service-restarts-it": "它屬於一個服務，服務可能會再啟動它。要一直停著的話，請改停這個服務：",
+        "in-container": "它在容器裡執行，容器可能會跟著停，或再啟動它："
+      }
+    },
+    "accounts": {
+      "title": "使用者",
+      "needRead": "看使用者需要這台主機的 host:read 權限",
+      "loadFailed": "讀不到使用者",
+      "noMatch": "沒有符合條件的帳號",
+      "viewLabel": "帳號種類",
+      "view": {
+        "people": "一般帳號",
+        "system": "系統帳號"
+      },
+      "search": "搜尋帳號",
+      "col": {
+        "account": "帳號",
+        "login": "怎麼登入",
+        "sudo": "能不能用 sudo",
+        "lastLogin": "上次登入"
+      },
+      "login": {
+        "disabled": "已停用",
+        "noShell": "不能登入",
+        "empty": "不用密碼就能登入",
+        "none": "還不能登入",
+        "keysUnknown": "不知道有沒有 SSH 金鑰",
+        "password": "密碼",
+        "keys_other": "{{count}} 把 SSH 金鑰"
+      },
+      "sudo": {
+        "yes": "可以",
+        "some": "只能用部分指令",
+        "no": "不行",
+        "noPassword": "不用輸入密碼"
+      },
+      "noLogin": "沒有紀錄",
+      "foot": "顯示 {{shown}} 個，共 {{total}} 個。讀取時間 {{time}}",
+      "sudoUnavailable": "這台主機問不到 sudo 的設定",
+      "lastLoginUnavailable": "這台主機沒有提供上次登入的時間",
+      "verb": {
+        "create": "新增使用者",
+        "password": "換密碼",
+        "groups": "改群組",
+        "sudo": "sudo",
+        "sudoAllow": "允許 sudo",
+        "sudoTake": "取消 sudo",
+        "enable": "啟用",
+        "disable": "停用",
+        "delete": "刪除"
+      },
+      "why": {
+        "root": "root 只能換密碼",
+        "system": "系統或服務要用這個帳號，不能動",
+        "platform": "HazelminX 用這個帳號執行，不能動",
+        "sudoUnknown": "問不到 sudo 的設定，現在不能改",
+        "sudoElsewhere": "它的 sudo 是別處給的，要從群組或主機上的設定改"
+      },
+      "confirm": {
+        "create": "新增使用者",
+        "password": "換掉 {{name}} 的密碼？",
+        "groups": "改 {{name}} 的群組？",
+        "sudoAllow": "允許 {{name}} 使用 sudo？",
+        "sudoTake": "取消 {{name}} 的 sudo？",
+        "enable": "啟用 {{name}}？",
+        "disable": "停用 {{name}}？",
+        "delete": "刪除 {{name}}？"
+      },
+      "form": {
+        "name": "帳號",
+        "nameHint": "小寫英文、數字、底線和連字號",
+        "nameBad": "只能用小寫英文、數字、底線和連字號，開頭不能是數字，也不能是 hazelminx",
+        "fullName": "姓名（可不填）",
+        "fullNameBad": "最多 100 個字，不能有冒號或逗號",
+        "shell": "登入後用的 shell",
+        "groups": "群組",
+        "mainGroup": "{{name}}（主要群組，不能移除）",
+        "rootGroup": "{{name}}（等於最高權限）",
+        "withHome": "連同家目錄一起刪除"
+      },
+      "password": {
+        "new": "新密碼",
+        "again": "再輸入一次",
+        "hint": "至少 8 個字元",
+        "short": "至少要 8 個字元",
+        "long": "密碼太長",
+        "control": "不能有換行之類的控制字元",
+        "mismatch": "兩次輸入的密碼不一樣"
+      },
+      "effect": {
+        "create": "建立帳號 {{name}}。設好密碼或 SSH 金鑰之前，還不能登入",
+        "password": "{{name}} 換成新密碼，舊的不能再用",
+        "groups": "改 {{name}} 所屬的群組",
+        "sudoAllow": "{{name}} 輸入自己的密碼後，可以用最高權限執行任何指令",
+        "sudoTake": "收回 HazelminX 給 {{name}} 的 sudo",
+        "enable": "{{name}} 可以再登入",
+        "disable": "{{name}} 不能再登入，用 SSH 金鑰也不行",
+        "delete": "刪除帳號 {{name}}",
+        "home": "連同家目錄和裡面的全部檔案：",
+        "shell": "登入後用 {{shell}}",
+        "added": "加入：",
+        "taken": "離開："
+      },
+      "interrupt": {
+        "create": "不會",
+        "password": "不會，已經登入的人不受影響",
+        "groups": "不會，已經登入的人要重新登入才會生效",
+        "sudoAllow": "不會",
+        "sudoTake": "不會，正在執行的指令會做完",
+        "enable": "不會",
+        "disable": "不會，正在執行的程式和已經登入的人會繼續",
+        "delete": "不會",
+        "services": "會，這些服務之後無法啟動："
+      },
+      "untouched": {
+        "create": "其他帳號",
+        "password": "SSH 金鑰和其他帳號",
+        "groups": "密碼、檔案和其他帳號",
+        "sudoAllow": "密碼、群組和其他帳號",
+        "sudoTake": "密碼、群組和其他帳號",
+        "enable": "密碼、檔案和其他帳號",
+        "disable": "檔案、群組和其他帳號",
+        "delete": "家目錄和它的其他檔案都會留著",
+        "deleteHome": "家目錄以外的檔案，以及其他帳號"
+      },
+      "undo": {
+        "create": "再刪除它",
+        "password": "不能退回舊密碼，只能再換一次",
+        "groups": "再改回原本的群組",
+        "sudoAllow": "再取消 sudo",
+        "sudoTake": "再允許 sudo",
+        "enable": "再停用它",
+        "disable": "再啟用它",
+        "delete": "救不回來。重建同名的帳號，也不會是原本那一個"
+      },
+      "disableInstead": "改成停用",
+      "noLoginYet": "建立完成後，請用「換密碼」設定密碼，這個帳號才能登入。",
+      "check": {
+        "node-active": "這台主機已經不再受管理，不接受工作。",
+        "accounts-readable": "讀不到這台主機的帳號，請再試一次。",
+        "account-there": "主機上已經沒有這個帳號，或名稱已經給了別的帳號。請重新讀取清單。",
+        "account-protected": "主機或 HazelminX 要用這個帳號，不能從這裡改。root 只能換密碼。",
+        "account-shared": "另一個名稱也是同一個帳號，會一起被改到：",
+        "groups-there": "主機上沒有這些群組：",
+        "changes-something": "帳號已經是這個狀態，沒有東西要改。",
+        "gives-root": "能用這個帳號登入的人，等於能用最高權限控制整台主機。原因：",
+        "way-in-failed": "只剩這個帳號能登入並取得最高權限，改了之後就沒有人進得去了。",
+        "way-in": "這台主機現在沒有任何帳號能登入並取得最高權限。",
+        "still-running-failed": "還有程式用這個帳號執行，請先結束它們：",
+        "still-running": "這些程式用這個帳號執行，會繼續跑：",
+        "services-use-it-delete": "這些服務設定成用這個帳號執行，刪掉之後無法啟動：",
+        "services-use-it": "這些服務用這個帳號執行，不會停下來：",
+        "schedules-use-it": "這些排程用這個帳號執行，之後不會再執行：",
+        "home-is-its-own": "這個家目錄不只屬於這個帳號，或已經換了位置，不能一起刪：",
+        "home-is-lost": "家目錄裡的檔案會全部刪除，HazelminX 沒有備份：",
+        "files-stay": "這些地方的檔案會留著，之後可能變成別的新帳號的：",
+        "files-complete": "沒有找完所有目錄，可能還有它的檔案。",
+        "name-free": "主機上已經有同名的帳號。",
+        "shell-there": "主機沒有這個 shell：",
+        "main-group": "主要群組不能移除：",
+        "still-disabled": "這個帳號停用中，啟用之後才能用新密碼登入。",
+        "sudo-readable": "問不到 sudo 的設定，現在不能改。",
+        "sudo-needs-password": "sudo 會要求輸入這個帳號的密碼，但它現在沒有能用的密碼。",
+        "sudo-is-ours": "HazelminX 沒有給過這個帳號 sudo，它的 sudo 是別處給的。",
+        "sudo-from-elsewhere": "這個帳號還有別處給的 sudo，會繼續有效："
       }
     }
   },
@@ -2372,7 +2617,9 @@
       "host.unit": "啟停系統服務",
       "host.unit-config": "修改服務設定",
       "host.packages": "變更套件",
-      "host.package-source": "變更套件來源"
+      "host.package-source": "變更套件來源",
+      "host.process": "變更程序",
+      "host.account": "變更使用者"
     },
     "state": {
       "created": "已送出",
