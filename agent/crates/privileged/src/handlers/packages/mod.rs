@@ -1,5 +1,6 @@
-//! Operating system packages, read only (ticket 021.1): search, one
-//! package, updates, sources, and what a change would do.
+//! Operating system packages: search, one package, updates, sources, what a
+//! change would do (ticket 021.1), and the change itself (ticket 021.2, in
+//! [`apply`]).
 //!
 //! Package managers do more with a name than look it up. `apt-get install
 //! openssl-` removes openssl, `apt-get remove jq+` installs jq, and a name
@@ -7,12 +8,14 @@
 //! So every name is first looked up, and only a package with exactly that
 //! name goes on.
 //!
-//! Nothing here changes the host. The simulation never relies on answering
+//! Only [`apply`] changes the host. The simulation never relies on answering
 //! "no" to a question: `APT::Get::Assume-Yes` in the host's own settings
 //! wins over `--assume-no`, and the packages would really be installed.
 
+pub mod apply;
 pub mod apt;
 pub mod dnf;
+mod locks;
 
 use crate::command::{CommandOutput, CommandRunner, CommandSpec, OutputSink};
 use crate::executor::{ActionError, ActionResult};

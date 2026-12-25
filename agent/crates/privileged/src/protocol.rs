@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 /// Largest accepted request line. Actions carry parameters, not payloads;
 /// bulk data never crosses this socket (SEC-009).
-pub const MAX_REQUEST_BYTES: usize = 64 * 1024;
+pub const MAX_REQUEST_BYTES: usize = 512 * 1024;
 pub const PROTOCOL_VERSION: u32 = 1;
 
 // One request per connection: the size of the largest variant does not

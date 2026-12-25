@@ -253,16 +253,7 @@ jobs:
           bin=$(cargo test --locked --no-run --message-format=json --target "$target" \
             -p hazelminx-privileged --test package_managers \
             | jq -r 'select(.reason == "compiler-artifact" and .target.name == "package_managers") | .executable')
-          pids=()
-          for image in debian:13 debian:12 ubuntu:24.04 fedora:42 rockylinux:9; do
-            docker run --rm -e HAZELMINX_DISPOSABLE_HOST=1 -v "$bin:/t:ro" "$image" \
-              /t --ignored --nocapture > "$RUNNER_TEMP/${image//:/-}.log" 2>&1 &
-            pids+=($!)
-          done
-          failed=0
-          for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
-          tail -n 60 "$RUNNER_TEMP"/{debian,ubuntu,fedora,rockylinux}-*.log
-          exit $failed
+          sh crates/privileged/tests/package_managers.sh "$bin" "$RUNNER_TEMP"
         env:
           RUSTFLAGS: -C target-feature=+crt-static
           CARGO_TARGET_DIR: ${{ runner.temp }}/target-static

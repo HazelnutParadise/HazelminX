@@ -8,6 +8,10 @@
 //! docker run --rm -e HAZELMINX_DISPOSABLE_HOST=1 -v <binary>:/t:ro debian:trixie \
 //!   /t --ignored --nocapture
 //! ```
+//!
+//! The change (ticket 021.2) also runs where systemd is, inside the
+//! sandbox of the executor's own service. `package_managers.sh <binary>`
+//! runs both tests everywhere.
 #![cfg(target_os = "linux")]
 
 use hazelminx_privileged::action::Action;
@@ -232,4 +236,199 @@ printf '[loose]\\nname=Loose\\nbaseurl=http://bob:s3cret@127.0.0.1:9/x?token=s3c
     assert!(!serde_json::to_string(&s).unwrap().contains("s3cret"));
 
     assert_eq!(sh(everything), before, "the host changed");
+}
+
+const REPO: &str = r#"set -e
+ver() { # name version script
+  if [ -x /usr/bin/apt-get ]; then
+    b=$(mktemp -d); mkdir -p $b/DEBIAN $b/etc; echo "shipped $2" > $b/etc/$1.conf; echo /etc/$1.conf > $b/DEBIAN/conffiles
+    printf 'Package: %s\nVersion: %s\nArchitecture: all\nMaintainer: t <t@example.org>\nDescription: test\n' $1 $2 > $b/DEBIAN/control
+    printf '#!/bin/sh\n%s\n' "$3" > $b/DEBIAN/postinst; chmod 755 $b $b/DEBIAN $b/DEBIAN/postinst $b/etc
+    dpkg-deb -b $b /srv/r/$1_$2.deb >/dev/null
+    { cat $b/DEBIAN/control; echo "Filename: ./$1_$2.deb"; echo "Size: $(stat -c %s /srv/r/$1_$2.deb)"; echo "SHA256: $(sha256sum /srv/r/$1_$2.deb | cut -d' ' -f1)"; echo; } >> /srv/r/Packages
+  else
+    mkdir -p /srv/b; s=/srv/b/$1.spec
+    printf 'Name: %s\nVersion: %s\nRelease: 1\nSummary: test\nLicense: MIT\nBuildArch: noarch\n%%description\ntest\n%%install\nmkdir -p %%{buildroot}/etc; echo "shipped %s" > %%{buildroot}/etc/%s.conf\n%%files\n%%config(noreplace) /etc/%s.conf\n%%pre\n%s\n' $1 $2 $2 $1 $1 "$3" > $s
+    rpmbuild -bb --define "_rpmdir /srv/r" $s >/dev/null 2>&1
+  fi
+}
+mkdir -p /srv/r
+if [ -x /usr/bin/apt-get ]; then
+  apt-get update -qq
+  echo 'Dpkg::Options { "--force-confnew"; };' > /etc/apt/apt.conf.d/91new
+  echo 'deb [trusted=yes] file:/srv/r ./' > /etc/apt/sources.list.d/t.list
+else
+  dnf -y -q install rpm-build createrepo_c >/dev/null 2>&1
+  printf '[t]\nname=t\nbaseurl=file:///srv/r\ngpgcheck=0\nenabled=1\n' > /etc/yum.repos.d/t.repo
+fi
+ver hzxt 1.0 'echo made > /var/lib/hzxt.made'
+ver hzxbad 1.0 'echo x >> /var/lib/hzxbad.runs; echo it went wrong; exit 1'
+"#;
+
+/// The plan as Core would send it back: the simulation's steps.
+async fn planned(change: &Value) -> Value {
+    let s = simulate(change.clone())
+        .await
+        .unwrap_or_else(|e| panic!("{change}: {e}"));
+    json!({"install": s.install, "upgrade": s.upgrade, "remove": s.remove})
+}
+
+async fn apply(change: &Value, plan: &Value, wait: u64) -> Result<PackagesApplied, String> {
+    // Through the action, so its parameters are read as in production.
+    let a = json!({"kind": "package_apply", "change": change, "plan": plan});
+    let Action::PackageApply { change, plan } = serde_json::from_value(a).unwrap() else {
+        unreachable!()
+    };
+    let (sink, mut rx) = OutputSink::channel();
+    let shown = tokio::spawn(async move {
+        let mut all = vec![];
+        while let Some(c) = rx.recv().await {
+            all.extend(c.data);
+        }
+        String::from_utf8_lossy(&all).into_owned()
+    });
+    let r = hazelminx_privileged::handlers::packages::apply::apply_within(
+        Arc::new(HostRunner),
+        std::path::Path::new("/"),
+        sink,
+        change,
+        plan,
+        std::time::Duration::from_secs(wait),
+    )
+    .await;
+    println!("OUTPUT {} bytes", shown.await.unwrap().len());
+    r.map(|v| serde_json::from_value(v).unwrap())
+        .map_err(|e| e.message)
+}
+
+/// Holds a lock the way a package manager does.
+struct Held(std::fs::File);
+fn hold(path: &str) -> Held {
+    use std::os::fd::AsRawFd;
+    let f = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)
+        .unwrap();
+    // SAFETY: an all-zero flock is valid: the whole file from its start.
+    let mut l: libc::flock = unsafe { std::mem::zeroed() };
+    l.l_type = libc::F_WRLCK as _;
+    // SAFETY: the descriptor is open and `l` outlives the call.
+    assert_eq!(unsafe { libc::fcntl(f.as_raw_fd(), libc::F_SETLK, &l) }, 0);
+    Held(f)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "installs and removes packages; run in a throwaway container"]
+async fn a_change_does_exactly_what_was_approved() {
+    assert_eq!(
+        std::env::var("HAZELMINX_DISPOSABLE_HOST").as_deref(),
+        Ok("1"),
+        "set HAZELMINX_DISPOSABLE_HOST=1 only in a throwaway container"
+    );
+    let apt = std::path::Path::new("/usr/bin/apt-get").exists();
+    let refresh = if apt {
+        "chmod -R a+rX /srv/r; apt-get update -qq"
+    } else {
+        "createrepo_c -q /srv/r; dnf -q clean expire-cache"
+    };
+    sh(&format!("umask 022\n{REPO}\n{refresh}"));
+    let everything = || {
+        sh(if apt {
+            "dpkg-query -W -f '${Package} ${Version} ${db:Status-Status}\n' | sort | sha256sum"
+        } else {
+            "rpm -qa | sort | sha256sum"
+        })
+    };
+    let has = |n: &str| {
+        !sh(&if apt {
+            format!("dpkg-query -W -f '${{db:Status-Status}}' {n} | grep -x installed")
+        } else {
+            format!("rpm -q {n} | grep -v 'not installed'")
+        })
+        .is_empty()
+    };
+    let start = everything();
+
+    // A plan that is no longer what would happen.
+    let jq = json!({"op": "install", "names": ["jq"]});
+    let plan = planned(&jq).await;
+    let mut old = plan.clone();
+    old["install"][0]["to"] = json!("0.1");
+    println!("STALE {}", apply(&jq, &old, 5).await.unwrap_err());
+    assert_eq!(everything(), start);
+
+    // Another package manager at work: told who, nothing touched, then the
+    // change goes through once it is done.
+    let lock = if apt {
+        "/var/lib/dpkg/lock-frontend"
+    } else if std::path::Path::new("/usr/lib/sysimage/rpm/.rpm.lock").exists() {
+        "/usr/lib/sysimage/rpm/.rpm.lock"
+    } else {
+        "/var/lib/rpm/.rpm.lock"
+    };
+    let held = hold(lock);
+    let e = apply(&jq, &plan, 2).await.unwrap_err();
+    println!("LOCKED {e}");
+    assert!(e.contains(&format!("held by process {}", std::process::id())));
+    assert_eq!(everything(), start);
+    let release = tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        drop(held.0);
+    });
+    let done = apply(&jq, &plan, 60).await.unwrap();
+    release.await.unwrap();
+    println!("INSTALLED {done:?}");
+    assert!(has("jq") && done.install.iter().any(|s| s.name == "jq"));
+
+    let rm = json!({"op": "remove", "names": ["jq"]});
+    let done = apply(&rm, &planned(&rm).await, 5).await.unwrap();
+    println!("REMOVED {done:?}");
+    assert!(!has("jq") && done.install.is_empty());
+
+    // Files a package's script writes are readable, whatever the umask of
+    // the executor.
+    let t = json!({"op": "install", "names": ["hzxt"]});
+    apply(&t, &planned(&t).await, 5).await.unwrap();
+    assert_eq!(sh("stat -c %a /var/lib/hzxt.made"), "644");
+
+    // An update keeps the edited settings, also on a host that says not to.
+    sh(&format!(
+        "umask 022\necho mine > /etc/hzxt.conf\nsleep 1\n{}\nver hzxt 2.0 true\n{refresh}",
+        REPO.replace("ver hzx", "#")
+    ));
+    let up = json!({"op": "upgrade", "names": ["hzxt"]});
+    let done = apply(&up, &planned(&up).await, 5).await.unwrap();
+    println!("UPDATED {done:?}");
+    assert_eq!(sh("cat /etc/hzxt.conf"), "mine");
+    assert_eq!(done.settings.len(), 1);
+    assert_eq!(done.settings[0].file, "/etc/hzxt.conf");
+    assert_eq!(done.settings[0].edition, SettingsEdition::New);
+    assert_eq!(sh(&format!("cat {}", done.settings[0].copy)), "shipped 2.0");
+
+    // A package whose script fails: its own words, and the state left.
+    let bad = json!({"op": "install", "names": ["hzxbad"]});
+    let e = apply(&bad, &planned(&bad).await, 5).await.unwrap_err();
+    println!("BROKEN {e}");
+    assert!(e.contains("it went wrong") && e.contains("exited with"));
+    assert_eq!(
+        sh("wc -l < /var/lib/hzxbad.runs"),
+        "1",
+        "the script ran again"
+    );
+    if apt {
+        assert!(e.contains("not fully set up: hzxbad"));
+        // The host stays repairable from here.
+        let rm = json!({"op": "remove", "names": ["hzxbad"]});
+        let done = apply(&rm, &planned(&rm).await, 5).await;
+        println!("REPAIR {done:?}");
+        let bash = json!({"op": "remove", "names": ["bash"]});
+        let e = apply(&bash, &planned(&bash).await, 5).await.unwrap_err();
+        println!("ESSENTIAL {e}");
+        assert!(e.contains("essential") && has("bash"));
+    } else {
+        assert!(!has("hzxbad"));
+    }
 }

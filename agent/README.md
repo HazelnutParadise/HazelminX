@@ -108,6 +108,7 @@ ledger_dir = "/var/lib/hazelminx/ledger"                    # 主機變更帳本
 | `package_show` | `name` | `host.packages.read` | 一個套件的各版本與來源、相依、安裝後大小 |
 | `package_sources` | 無 | `host.packages.read` | 套件來源、金鑰檔與 `trust`：`verified`、`unverified`、`check_off`（設定成不檢查）、`not_fetched`（還沒有清單）。網址裡的帳號、密碼與參數會拿掉 |
 | `package_simulate` | `change`：`op` 是 `install`、`upgrade`、`remove`（加 `names`）或 `upgrade_all` | `host.packages.read` | 由套件工具自己算出會安裝、更新、移除什麼與大小，主機不變 |
+| `package_apply` | `change` 同上，加 `plan`：批准的 `install`、`upgrade`、`remove` 清單（名稱與版本） | `host.packages.manage`，授權綁定動作與整份清單 | 先重算一次，和 `plan` 完全相同才執行；做完再讀一次套件資料庫，實際變動也要完全相同才算成功 |
 | `restart_service` | `unit`（systemd 單元名；拒絕所有 `.target` 與會改變電源或執行狀態的單元，例如 `systemd-reboot.service`） | `host.services.manage` | 等於 `unit_control` 的 `restart`，檢查相同 |
 | `unit_list` | 無 | `host.services.read` | 服務與計時器：狀態、開機啟用、支援哪些動作、計時器下次與上次執行（UTC）。別名算在本名那一筆，範本不列；最多 2000 個，超過的數量寫在 `skipped` |
 | `unit_inspect` | `unit` | `host.services.read` | 一個單元的狀態、設定檔位置與相依。`also_stops` 是停掉它時會一起停的執行中單元，包含間接的 |
@@ -119,7 +120,15 @@ ledger_dir = "/var/lib/hazelminx/ledger"                    # 主機變更帳本
 
 套件名稱不會原樣交給套件工具。`apt-get install openssl-` 是移除 openssl，`apt-get remove jq+` 是安裝 jq，apt 不認得的名稱還會變成樣式，一次比對到很多套件。所以每個名稱先查一次，主機上有完全同名的套件才繼續。
 
-模擬也不靠回答「否」：主機若設定 `APT::Get::Assume-Yes`，`apt-get --assume-no` 會真的安裝，所以 apt 只用 `-s` 與 `--print-uris`。各發行版的實測在 `crates/privileged/tests/package_managers.rs`，CI 會在 Debian、Ubuntu、Fedora 與 Rocky Linux 的容器裡跑。
+模擬也不靠回答「否」：主機若設定 `APT::Get::Assume-Yes`，`apt-get --assume-no` 會真的安裝，所以 apt 只用 `-s` 與 `--print-uris`。各發行版的實測在 `crates/privileged/tests/package_managers.rs`，CI 用 `package_managers.sh` 在 Debian、Ubuntu、Fedora 與 Rocky Linux 的容器裡跑。
+
+`package_apply` 的行為：
+
+- **獨立的服務：** 套件工具跑在 `hazelminx-packages.service`，不是執行器的子程序。執行器的 `UMask=0077` 會讓套件腳本產生的檔案只有 root 讀得到，沙箱會擋住核心模組，重新啟動還會把裝到一半的 dpkg 砍掉。完整輸出在 `/var/lib/hazelminx/packages/last.log`，只有 root 能讀。
+- **鎖被占用：** 最多等 120 秒，回報是哪個程序占著，不結束對方、不刪鎖檔。等完會重算一次。
+- **一定拒絕：** HazelminX 自己的套件；移除 systemd、執行中的核心，或發行版標為必要的套件。
+- **設定檔：** 管理員改過的版本繼續使用，新版放在旁邊（`.dpkg-dist`、`.rpmnew`），路徑列在結果的 `settings`。
+- **失敗時：** 回報已經變動的套件、還沒設定完的套件，與輸出的最後一段。超過 60 分鐘就停止等待，但不會中斷套件工具。
 
 沒有 shell、腳本或任意命令動作；將來若加終端機動作，必須另要 `host.shell` 權限。新增動作的步驟：在 `src/action.rs` 加變體（參數用 `src/params.rs` 的驗證型別）、權限名稱，以及 `Action::ledger_decl` 的一個分支（只讀，或會改哪些對象、改法是什麼），在 `src/handlers/` 加處理器，在 `src/executor.rs` 的 `HostExecutor` 加一個分支。動作改到的對象若是 `src/ledger/entry.rs` 的 `Target` 還沒有的種類（例如防火牆、容器、sysctl），同一張票要加 `Target` 變體與 `src/ledger/probe.rs` 的讀取方式。
 
