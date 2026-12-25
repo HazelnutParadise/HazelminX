@@ -1,4 +1,4 @@
-import { useLayoutEffect, type RefObject } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 const FOCUSABLE =
   'a[href], button, input, select, textarea, summary, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
@@ -17,14 +17,13 @@ function tabbable(dialog: HTMLElement): HTMLElement[] {
  * hidden guards at the dialog's edges it queues the jump back for the next frame as well, without looking at
  * whether the focus has moved on meanwhile. On a busy machine that late jump took the focus out of a field
  * while somebody typed: the rest of the text and Enter went to the close button, and the dialog closed.
+ *
+ * Goes anywhere inside a `Dialog`; every `Dialog.Root` in this project needs one (`KeepFocusInside.test.ts`).
  */
-export function KeepFocusInside({
-  dialog: mark,
-}: {
-  /** Any element inside the dialog. */ dialog: RefObject<Element | null>;
-}) {
+export function KeepFocusInside() {
+  const mark = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const dialog = mark.current?.closest<HTMLElement>(".hx-dialog");
+    const dialog = mark.current?.closest<HTMLElement>('[role="dialog"], [role="alertdialog"]');
     if (!dialog) return;
     // A field with autoFocus has it already.
     const enter = () => {
@@ -46,6 +45,6 @@ export function KeepFocusInside({
     };
     window.addEventListener("focusin", onFocusIn, true);
     return () => window.removeEventListener("focusin", onFocusIn, true);
-  }, [mark]);
-  return null;
+  }, []);
+  return <span ref={mark} hidden />;
 }

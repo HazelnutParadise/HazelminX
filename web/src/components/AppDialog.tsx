@@ -81,7 +81,7 @@ export function DialogShell({
       <Dialog className={className ? `hx-dialog ${className}` : "hx-dialog"} size={size}>
         <Dialog.Title className="hx-dialog-title">{title}</Dialog.Title>
         <span ref={mark} hidden />
-        <KeepFocusInside dialog={mark} />
+        <KeepFocusInside />
         <DirtyContext.Provider value={inner}>
           {typeof children === "function" ? children(showing) : children}
         </DirtyContext.Provider>

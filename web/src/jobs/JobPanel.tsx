@@ -5,6 +5,7 @@ import { Dialog } from "@cloudflare/kumo/components/dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ApiError } from "../api/client";
+import { KeepFocusInside } from "../components/KeepFocusInside";
 import { ApiErrorMessage, RawMessage } from "../components/RawMessage";
 import { StatusPill } from "../components/StatusPill";
 import { AnsiLog, UntrustedName } from "../components/UntrustedText";
@@ -36,6 +37,7 @@ export function JobPanel({ jobId, onClose }: { jobId: string; onClose: () => voi
   return (
     <Dialog.Root open onOpenChange={(open: boolean) => !open && onClose()}>
       <Dialog className="hx-dialog hx-job-panel" size="lg">
+        <KeepFocusInside />
         <Dialog.Title className="hx-dialog-title">
           <UntrustedName value={title} />
         </Dialog.Title>
