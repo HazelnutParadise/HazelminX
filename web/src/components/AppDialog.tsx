@@ -4,6 +4,7 @@ import { XIcon } from "@phosphor-icons/react";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { DirtyContext } from "./dialogDirty";
+import { KeepFocusInside } from "./KeepFocusInside";
 
 type Size = "sm" | "base" | "lg" | "xl";
 
@@ -80,6 +81,7 @@ export function DialogShell({
       <Dialog className={className ? `hx-dialog ${className}` : "hx-dialog"} size={size}>
         <Dialog.Title className="hx-dialog-title">{title}</Dialog.Title>
         <span ref={mark} hidden />
+        <KeepFocusInside dialog={mark} />
         <DirtyContext.Provider value={inner}>
           {typeof children === "function" ? children(showing) : children}
         </DirtyContext.Provider>

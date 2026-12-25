@@ -3472,7 +3472,7 @@
     },
     {
       "id": "132",
-      "file": "132-confirmations-answer-four-questions.md",
+      "file": "done/132-confirmations-answer-four-questions.md",
       "title": "會動到主機的動作，確認框固定回答四件事",
       "epic": "design",
       "milestone": "M1",
@@ -3482,6 +3482,30 @@
       "requirements": [],
       "acceptance_tests": [],
       "issue": 274
+    },
+    {
+      "id": "133",
+      "file": "done/133-dialog-focus-stays.md",
+      "title": "對話框一打開，按鍵就留在對話框裡，不會跑到關閉鈕",
+      "epic": "design",
+      "milestone": "M1",
+      "blocked_by": [],
+      "requirements": [],
+      "acceptance_tests": [],
+      "issue": 283
+    },
+    {
+      "id": "134",
+      "file": "134-status-members-sidebar-match-boards.md",
+      "title": "狀態標示、成員列的動作與側欄分組和方向 E 的畫板一致",
+      "epic": "design",
+      "milestone": "M1",
+      "blocked_by": [
+        "131"
+      ],
+      "requirements": [],
+      "acceptance_tests": [],
+      "issue": 284
     }
   ]
 }
