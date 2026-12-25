@@ -141,7 +141,8 @@ func TestInteropAccountsOnARealHost(t *testing.T) {
 	}
 	eventually := func(what string, ok func() bool) {
 		t.Helper()
-		for end := time.Now().Add(15 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		// A new home is a copy of /etc/skel, which is gigabytes on some hosts.
+		for end := time.Now().Add(3 * time.Minute); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
 			if ok() {
 				return
 			}
@@ -213,6 +214,12 @@ func TestInteropAccountsOnARealHost(t *testing.T) {
 		sub, _, err := engine.Submit(ctx, r)
 		must(err)
 		var j *jobs.Job
+		sent := time.Now()
+		defer func() {
+			if t.Failed() && j != nil {
+				t.Logf("%s: %s after %s, steps %+v", what, j.State, time.Since(sent).Round(time.Millisecond), j.Steps)
+			}
+		}()
 		eventually(what, func() bool {
 			j, err = engine.Get(ctx, sub.ID)
 			must(err)
@@ -240,7 +247,9 @@ func TestInteropAccountsOnARealHost(t *testing.T) {
 		return r.Accounts[i].UID
 	}
 
+	began := time.Now()
 	do("create", raw("hzx-ann", nil, `"verb":"create","shell":"/bin/bash","fullName":"Ann Lee","groups":["video"]`))
+	t.Logf("creating an account took %s; /etc/skel is %s", time.Since(began).Round(time.Millisecond), sh("du -sh /etc/skel | cut -f1"))
 	do("create", raw("hzx-ops", nil, `"verb":"create","shell":"/bin/bash"`))
 	ann, ops := uid("hzx-ann"), uid("hzx-ops")
 	if got := sh("getent passwd hzx-ann; id -nG hzx-ann; stat -c %U /home/hzx-ann"); !strings.Contains(got, ":Ann Lee:/home/hzx-ann:/bin/bash") || !strings.Contains(got, "video") || !strings.HasSuffix(got, "hzx-ann") {
