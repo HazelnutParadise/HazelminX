@@ -158,6 +158,10 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `processes_request` | Core→Agent | 要主機的程序：`requestId`、`grant`（帶 `host.processes.read`）、選填的 `pid`（只問現在用這個 PID 的那一個，不問就整個省略），見下方「程序」 |
 | `processes_report` | Agent→Core | 執行器的讀取結果：`requestId`、`report` |
 | `processes_unavailable` | Agent→Core | 拿不到讀取結果：`requestId`、`code`（同 `storage_usage_unavailable`）、`message` |
+| `accounts_request` | Core→Agent | 要主機的使用者與群組：`requestId`、`grant`（帶 `host.accounts.read`）、選填的 `name`（只問這個帳號還被什麼用著，不問就不帶） |
+| `accounts_report` | Agent→Core | 沒有帶 `name` 時的結果：`requestId`、`report` |
+| `account_use_report` | Agent→Core | 帶了 `name` 時的結果：`requestId`、`report` |
+| `accounts_unavailable` | Agent→Core | 拿不到讀取結果：`requestId`、`code`（同 `storage_usage_unavailable`）、`message` |
 | `packages_request` | Core→Agent | 問一個關於作業系統套件的問題：`requestId`、`grant`（帶 `host.packages.read`）、`question`，見下方「作業系統套件」 |
 | `packages_report` | Agent→Core | 執行器的回答：`requestId`、`collectedAt`、`answer` |
 | `packages_unavailable` | Agent→Core | 拿不到回答：`requestId`、`code`（同 `storage_usage_unavailable`）、`message` |
@@ -185,6 +189,8 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `host.unit-config` | 1 | 步驟動作：寫入或移除 HazelminX 為一個單元加的設定檔，交給執行器的 `unit_config_write`。參數是 `grant`、`unit`、`expected`（原檔的 SHA-256，原本沒有檔案就是 `null`）與 `content`（整份新內容，移除就是 `null`），四個都要有。步驟資源和 `host.unit` 相同，所以同一個單元不會同時跑兩種工作。授權要列 `host.services.configure`，並綁定單元、原檔雜湊與新內容雜湊。結果有 `path`、`sha256`、`previousSha256`、`backupPath`、`activeState` |
 | `host.processes` | 1 | `processes_request`、`processes_report`、`processes_unavailable`。Agent 宣告時 Core 才送 `processes_request` |
 | `host.process` | 1 | 步驟動作：結束一個程序或調整它的優先順序，交給執行器的 `process_control`。參數只有 `grant`、`process`（`pid`、`startTicks`、`bootId`）與 `act`（`{verb: terminate}`、`{verb: kill}` 或 `{verb: priority, nice}`）；步驟資源是 `{kind: "process", id: <PID>}`；授權要列 `host.processes.manage`，並綁定程序與動作。結果是 `exited` 與還在時的 `nice`。主機或執行器拒絕時失敗代碼是 `PROCESS_ACTION_FAILED`，訊息寫明原因 |
+| `host.accounts` | 1 | `accounts_request`、`accounts_report`、`account_use_report`、`accounts_unavailable`。Agent 宣告時 Core 才送 `accounts_request` |
+| `host.account` | 1 | 步驟動作：改一個帳號，交給執行器的 `account_apply`。參數只有 `grant`、`name`、`uid`（新帳號是 `null`，不能省略）與 `act`。`act` 的 `verb` 是 `create`、`disable`、`enable`、`delete`、`groups`、`password` 或 `sudo`。換密碼時 `act` 帶著密碼，兩端都不得把這個步驟的參數寫進日誌或保存 |
 | `host.packages` | 1 | `packages_request`、`packages_report`、`packages_unavailable`。Agent 宣告時 Core 才送 `packages_request`。同名的步驟動作執行一次批准過的套件變更，交給執行器的 `package_apply`：參數是 `grant`、`change` 與 `plan`（批准的 `install`、`upgrade`、`remove` 清單），步驟資源是 `{kind: "host-packages", id: "all"}`，所以一台主機同時只跑一個。授權要列 `host.packages.manage`，並綁定動作與整份清單。執行器沒說結果就斷線時，步驟以 `EXECUTOR_WENT_AWAY` 失敗，Core 不重送，改讀套件資料庫判斷結果 |
 | `host.package-source` | 1 | 步驟動作：新增或移除一個套件來源。參數是 `grant`，加上 `source`（交給 `package_source_add`）或 `remove`（交給 `package_source_remove`）其中一個。步驟資源和 `host.packages` 相同，所以不會和套件變更同時跑。授權要列 `host.packages.sources`；新增時綁定名稱、網址、發行版與元件、金鑰的雜湊，移除時綁定工具、名稱與內容雜湊。失敗代碼是 `PACKAGE_SOURCE_FAILED`，此時主機已回到原樣；執行器沒說結果就斷線時，Core 不重送，改讀來源清單判斷 |
 
@@ -343,6 +349,14 @@ hazelminx-grant-v1
 - 清單由忙到閒，太長時從最後面裁切，數量寫在 `skipped`；核心執行緒只算數量，寫在 `kernelThreads`。所以「清單裡沒有」不能當成已結束，要確定一個程序還在不在就帶 `pid` 去問。
 - `protection` 有值時不能動：`init` 是 PID 1，`platform` 是 HazelminX 自己或它的上層程序。
 - 給人看的讀取，Core 對每台主機同時最多送 2 個，規則和 systemd 單元相同。
+
+### 使用者與群組
+
+型別在 `agent/crates/protocol/src/accounts.rs` 與 `core/internal/protocol/accounts.go`，樣本見 `fixtures/messages/accounts_request.json`、`accounts_request_one.json`（一個帳號）、`accounts_report.json`、`account_use_report.json` 與 `accounts_unavailable.json`。
+
+- 由高權限執行器的唯讀動作 `account_list` 與 `account_inspect`（權限 `host.accounts.read`）讀取。密碼的雜湊不離開主機，只回報狀態。
+- 帳號清單不裁切：Core 要靠它判斷還有誰能登入。放不進一則訊息時回 `accounts_unavailable`。
+- 寫入要 `host.accounts.manage`，授權綁定帳號名稱、uid 與整個變更。兩端各自計算綁定值，樣本在兩邊的測試裡逐字相同。
 
 ### 作業系統套件
 

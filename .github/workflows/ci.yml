@@ -397,6 +397,10 @@ jobs:
           GOCACHE: ${{ runner.temp }}/go-build-root
           GOMODCACHE: /home/runner/go/pkg/mod
           GOFLAGS: -mod=readonly
+      # In a container: this machine's own sudo settings do not pass visudo.
+      - name: Accounts, end to end
+        working-directory: core
+        run: sh internal/hostaccounts/interop.sh ../agent/target/debug/hazelminx-agent ../agent/target/debug/hazelminx-privileged
       - name: Packages, end to end (root)
         working-directory: core
         run: |

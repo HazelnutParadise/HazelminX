@@ -1,0 +1,75 @@
+{
+  "type": "account_use_report",
+  "requestId": "acr_1b4d6f8a0c2e3f58",
+  "report": {
+    "collectedAt": "2026-11-14T03:05:12Z",
+    "account": {
+      "name": "ann",
+      "uid": 1000,
+      "gid": 1000,
+      "fullName": "Ann Lee",
+      "groups": [
+        "ann",
+        "sudo"
+      ],
+      "home": "/home/ann",
+      "shell": "/bin/bash",
+      "loginShell": true,
+      "password": "set",
+      "expired": false,
+      "sshKeys": 2,
+      "sudo": [
+        {
+          "file": "/etc/sudoers",
+          "all": true,
+          "noPassword": false
+        }
+      ],
+      "reachesRoot": true,
+      "lastLogin": "2026-11-13T21:40:00Z",
+      "protection": null
+    },
+    "processes": [
+      {
+        "process": {
+          "pid": 2210,
+          "startTicks": 81234,
+          "bootId": "0b1c2d3e-4f50-4162-8374-95a6b7c8d9e0"
+        },
+        "parentPid": 1,
+        "name": "node server.js",
+        "uid": 1001,
+        "user": "app",
+        "startedAt": "2026-11-13T22:10:12Z",
+        "cpuPercent": 12.5,
+        "memoryBytes": 104857600,
+        "state": "S",
+        "nice": 5,
+        "threads": 11,
+        "unit": "shop.service",
+        "containerId": null,
+        "protection": null
+      }
+    ],
+    "skippedProcesses": 0,
+    "services": [
+      "shop.service"
+    ],
+    "schedules": [
+      "/etc/cron.d/shop"
+    ],
+    "files": [
+      {
+        "directory": "/home/ann",
+        "files": 214
+      },
+      {
+        "directory": "/srv/shop",
+        "files": 3
+      }
+    ],
+    "filesComplete": true,
+    "sharesHomeWith": [],
+    "othersReachRoot": false
+  }
+}

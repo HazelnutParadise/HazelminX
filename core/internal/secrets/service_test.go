@@ -672,3 +672,38 @@ func TestCreateAllStoresEveryInputOrNone(t *testing.T) {
 		}
 	}
 }
+
+// Delete keeps the stored values; Erase does not, and only of that secret.
+func TestEraseRemovesTheStoredValues(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	gone, kept := f.create(t, "once", "used-once", "a"), f.create(t, "kept", "still-here", "a")
+	if _, err := f.svc.Rotate(ctx, gone.ID, []byte("used-twice"), "tester"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.Erase(ctx, gone.ID, ""); err == nil {
+		t.Fatal("erased without an actor")
+	}
+	if err := f.svc.Erase(ctx, gone.ID, "tester"); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := f.st.DB.QueryRow(`SELECT count(*) FROM secret_versions WHERE secret_id=?`, gone.ID).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("%d stored values are left, %v", n, err)
+	}
+	if _, _, err := f.svc.Reveal(ctx, RevealRequest{ID: gone.ID, Consumer: "a"}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("reveal after erase: %v", err)
+	}
+	if err := f.svc.Erase(ctx, gone.ID, "tester"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("erased twice: %v", err)
+	}
+	if got := f.reveal(t, kept.ID, "a", 0); got != "still-here" {
+		t.Fatalf("another secret reads %q", got)
+	}
+	if ch, err := f.svc.Changes(ctx, gone.ID); err != nil || len(ch) != 3 {
+		t.Fatalf("change record %v %v", ch, err)
+	}
+	if r, err := f.svc.VerifyAll(ctx); err != nil || len(r.Failures) != 0 {
+		t.Fatalf("verify %+v %v", r, err)
+	}
+}

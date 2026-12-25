@@ -68,6 +68,11 @@ pub const CAP_HOST_UNITS: &str = "host.units";
 /// host's processes (ticket 023.1), read by the privileged executor.
 pub const CAP_HOST_PROCESSES: &str = "host.processes";
 
+/// `accounts_request` / `accounts_report` / `account_use_report` /
+/// `accounts_unavailable`: the host's users and groups (ticket 023.3), read by
+/// the privileged executor.
+pub const CAP_HOST_ACCOUNTS: &str = "host.accounts";
+
 /// `packages_request` / `packages_report` / `packages_unavailable`: operating
 /// system packages (ticket 021.3).
 pub const CAP_HOST_PACKAGES: &str = "host.packages";
@@ -522,6 +527,33 @@ pub enum Message {
         code: String,
         message: String,
     },
+    /// Core asks for the host's accounts and groups, or for what still uses
+    /// the account called `name`; the agent passes `grant` to the privileged
+    /// executor's `account_list` or `account_inspect`.
+    AccountsRequest {
+        request_id: String,
+        grant: ExecutorGrant,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<String>,
+    },
+    /// The executor's reading, unchanged and never cut.
+    AccountsReport {
+        request_id: String,
+        report: Box<accounts::AccountReport>,
+    },
+    /// The executor's reading, unchanged except that too many processes for
+    /// one message are cut and counted in `skippedProcesses`.
+    AccountUseReport {
+        request_id: String,
+        report: Box<accounts::AccountUse>,
+    },
+    /// The agent could not get a reading. Codes are those of
+    /// `storage_usage_unavailable`.
+    AccountsUnavailable {
+        request_id: String,
+        code: String,
+        message: String,
+    },
     /// Core asks about the host's packages; the agent passes `grant` and the
     /// question to the privileged executor.
     PackagesRequest {
@@ -666,6 +698,10 @@ const SESSION_TYPES: &[&str] = &[
     "processes_request",
     "processes_report",
     "processes_unavailable",
+    "accounts_request",
+    "accounts_report",
+    "account_use_report",
+    "accounts_unavailable",
     "packages_request",
     "packages_report",
     "packages_unavailable",
