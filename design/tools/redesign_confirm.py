@@ -102,11 +102,16 @@ def job(title, cur, when, steps, log, text, stop, tip, full, back):
                  btn(stop, tip=tip) + btn("完整輸出", href=link("E-" + full)) + btn("在背景繼續", "pri", href=link("E-" + back)), "drawer")
 
 
+# 畫布上一列最多 9 張，照用途分列：從這個名稱開始換到這一列。
+ROWS = {"Deploy": "變更確認：專案與容器", "HostRestart": "變更確認：主機", "Runtime": "變更確認：網站、資料庫、安全", "Updates": "變更確認：更新與備份", "Token": "變更確認：設定與活動"}
+
+
 def boards(pages):
     """pages：畫板名稱 → 畫那一頁的函式。回傳 SCREENS 的列。"""
-    out = []
+    out, row = [], ""
     for name, base, title, *rest in C:
-        out.append(("E-Confirm" + name, "確認 · " + title.rstrip("？"), lambda b=base, t=title, r=rest: over(pages["E-" + b](), confirm(b, t, *r)), "變更確認"))
+        row = ROWS.get(name, row)
+        out.append(("E-Confirm" + name, "確認 · " + title.rstrip("？"), lambda b=base, t=title, r=rest: over(pages["E-" + b](), confirm(b, t, *r)), row))
     for name, base, title, *rest in J:
         out.append(("E-" + name, "進度 · " + title, lambda b=base, t=title, r=rest: over(pages["E-" + b](), job(t, *r), right=True), "工作進度"))
     return out

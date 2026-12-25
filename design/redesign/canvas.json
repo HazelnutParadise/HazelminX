@@ -1021,8 +1021,8 @@
    "page": "redesign",
    "title": "確認 · 重新開機 hazel-tw-01",
    "w": 1440,
-   "x": 17640,
-   "y": 25749
+   "x": 0,
+   "y": 26809
   },
   "E-ConfirmHostOff.dc.html": {
    "expand": "fill",
@@ -1031,8 +1031,8 @@
    "page": "redesign",
    "title": "確認 · 關閉 hazel-tw-01",
    "w": 1440,
-   "x": 19600,
-   "y": 25749
+   "x": 1960,
+   "y": 26809
   },
   "E-ConfirmHostRemove.dc.html": {
    "expand": "fill",
@@ -1041,8 +1041,8 @@
    "page": "redesign",
    "title": "確認 · 不再管理 hazel-tw-01",
    "w": 1440,
-   "x": 21560,
-   "y": 25749
+   "x": 3920,
+   "y": 26809
   },
   "E-ConfirmClean.dc.html": {
    "expand": "fill",
@@ -1051,8 +1051,8 @@
    "page": "redesign",
    "title": "確認 · 清出 214 GB",
    "w": 1440,
-   "x": 23520,
-   "y": 25749
+   "x": 5880,
+   "y": 26809
   },
   "E-ConfirmImages.dc.html": {
    "expand": "fill",
@@ -1061,8 +1061,8 @@
    "page": "redesign",
    "title": "確認 · 清理沒在用的",
    "w": 1440,
-   "x": 25480,
-   "y": 25749
+   "x": 7840,
+   "y": 26809
   },
   "E-ConfirmDisk.dc.html": {
    "expand": "fill",
@@ -1071,8 +1071,8 @@
    "page": "redesign",
    "title": "確認 · 格式化 sdb",
    "w": 1440,
-   "x": 27440,
-   "y": 25749
+   "x": 9800,
+   "y": 26809
   },
   "E-ConfirmRuntime.dc.html": {
    "expand": "fill",
@@ -1081,8 +1081,8 @@
    "page": "redesign",
    "title": "確認 · 移除 PHP 7.4",
    "w": 1440,
-   "x": 29400,
-   "y": 25749
+   "x": 0,
+   "y": 28215
   },
   "E-ConfirmSiteBack.dc.html": {
    "expand": "fill",
@@ -1091,8 +1091,8 @@
    "page": "redesign",
    "title": "確認 · 換回上週三的設定",
    "w": 1440,
-   "x": 31360,
-   "y": 25749
+   "x": 1960,
+   "y": 28215
   },
   "E-ConfirmNginx.dc.html": {
    "expand": "fill",
@@ -1101,8 +1101,8 @@
    "page": "redesign",
    "title": "確認 · 停掉 old-nginx",
    "w": 1440,
-   "x": 33320,
-   "y": 25749
+   "x": 3920,
+   "y": 28215
   },
   "E-ConfirmPorts.dc.html": {
    "expand": "fill",
@@ -1111,8 +1111,8 @@
    "page": "redesign",
    "title": "確認 · 封鎖 5432 和 6379",
    "w": 1440,
-   "x": 35280,
-   "y": 25749
+   "x": 5880,
+   "y": 28215
   },
   "E-ConfirmCache.dc.html": {
    "expand": "fill",
@@ -1121,8 +1121,8 @@
    "page": "redesign",
    "title": "確認 · 封鎖 6379",
    "w": 1440,
-   "x": 37240,
-   "y": 25749
+   "x": 7840,
+   "y": 28215
   },
   "E-ConfirmDbOnly.dc.html": {
    "expand": "fill",
@@ -1131,8 +1131,8 @@
    "page": "redesign",
    "title": "確認 · 5432 改成只給 shop",
    "w": 1440,
-   "x": 39200,
-   "y": 25749
+   "x": 9800,
+   "y": 28215
   },
   "E-ConfirmDbUpgrade.dc.html": {
    "expand": "fill",
@@ -1141,8 +1141,8 @@
    "page": "redesign",
    "title": "確認 · 升級到 PostgreSQL 16.6",
    "w": 1440,
-   "x": 41160,
-   "y": 25749
+   "x": 11760,
+   "y": 28215
   },
   "E-ConfirmKey.dc.html": {
    "expand": "fill",
@@ -1151,8 +1151,8 @@
    "page": "redesign",
    "title": "確認 · 撤銷「舊桌機」的金鑰",
    "w": 1440,
-   "x": 43120,
-   "y": 25749
+   "x": 13720,
+   "y": 28215
   },
   "E-ConfirmUpdates.dc.html": {
    "expand": "fill",
@@ -1161,8 +1161,8 @@
    "page": "redesign",
    "title": "確認 · 安裝 3 個安全更新",
    "w": 1440,
-   "x": 45080,
-   "y": 25749
+   "x": 0,
+   "y": 29509
   },
   "E-ConfirmUpdatesAll.dc.html": {
    "expand": "fill",
@@ -1171,8 +1171,8 @@
    "page": "redesign",
    "title": "確認 · 3 個安全更新全部現在裝",
    "w": 1440,
-   "x": 47040,
-   "y": 25749
+   "x": 1960,
+   "y": 29509
   },
   "E-ConfirmOutline.dc.html": {
    "expand": "fill",
@@ -1181,8 +1181,8 @@
    "page": "redesign",
    "title": "確認 · wiki 更新到 0.81",
    "w": 1440,
-   "x": 49000,
-   "y": 25749
+   "x": 3920,
+   "y": 29509
   },
   "E-ConfirmPlatform.dc.html": {
    "expand": "fill",
@@ -1191,8 +1191,8 @@
    "page": "redesign",
    "title": "確認 · HazelminX 更新到 1.5.0",
    "w": 1440,
-   "x": 50960,
-   "y": 25749
+   "x": 5880,
+   "y": 29509
   },
   "E-ConfirmRestore.dc.html": {
    "expand": "fill",
@@ -1201,8 +1201,8 @@
    "page": "redesign",
    "title": "確認 · 還原 shop 到今天 03:00",
    "w": 1440,
-   "x": 52920,
-   "y": 25749
+   "x": 7840,
+   "y": 29509
   },
   "E-ConfirmToken.dc.html": {
    "expand": "fill",
@@ -1211,8 +1211,8 @@
    "page": "redesign",
    "title": "確認 · 撤銷「舊腳本」",
    "w": 1440,
-   "x": 54880,
-   "y": 25749
+   "x": 0,
+   "y": 30634
   },
   "E-ConfirmUninstall.dc.html": {
    "expand": "fill",
@@ -1221,8 +1221,8 @@
    "page": "redesign",
    "title": "確認 · 移除 HazelminX",
    "w": 1440,
-   "x": 56840,
-   "y": 25749
+   "x": 1960,
+   "y": 30634
   },
   "E-ConfirmApprove.dc.html": {
    "expand": "fill",
@@ -1231,8 +1231,8 @@
    "page": "redesign",
    "title": "確認 · 批准部署 shop",
    "w": 1440,
-   "x": 58800,
-   "y": 25749
+   "x": 3920,
+   "y": 30634
   },
   "E-ConfirmApproveRemove.dc.html": {
    "expand": "fill",
@@ -1241,8 +1241,8 @@
    "page": "redesign",
    "title": "確認 · 批准移除 hazel-jp-02",
    "w": 1440,
-   "x": 60760,
-   "y": 25749
+   "x": 5880,
+   "y": 30634
   },
   "E-ConfirmK8s.dc.html": {
    "expand": "fill",
@@ -1251,8 +1251,8 @@
    "page": "redesign",
    "title": "確認 · 辦公室叢集升級到 1.32",
    "w": 1440,
-   "x": 62720,
-   "y": 25749
+   "x": 7840,
+   "y": 30634
   },
   "E-JobShop.dc.html": {
    "expand": "fill",
@@ -1262,7 +1262,7 @@
    "title": "進度 · 部署 shop",
    "w": 1440,
    "x": 0,
-   "y": 27155
+   "y": 31694
   },
   "E-JobBackup.dc.html": {
    "expand": "fill",
@@ -1272,7 +1272,7 @@
    "title": "進度 · 備份 shop",
    "w": 1440,
    "x": 1960,
-   "y": 27155
+   "y": 31694
   },
   "E-JobCron.dc.html": {
    "expand": "fill",
@@ -1282,7 +1282,7 @@
    "title": "進度 · 同步報表",
    "w": 1440,
    "x": 3920,
-   "y": 27155
+   "y": 31694
   },
   "E-JobGateway.dc.html": {
    "expand": "fill",
@@ -1292,7 +1292,7 @@
    "title": "進度 · 安裝網站入口",
    "w": 1440,
    "x": 5880,
-   "y": 27155
+   "y": 31694
   },
   "E-JobRestore.dc.html": {
    "expand": "fill",
@@ -1302,7 +1302,7 @@
    "title": "進度 · 還原 shop",
    "w": 1440,
    "x": 7840,
-   "y": 27155
+   "y": 31694
   }
  },
  "notes": {
@@ -1493,7 +1493,7 @@
   "e-row-23": {
    "fill": "blue",
    "page": "redesign",
-   "text": "變更確認",
+   "text": "變更確認：專案與容器",
    "w": 360,
    "x": -480,
    "y": 25749
@@ -1501,10 +1501,42 @@
   "e-row-24": {
    "fill": "blue",
    "page": "redesign",
+   "text": "變更確認：主機",
+   "w": 360,
+   "x": -480,
+   "y": 26809
+  },
+  "e-row-25": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "變更確認：網站、資料庫、安全",
+   "w": 360,
+   "x": -480,
+   "y": 28215
+  },
+  "e-row-26": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "變更確認：更新與備份",
+   "w": 360,
+   "x": -480,
+   "y": 29509
+  },
+  "e-row-27": {
+   "fill": "blue",
+   "page": "redesign",
+   "text": "變更確認：設定與活動",
+   "w": 360,
+   "x": -480,
+   "y": 30634
+  },
+  "e-row-28": {
+   "fill": "blue",
+   "page": "redesign",
    "text": "工作進度",
    "w": 360,
    "x": -480,
-   "y": 27155
+   "y": 31694
   },
   "e-intro": {
    "fill": "yellow",
