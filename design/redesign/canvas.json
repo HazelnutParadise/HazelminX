@@ -244,6 +244,26 @@
    "x": 1960,
    "y": 5120
   },
+  "E-HostProcs.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機 · 系統 · 程序",
+   "w": 1440,
+   "x": 3920,
+   "y": 5120
+  },
+  "E-HostUsers.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "主機 · 系統 · 使用者",
+   "w": 1440,
+   "x": 5880,
+   "y": 5120
+  },
   "E-HostDisks.dc.html": {
    "expand": "fill",
    "h": 900,
@@ -251,7 +271,7 @@
    "page": "redesign",
    "title": "主機 · 磁碟",
    "w": 1440,
-   "x": 3920,
+   "x": 7840,
    "y": 5120
   },
   "E-HostNetwork.dc.html": {
@@ -261,7 +281,7 @@
    "page": "redesign",
    "title": "主機 · 網路",
    "w": 1440,
-   "x": 5880,
+   "x": 9800,
    "y": 5120
   },
   "E-Updates.dc.html": {
@@ -271,7 +291,7 @@
    "page": "redesign",
    "title": "更新",
    "w": 1440,
-   "x": 7840,
+   "x": 11760,
    "y": 5120
   },
   "E-Backups.dc.html": {
@@ -1094,6 +1114,66 @@
    "x": 11760,
    "y": 28111
   },
+  "E-ConfirmProcEnd.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 結束 python3",
+   "w": 1440,
+   "x": 0,
+   "y": 29568
+  },
+  "E-ConfirmProcKill.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 強制結束 python3",
+   "w": 1440,
+   "x": 1960,
+   "y": 29568
+  },
+  "E-ConfirmSudoAllow.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 允許 deploy 使用 sudo",
+   "w": 1440,
+   "x": 3920,
+   "y": 29568
+  },
+  "E-ConfirmSudoTake.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 取消 mei 的 sudo",
+   "w": 1440,
+   "x": 5880,
+   "y": 29568
+  },
+  "E-ConfirmUserOff.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 停用 intern",
+   "w": 1440,
+   "x": 7840,
+   "y": 29568
+  },
+  "E-ConfirmUserDelete.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "redesign",
+   "title": "確認 · 刪除 intern",
+   "w": 1440,
+   "x": 9800,
+   "y": 29568
+  },
   "E-ConfirmRuntime.dc.html": {
    "expand": "fill",
    "h": 900,
@@ -1102,7 +1182,7 @@
    "title": "確認 · 移除 PHP 7.4",
    "w": 1440,
    "x": 0,
-   "y": 29568
+   "y": 30628
   },
   "E-ConfirmSiteBack.dc.html": {
    "expand": "fill",
@@ -1112,7 +1192,7 @@
    "title": "確認 · 換回上週三的設定",
    "w": 1440,
    "x": 1960,
-   "y": 29568
+   "y": 30628
   },
   "E-ConfirmNginx.dc.html": {
    "expand": "fill",
@@ -1122,7 +1202,7 @@
    "title": "確認 · 停掉 old-nginx",
    "w": 1440,
    "x": 3920,
-   "y": 29568
+   "y": 30628
   },
   "E-ConfirmPorts.dc.html": {
    "expand": "fill",
@@ -1132,7 +1212,7 @@
    "title": "確認 · 封鎖 5432 和 6379",
    "w": 1440,
    "x": 5880,
-   "y": 29568
+   "y": 30628
   },
   "E-ConfirmCache.dc.html": {
    "expand": "fill",
@@ -1142,7 +1222,7 @@
    "title": "確認 · 封鎖 6379",
    "w": 1440,
    "x": 7840,
-   "y": 29568
+   "y": 30628
   },
   "E-ConfirmDbOnly.dc.html": {
    "expand": "fill",
@@ -1152,7 +1232,7 @@
    "title": "確認 · 5432 改成只給 shop",
    "w": 1440,
    "x": 9800,
-   "y": 29568
+   "y": 30628
   },
   "E-ConfirmDbUpgrade.dc.html": {
    "expand": "fill",
@@ -1162,7 +1242,7 @@
    "title": "確認 · 升級到 PostgreSQL 16.6",
    "w": 1440,
    "x": 11760,
-   "y": 29568
+   "y": 30628
   },
   "E-ConfirmKey.dc.html": {
    "expand": "fill",
@@ -1172,7 +1252,7 @@
    "title": "確認 · 撤銷「舊桌機」的金鑰",
    "w": 1440,
    "x": 13720,
-   "y": 29568
+   "y": 30628
   },
   "E-ConfirmUpdates.dc.html": {
    "expand": "fill",
@@ -1182,7 +1262,7 @@
    "title": "確認 · 安裝 3 個安全更新",
    "w": 1440,
    "x": 0,
-   "y": 30862
+   "y": 31922
   },
   "E-ConfirmUpdatesAll.dc.html": {
    "expand": "fill",
@@ -1192,7 +1272,7 @@
    "title": "確認 · 3 個安全更新全部現在裝",
    "w": 1440,
    "x": 1960,
-   "y": 30862
+   "y": 31922
   },
   "E-ConfirmOutline.dc.html": {
    "expand": "fill",
@@ -1202,7 +1282,7 @@
    "title": "確認 · wiki 更新到 0.81",
    "w": 1440,
    "x": 3920,
-   "y": 30862
+   "y": 31922
   },
   "E-ConfirmPlatform.dc.html": {
    "expand": "fill",
@@ -1212,7 +1292,7 @@
    "title": "確認 · HazelminX 更新到 1.5.0",
    "w": 1440,
    "x": 5880,
-   "y": 30862
+   "y": 31922
   },
   "E-ConfirmRestore.dc.html": {
    "expand": "fill",
@@ -1222,7 +1302,7 @@
    "title": "確認 · 還原 shop 到今天 03:00",
    "w": 1440,
    "x": 7840,
-   "y": 30862
+   "y": 31922
   },
   "E-ConfirmToken.dc.html": {
    "expand": "fill",
@@ -1232,7 +1312,7 @@
    "title": "確認 · 撤銷「舊腳本」",
    "w": 1440,
    "x": 0,
-   "y": 31987
+   "y": 33047
   },
   "E-ConfirmUninstall.dc.html": {
    "expand": "fill",
@@ -1242,7 +1322,7 @@
    "title": "確認 · 移除 HazelminX",
    "w": 1440,
    "x": 1960,
-   "y": 31987
+   "y": 33047
   },
   "E-ConfirmApprove.dc.html": {
    "expand": "fill",
@@ -1252,7 +1332,7 @@
    "title": "確認 · 批准部署 shop",
    "w": 1440,
    "x": 3920,
-   "y": 31987
+   "y": 33047
   },
   "E-ConfirmApproveRemove.dc.html": {
    "expand": "fill",
@@ -1262,7 +1342,7 @@
    "title": "確認 · 批准移除 hazel-jp-02",
    "w": 1440,
    "x": 5880,
-   "y": 31987
+   "y": 33047
   },
   "E-ConfirmK8s.dc.html": {
    "expand": "fill",
@@ -1272,7 +1352,7 @@
    "title": "確認 · 辦公室叢集升級到 1.32",
    "w": 1440,
    "x": 7840,
-   "y": 31987
+   "y": 33047
   },
   "E-JobShop.dc.html": {
    "expand": "fill",
@@ -1282,7 +1362,7 @@
    "title": "進度 · 部署 shop",
    "w": 1440,
    "x": 0,
-   "y": 33047
+   "y": 34107
   },
   "E-JobBackup.dc.html": {
    "expand": "fill",
@@ -1292,7 +1372,7 @@
    "title": "進度 · 備份 shop",
    "w": 1440,
    "x": 1960,
-   "y": 33047
+   "y": 34107
   },
   "E-JobCron.dc.html": {
    "expand": "fill",
@@ -1302,7 +1382,7 @@
    "title": "進度 · 同步報表",
    "w": 1440,
    "x": 3920,
-   "y": 33047
+   "y": 34107
   },
   "E-JobGateway.dc.html": {
    "expand": "fill",
@@ -1312,7 +1392,7 @@
    "title": "進度 · 安裝網站入口",
    "w": 1440,
    "x": 5880,
-   "y": 33047
+   "y": 34107
   },
   "E-JobRestore.dc.html": {
    "expand": "fill",
@@ -1322,7 +1402,7 @@
    "title": "進度 · 還原 shop",
    "w": 1440,
    "x": 7840,
-   "y": 33047
+   "y": 34107
   }
  },
  "notes": {
@@ -1537,7 +1617,7 @@
   "e-row-26": {
    "fill": "blue",
    "page": "redesign",
-   "text": "變更確認：網站、資料庫、安全",
+   "text": "變更確認：程序與使用者",
    "w": 360,
    "x": -480,
    "y": 29568
@@ -1545,26 +1625,34 @@
   "e-row-27": {
    "fill": "blue",
    "page": "redesign",
+   "text": "變更確認：網站、資料庫、安全",
+   "w": 360,
+   "x": -480,
+   "y": 30628
+  },
+  "e-row-28": {
+   "fill": "blue",
+   "page": "redesign",
    "text": "變更確認：更新與備份",
    "w": 360,
    "x": -480,
-   "y": 30862
+   "y": 31922
   },
-  "e-row-28": {
+  "e-row-29": {
    "fill": "blue",
    "page": "redesign",
    "text": "變更確認：設定與活動",
    "w": 360,
    "x": -480,
-   "y": 31987
+   "y": 33047
   },
-  "e-row-29": {
+  "e-row-30": {
    "fill": "blue",
    "page": "redesign",
    "text": "工作進度",
    "w": 360,
    "x": -480,
-   "y": 33047
+   "y": 34107
   },
   "e-intro": {
    "fill": "yellow",
@@ -1572,7 +1660,7 @@
    "w": 520,
    "x": 0,
    "y": -300,
-   "text": "方向 E：照 design/redesign/ia.md 從頭畫的版面。側欄 9 個入口，一頁只做一件事、只有一個主按鈕。清單裡的頁面都畫了，共 132 張。擴充功能的畫板假設那一項已經開啟。主機、專案和數字都是示例資料。"
+   "text": "方向 E：照 design/redesign/ia.md 從頭畫的版面。側欄 9 個入口，一頁只做一件事、只有一個主按鈕。清單裡的頁面都畫了，共 140 張。擴充功能的畫板假設那一項已經開啟。主機、專案和數字都是示例資料。"
   }
  },
  "order": [
@@ -1600,6 +1688,8 @@
   "E-Containers.dc.html",
   "E-HostFiles.dc.html",
   "E-HostSystem.dc.html",
+  "E-HostProcs.dc.html",
+  "E-HostUsers.dc.html",
   "E-HostDisks.dc.html",
   "E-HostNetwork.dc.html",
   "E-Updates.dc.html",
@@ -1685,6 +1775,12 @@
   "E-ConfirmClean.dc.html",
   "E-ConfirmImages.dc.html",
   "E-ConfirmDisk.dc.html",
+  "E-ConfirmProcEnd.dc.html",
+  "E-ConfirmProcKill.dc.html",
+  "E-ConfirmSudoAllow.dc.html",
+  "E-ConfirmSudoTake.dc.html",
+  "E-ConfirmUserOff.dc.html",
+  "E-ConfirmUserDelete.dc.html",
   "E-ConfirmRuntime.dc.html",
   "E-ConfirmSiteBack.dc.html",
   "E-ConfirmNginx.dc.html",
