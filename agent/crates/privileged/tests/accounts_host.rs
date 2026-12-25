@@ -148,7 +148,7 @@ async fn accounts_are_changed_and_the_way_in_is_kept() {
     // A key counts as well, once it leads to root without a password.
     let key = apply("key", None, create(&[])).await.unwrap();
     let key = key.account.unwrap();
-    sh("H=/proc/1/root/home/key; mkdir -p $H/.ssh; echo 'ssh-ed25519 AAAA key' > $H/.ssh/authorized_keys
+    sh("H=/proc/1/root/home/key; mkdir -p $H/.ssh; echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl key' > $H/.ssh/authorized_keys
 printf 'key ALL=(ALL) NOPASSWD: ALL\\n' > /etc/sudoers.d/95-key; chmod 440 /etc/sudoers.d/95-key");
     let k = of("key").await;
     assert!(k.ssh_keys == Some(1) && k.reaches_root, "{k:?}");
