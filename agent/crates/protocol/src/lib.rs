@@ -11,6 +11,7 @@
 //! The JSON shapes are pinned by `engineering/contracts/fixtures`; the Go mirror in
 //! `core/internal/protocol` is tested against the same files.
 
+pub mod accounts;
 pub mod engines;
 pub mod enroll;
 pub mod metrics;

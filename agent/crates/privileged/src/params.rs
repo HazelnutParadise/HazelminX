@@ -204,6 +204,49 @@ impl From<UserName> for String {
     }
 }
 
+/// A new password. Never printed, and an error never says what it was.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct Password(String);
+
+/// PAM passes no longer ones on.
+const PASSWORD_MAX: usize = 511;
+
+impl Password {
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for Password {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Password(..)")
+    }
+}
+
+impl TryFrom<String> for Password {
+    type Error = ParamError;
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        if value.is_empty() {
+            return Err(ParamError::new("password is empty"));
+        }
+        if value.len() > PASSWORD_MAX {
+            return Err(ParamError::new("password is longer than 511 bytes"));
+        }
+        // `chpasswd` reads one account per line.
+        if value.chars().any(char::is_control) {
+            return Err(ParamError::new("password contains a control character"));
+        }
+        Ok(Password(value))
+    }
+}
+
+impl From<Password> for String {
+    fn from(v: Password) -> String {
+        v.0
+    }
+}
+
 /// An absolute host path with no `.` or `..` components. Any other bytes,
 /// including whitespace, quotes and newlines, are kept as-is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]

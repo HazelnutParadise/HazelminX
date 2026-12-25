@@ -2,6 +2,7 @@
 //! [`crate::command::CommandRunner`]; they build [`crate::command::CommandSpec`]s
 //! and parse outputs. None of them formats a shell string.
 
+pub mod accounts;
 pub mod compose;
 pub mod disk_health;
 pub mod engines;

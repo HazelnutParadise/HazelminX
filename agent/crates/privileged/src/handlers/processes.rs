@@ -369,10 +369,10 @@ fn cpu_sample(sysroot: &Path) -> Result<Sample, ActionError> {
         .collect())
 }
 
-/// Every process, or the one that has the PID `only`.
+/// Every process, or those with the PIDs `only`.
 fn collect(
     sysroot: &Path,
-    only: Option<u32>,
+    only: Option<&HashSet<u32>>,
     before: &Sample,
     elapsed: Duration,
     scale: Scale,
@@ -386,7 +386,7 @@ fn collect(
     let mut kernel_threads = 0;
     let mut processes = Vec::new();
     for pid in pids(sysroot)? {
-        if only.is_some_and(|p| p != pid) {
+        if only.is_some_and(|p| !p.contains(&pid)) {
             continue;
         }
         // One that ended since the directory was read is simply not there.
@@ -445,6 +445,31 @@ fn collect(
     })
 }
 
+/// The processes that run as `uid`, by any of the ids a process has.
+pub(super) fn of_uid(sysroot: &Path, uid: u32) -> Result<Vec<Process>, ActionError> {
+    let has = |pid: &u32| {
+        std::fs::read(sysroot.join(format!("proc/{pid}/status"))).is_ok_and(|s| {
+            String::from_utf8_lossy(&s)
+                .lines()
+                .find_map(|l| l.strip_prefix("Uid:"))
+                .is_some_and(|l| l.split_whitespace().any(|u| u.parse() == Ok(uid)))
+        })
+    };
+    let own: HashSet<u32> = pids(sysroot)?.into_iter().filter(has).collect();
+    if own.is_empty() {
+        return Ok(Vec::new());
+    }
+    let r = collect(
+        sysroot,
+        Some(&own),
+        &Sample::new(),
+        SAMPLE,
+        Scale::host(),
+        std::process::id(),
+    )?;
+    Ok(r.processes)
+}
+
 pub async fn list(sysroot: &Path, only: Option<u32>) -> ActionResult {
     let root = sysroot.to_path_buf();
     let report = tokio::task::spawn_blocking(move || {
@@ -453,7 +478,7 @@ pub async fn list(sysroot: &Path, only: Option<u32>) -> ActionResult {
         std::thread::sleep(SAMPLE);
         collect(
             &root,
-            only,
+            only.map(|p| HashSet::from([p])).as_ref(),
             &before,
             start.elapsed(),
             Scale::host(),

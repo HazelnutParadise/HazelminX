@@ -248,6 +248,34 @@ pub async fn list(runner: Arc<dyn CommandRunner>) -> ActionResult {
     report(units.into_values().collect(), skipped, None)
 }
 
+/// Every service with the value of one property, where it has one.
+pub(super) async fn services_with(
+    runner: &Arc<dyn CommandRunner>,
+    property: &str,
+) -> Result<Vec<(String, String)>, ActionError> {
+    let flags = [
+        "--type=service",
+        "--plain",
+        "--no-legend",
+        "--no-pager",
+        "--full",
+    ];
+    let loaded = read(runner, &[&["list-units", "--all"], &flags[..]].concat()).await?;
+    let files = read(runner, &[&["list-unit-files"], &flags[..]].concat()).await?;
+    let all: BTreeSet<String> = names(&loaded).chain(names(&files)).collect();
+    if all.is_empty() {
+        return Ok(Vec::new());
+    }
+    let asked: Vec<&str> = all.iter().map(String::as_str).collect();
+    let found: BTreeSet<(String, String)> = show(runner, &format!("Id,{property}"), &asked)
+        .await?
+        .iter()
+        .map(|p| (text(p, "Id"), text(p, property)))
+        .filter(|(id, v)| !id.is_empty() && !v.is_empty())
+        .collect();
+    Ok(found.into_iter().collect())
+}
+
 fn report(
     units: Vec<Unit>,
     skipped: usize,

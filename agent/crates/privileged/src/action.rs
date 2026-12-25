@@ -10,6 +10,7 @@
 use crate::compose_manifest::{
     ComposeManifest, ComposeProjectName, EnvironmentId, RevisionId, Sha256Hex,
 };
+use crate::handlers::accounts::apply::{self as account, AccountAct};
 use crate::handlers::packages::apply::{self, PackagePlan, PlanNames};
 use crate::handlers::packages::source::{self, NewSource, SourceName};
 use crate::handlers::packages::{PackageChange, PackageQuery};
@@ -18,7 +19,7 @@ use crate::handlers::unit_config::{self, UnitSettings};
 use crate::handlers::units::UnitVerb;
 use crate::ledger::entry::{ChangeKind, Target};
 use crate::ledger::recorder::{Declared, LedgerDecl};
-use crate::params::{HostPath, PackageName, RestartableUnit, UnitName};
+use crate::params::{HostPath, PackageName, RestartableUnit, UnitName, UserName};
 use hazelminx_protocol::packages::PackageManager;
 use hazelminx_protocol::processes::ProcessRef;
 use serde::{Deserialize, Serialize};
@@ -38,6 +39,10 @@ pub const PERM_HOST_SERVICES_MANAGE: &str = "host.services.manage";
 pub const PERM_HOST_SERVICES_CONFIGURE: &str = "host.services.configure";
 pub const PERM_HOST_PROCESSES_READ: &str = "host.processes.read";
 pub const PERM_HOST_PROCESSES_MANAGE: &str = "host.processes.manage";
+pub const PERM_HOST_ACCOUNTS_READ: &str = "host.accounts.read";
+/// Changing accounts, their groups, passwords and sudo: whoever has it can
+/// make himself root.
+pub const PERM_HOST_ACCOUNTS_MANAGE: &str = "host.accounts.manage";
 pub const PERM_HOST_LEDGER_READ: &str = "host.ledger.read";
 pub const PERM_HOST_ENGINES_READ: &str = "host.engines.read";
 pub const PERM_HOST_STORAGE_READ: &str = "host.storage.read";
@@ -156,6 +161,19 @@ pub enum Action {
         process: ProcessRef,
         act: ProcessAct,
     },
+    /// The host's own accounts and groups, and who can use sudo (ticket
+    /// 023.2).
+    AccountList {},
+    /// One account and what still uses it.
+    AccountInspect { name: UserName },
+    /// One change to one account. `uid` is the account's own; only a new one
+    /// comes without.
+    AccountApply {
+        name: UserName,
+        #[serde(default)]
+        uid: Option<u32>,
+        act: AccountAct,
+    },
     /// Raw host-ledger lines after `after_seq`, for Core's copy (55.1).
     LedgerExport {
         after_seq: u64,
@@ -217,6 +235,9 @@ impl Action {
         "unit_config_write",
         "process_list",
         "process_control",
+        "account_list",
+        "account_inspect",
+        "account_apply",
         "ledger_export",
         "engine_inspect",
         "storage_usage",
@@ -247,6 +268,9 @@ impl Action {
             Action::UnitConfigWrite { .. } => "unit_config_write",
             Action::ProcessList { .. } => "process_list",
             Action::ProcessControl { .. } => "process_control",
+            Action::AccountList {} => "account_list",
+            Action::AccountInspect { .. } => "account_inspect",
+            Action::AccountApply { .. } => "account_apply",
             Action::LedgerExport { .. } => "ledger_export",
             Action::EngineInspect {} => "engine_inspect",
             Action::StorageUsage {} => "storage_usage",
@@ -274,6 +298,8 @@ impl Action {
             | Action::UnitInspect { .. }
             | Action::UnitConfigRead { .. }
             | Action::ProcessList { .. }
+            | Action::AccountList {}
+            | Action::AccountInspect { .. }
             | Action::LedgerExport { .. }
             | Action::EngineInspect {}
             | Action::StorageUsage {}
@@ -363,6 +389,9 @@ impl Action {
                     ProcessAct::Priority { .. } => ChangeKind::Modify,
                 },
             }]),
+            Action::AccountApply { name, act, .. } => {
+                LedgerDecl::Changes(account::declared(name, act))
+            }
             Action::HostPower { mode } => LedgerDecl::Changes(vec![Declared {
                 target: Target::SystemdUnit {
                     unit: mode.target(),
@@ -454,6 +483,7 @@ impl Action {
                 );
                 Some(hex::encode(Sha256::digest(text.as_bytes())))
             }
+            Action::AccountApply { name, uid, act } => Some(account::binding(name, *uid, act)),
             Action::PackageApply { change, plan } => Some(apply::binding(change, plan)),
             Action::PackageSourceAdd { source } => Some(source::add_binding(source)),
             Action::PackageSourceRemove {
@@ -503,6 +533,8 @@ impl Action {
             "unit_config_read" | "unit_config_write" => Some(PERM_HOST_SERVICES_CONFIGURE),
             "process_list" => Some(PERM_HOST_PROCESSES_READ),
             "process_control" => Some(PERM_HOST_PROCESSES_MANAGE),
+            "account_list" | "account_inspect" => Some(PERM_HOST_ACCOUNTS_READ),
+            "account_apply" => Some(PERM_HOST_ACCOUNTS_MANAGE),
             "ledger_export" => Some(PERM_HOST_LEDGER_READ),
             "engine_inspect" => Some(PERM_HOST_ENGINES_READ),
             "storage_usage" | "disk_health" => Some(PERM_HOST_STORAGE_READ),

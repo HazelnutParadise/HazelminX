@@ -11,7 +11,7 @@ use std::io;
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Mutex;
-use tokio::io::{AsyncRead, AsyncReadExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 use tokio::sync::mpsc;
 
 /// Fixed environment for every spawned command; the caller's environment is
@@ -35,6 +35,29 @@ pub struct CommandSpec {
     /// programs that substitute environment variables into user content
     /// (Compose), so they see exactly what Core analysed.
     pub bare_env: bool,
+    /// Written to the program's standard input, which is otherwise empty.
+    /// The one way a secret reaches a program: arguments and environment can
+    /// be read by others.
+    pub stdin: Option<Secret>,
+}
+
+/// Bytes that are never printed.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Secret(Vec<u8>);
+
+impl Secret {
+    pub fn new(bytes: impl Into<Vec<u8>>) -> Self {
+        Self(bytes.into())
+    }
+    pub fn expose(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Secret(..)")
+    }
 }
 
 impl CommandSpec {
@@ -44,7 +67,12 @@ impl CommandSpec {
             args: Vec::new(),
             env: Vec::new(),
             bare_env: false,
+            stdin: None,
         }
+    }
+    pub fn stdin(mut self, input: Secret) -> Self {
+        self.stdin = Some(input);
+        self
     }
     pub fn bare_env(mut self) -> Self {
         self.bare_env = true;
@@ -131,7 +159,8 @@ pub trait CommandRunner: Send + Sync {
 }
 
 /// Spawns with `tokio::process::Command`: cleared environment plus
-/// [`BASE_PATH`] and the spec's pairs, stdin closed, argv passed verbatim.
+/// [`BASE_PATH`] and the spec's pairs, stdin closed or the spec's own input,
+/// argv passed verbatim.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct HostRunner;
 
@@ -150,7 +179,11 @@ impl CommandRunner for HostRunner {
                     .env("LC_ALL", "C.UTF-8");
             }
             cmd.envs(spec.env.iter().map(|(k, v)| (k.as_os_str(), v.as_os_str())))
-                .stdin(Stdio::null())
+                .stdin(if spec.stdin.is_some() {
+                    Stdio::piped()
+                } else {
+                    Stdio::null()
+                })
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
                 .kill_on_drop(true);
@@ -159,6 +192,13 @@ impl CommandRunner for HostRunner {
             let stderr = child.stderr.take().expect("stderr piped");
             let out_task = tokio::spawn(pump(stdout, StreamKind::Stdout, sink.clone()));
             let err_task = tokio::spawn(pump(stderr, StreamKind::Stderr, sink));
+            if let (Some(input), Some(mut pipe)) = (spec.stdin, child.stdin.take()) {
+                // One that ends without reading says why in its output.
+                match pipe.write_all(input.expose()).await {
+                    Err(e) if e.kind() != io::ErrorKind::BrokenPipe => return Err(e),
+                    _ => drop(pipe),
+                }
+            }
             let status = child.wait().await?;
             let (stdout, out_trunc) = out_task.await.map_err(io::Error::other)??;
             let (stderr, err_trunc) = err_task.await.map_err(io::Error::other)??;
