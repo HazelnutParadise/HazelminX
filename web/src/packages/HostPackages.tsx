@@ -20,7 +20,7 @@ import { packageKeys, packagesApi, type Change, type PackageSource, type Package
 import { ChangeDialog } from "./ChangeDialog";
 import { HOST_READ, useChangeBlock, useHostUpdates } from "./hooks";
 import { nodeName, trustOf, validQuery } from "./model";
-import { ListsAge, UpdateKind } from "./parts";
+import { ListsAge, Reboot, UpdateKind } from "./parts";
 import { AddSourceDialog, SourcePlanDialog } from "./SourceDialogs";
 import "./packages.css";
 
@@ -36,7 +36,7 @@ export function HostPackages({ node }: { node: Node }) {
   return (
     <>
       <PlanReview node={node} />
-      <div className="hx-chips" role="group" aria-label={t("packages.title")}>
+      <div className="hx-chips hx-pkg-chips" role="group" aria-label={t("packages.title")}>
         {VIEWS.map((v) => (
           <button
             key={v}
@@ -160,20 +160,22 @@ function Packages({ node }: { node: Node }) {
       <div className="hx-panel-head">
         <h2 id="hx-packages-title">{t(q ? "packages.found" : "packages.canUpdate")}</h2>
         {!q && all.length > 0 && (
-          <Button
-            variant="secondary"
-            disabled={!!block.why || block.pending}
-            title={block.why ?? undefined}
-            onClick={() =>
-              setAsked({
-                title: t("packages.confirm.all", { host: nodeName(node) }),
-                confirm: t("packages.verb.update"),
-                change: { op: "upgrade_all" },
-              })
-            }
-          >
-            {t("packages.verb.all")}
-          </Button>
+          <div className="hx-panel-actions">
+            <Button
+              variant="secondary"
+              disabled={!!block.why || block.pending}
+              title={block.why ?? undefined}
+              onClick={() =>
+                setAsked({
+                  title: t("packages.confirm.all", { host: nodeName(node) }),
+                  confirm: t("packages.verb.update"),
+                  change: { op: "upgrade_all" },
+                })
+              }
+            >
+              {t("packages.verb.all")}
+            </Button>
+          </div>
         )}
       </div>
       <div className="hx-filters">
@@ -313,7 +315,7 @@ function PackageRows({
                         {t(p.installed ? "packages.installed" : "packages.notInstalled")}
                       </StatusLabel>
                     )}
-                    {p.update?.reboot && <div className="hx-sub">{t("packages.reboot.yes")}</div>}
+                    {p.update?.reboot && <Reboot needed />}
                   </Table.Cell>
                   <Table.Cell className="hx-acts">{menu(p.name, !!p.installed, !!p.update)}</Table.Cell>
                 </Table.Row>
@@ -352,14 +354,16 @@ function Sources({ node }: { node: Node }) {
     <section className="hx-panel" aria-labelledby="hx-sources-title">
       <div className="hx-panel-head">
         <h2 id="hx-sources-title">{t("packages.view.sources")}</h2>
-        <Button
-          variant="secondary"
-          disabled={!!block.why || block.pending || !manager}
-          title={block.why ?? undefined}
-          onClick={() => setAdding(true)}
-        >
-          {t("packages.source.add")}
-        </Button>
+        <div className="hx-panel-actions">
+          <Button
+            variant="secondary"
+            disabled={!!block.why || block.pending || !manager}
+            title={block.why ?? undefined}
+            onClick={() => setAdding(true)}
+          >
+            {t("packages.source.add")}
+          </Button>
+        </div>
       </div>
       <Answer read={read as Read<NonNullable<NonNullable<typeof read.data>["report"]>>}>
         {(r) =>

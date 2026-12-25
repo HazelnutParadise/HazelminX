@@ -34,8 +34,16 @@
   font: inherit;
   cursor: pointer;
 }
+/* .hx-chips is made for the hosts page's filter row, where it takes a row of its own, last. */
+.hx-pkg-chips {
+  order: 0;
+  flex: 0 1 auto;
+}
 .hx-pkg-by {
   margin-left: auto;
+}
+.hx-pkg-reboot {
+  white-space: nowrap;
 }
 .hx-pkg-name {
   font-weight: 500;
@@ -79,6 +87,13 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+.hx-pkg-times > * {
+  min-width: 0;
+}
+.hx-pkg-times input {
+  width: 100%;
+  min-width: 0;
+}
 @media (max-width: 900px) {
   .hx-pkg-advice {
     grid-template-columns: auto minmax(0, 1fr);
@@ -89,9 +104,15 @@
   }
   .hx-pkg-advice-acts button {
     flex: 1;
+    justify-content: center;
     min-height: 44px;
   }
   .hx-link-button {
+    min-height: 44px;
+  }
+  .hx-pkg-host {
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
   }
   .hx-pkg-by {

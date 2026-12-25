@@ -94,7 +94,7 @@ function WindowForm({
           onValueChange={(v: unknown) => typeof v === "string" && onPick(v)}
         />
       )}
-      <div className="hx-chips" role="group" aria-label={t("packages.window.days")}>
+      <div className="hx-chips hx-pkg-chips" role="group" aria-label={t("packages.window.days")}>
         {DAYS.map((d) => (
           <button key={d} type="button" className="hx-chip" aria-pressed={w.days.includes(d)} onClick={() => toggle(d)}>
             {t(`packages.window.day.${d}`)}
@@ -118,7 +118,7 @@ function WindowForm({
         />
       </div>
       <Select
-        label={t("account.timeZone.label")}
+        label={t("packages.window.zone")}
         items={zones}
         value={w.timeZone}
         onValueChange={(v: unknown) => typeof v === "string" && v && setW({ ...w, timeZone: v })}

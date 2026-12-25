@@ -8,8 +8,8 @@ import { addMachine, haveHostBinaries, onMachine } from "./machine";
 import { scanIssues, seedPrefs, settled, watchErrors } from "./scan";
 
 /**
- * 更新 and a host's 套件 (ticket 021.4). The first test replaces Core's replies about packages, because the
- * simulated host has no agent, and scans every screen in both themes and widths. The second installs and
+ * 更新 and a host's 套件 (ticket 021.4). The first two tests replace Core's replies about packages, because the
+ * simulated host has no agent, and scan every screen in both themes and widths. The last installs and
  * removes a package on a real Debian or Ubuntu host, when these are set (see host-power.spec.ts):
  *
  *   HAZELMINX_E2E_UNITS_MACHINE, HAZELMINX_E2E_AGENT_BIN, HAZELMINX_E2E_PRIVILEGED_BIN
@@ -55,9 +55,9 @@ const UPDATES = [
 ];
 const PRINT = "9DC858229FC7DD38854AE2D88D81803C0EBFCD88";
 
-test("updates, a host's packages and its sources", async ({ page, browserName }) => {
-  test.setTimeout(240_000);
-  const errors = watchErrors(page);
+/** A host in Core's list whose packages, sources and plans are answered here instead of by an agent. */
+async function fakePackages(page: Page) {
+  page.setDefaultTimeout(10_000);
   await seedPrefs(page, { mode: "dark", lang: "zh-TW" });
   await page.setViewportSize({ width: 1440, height: 900 });
   const name = `pkg-${randomBytes(3).toString("hex")}`;
@@ -194,7 +194,13 @@ test("updates, a host's packages and its sources", async ({ page, browserName })
     return r.fulfill({ json: { plan: {} } });
   });
 
-  // 更新: the advice, the list, and the two confirmations.
+  return { id, withdrawn, made: () => made };
+}
+
+test("更新: the advice, the list, the confirmations and the maintenance window", async ({ page, browserName }) => {
+  test.setTimeout(240_000);
+  const errors = watchErrors(page);
+  const { withdrawn, made } = await fakePackages(page);
   await page.goto("/updates");
   await expect(page.getByRole("heading", { name: "2 個安全更新" })).toBeVisible();
   await expect(page.getByText(/hazel-jp-01 沒有回應，先跳過/)).toBeVisible();
@@ -209,7 +215,7 @@ test("updates, a host's packages and its sources", async ({ page, browserName })
   await scanScreen(page, errors, "advice");
   await advice.getByRole("button", { name: "取消" }).click();
   await expect(advice).toHaveCount(0);
-  await expect.poll(() => withdrawn.length).toBe(made);
+  await expect.poll(() => withdrawn.length).toBe(made());
   await page.getByRole("button", { name: "全部現在裝" }).click();
   const everything = page.getByRole("dialog", { name: "2 個安全更新全部現在裝？" });
   await expect(everything.getByText("不受影響")).toBeVisible();
@@ -221,7 +227,24 @@ test("updates, a host's packages and its sources", async ({ page, browserName })
   await scanScreen(page, errors, "window");
   await times.getByRole("button", { name: "取消" }).last().click();
 
-  // 系統 › 套件: what can be updated, a search, the sources and adding one.
+  // The advice with the keyboard alone.
+  await page.goto("/updates");
+  const follow = page.getByRole("button", { name: "照建議安裝" });
+  await expect(follow).toBeEnabled();
+  await page.getByRole("button", { name: "重新檢查" }).focus();
+  await tabTo(page, follow, browserName, "to the advice");
+  await page.keyboard.press("Enter");
+  await expect(advice.getByText("不受影響")).toBeVisible();
+  await tabTo(page, advice.getByRole("button", { name: "照建議安裝" }), browserName, "to install");
+  await expectFocusRing(page, "install");
+  await page.keyboard.press("Escape");
+  await expect(advice).toHaveCount(0);
+});
+
+test("a host's 套件: what can be updated, a search, the sources and adding one", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = watchErrors(page);
+  const { id } = await fakePackages(page);
   await page.goto(`/nodes/${id}/system`);
   await page.getByRole("link", { name: "套件", exact: true }).click();
   await expect(page.getByRole("heading", { name: "可以更新" })).toBeVisible();
@@ -245,21 +268,8 @@ test("updates, a host's packages and its sources", async ({ page, browserName })
   await scanScreen(page, errors, "source-review");
   await trust.getByRole("button", { name: "回去改" }).click();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "放棄" }).click();
+  await page.getByRole("button", { name: "不儲存，關閉" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-
-  // The advice with the keyboard alone.
-  await page.goto("/updates");
-  const follow = page.getByRole("button", { name: "照建議安裝" });
-  await expect(follow).toBeEnabled();
-  await page.getByRole("button", { name: "重新檢查" }).focus();
-  await tabTo(page, follow, browserName, "to the advice");
-  await page.keyboard.press("Enter");
-  await expect(advice.getByText("不受影響")).toBeVisible();
-  await tabTo(page, advice.getByRole("button", { name: "照建議安裝" }), browserName, "to install");
-  await expectFocusRing(page, "install");
-  await page.keyboard.press("Escape");
-  await expect(advice).toHaveCount(0);
 });
 
 test("on a real host: find, install and remove a package, with the package manager's own output", async ({ page }) => {
@@ -290,10 +300,9 @@ test("on a real host: find, install and remove a package, with the package manag
       const link = page.getByRole("dialog", { name: "已送出" }).getByRole("link", { name: "查看這個工作" });
       const jobId = decodeURIComponent((await link.getAttribute("href"))!.split("/").pop()!);
       await expect
-        .poll(
-          async () => ((await call(owner, "GET", `/jobs/${jobId}`)) as { job: { state: string } }).job.state,
-          { timeout: 180_000 },
-        )
+        .poll(async () => ((await call(owner, "GET", `/jobs/${jobId}`)) as { job: { state: string } }).job.state, {
+          timeout: 180_000,
+        })
         .toBe("succeeded");
       await link.click();
     };

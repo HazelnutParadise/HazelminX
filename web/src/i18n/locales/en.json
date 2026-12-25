@@ -2866,7 +2866,8 @@
       "clear": "Remove the window",
       "none": "No maintenance window",
       "text": "{{when}} {{start}} to {{end}}",
-      "inZone": "{{text}} ({{zone}})"
+      "inZone": "{{text}} ({{zone}})",
+      "zone": "Time zone"
     },
     "trust": {
       "verified": "Valid",

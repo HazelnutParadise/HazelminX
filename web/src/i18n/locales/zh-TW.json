@@ -2825,7 +2825,8 @@
       "clear": "取消時段",
       "none": "沒有設定維護時段",
       "text": "{{when}} {{start}} 到 {{end}}",
-      "inZone": "{{text}}（{{zone}}）"
+      "inZone": "{{text}}（{{zone}}）",
+      "zone": "時區"
     },
     "trust": {
       "verified": "有效",

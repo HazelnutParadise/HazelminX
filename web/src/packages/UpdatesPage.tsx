@@ -33,7 +33,7 @@ import {
   type UpdateGroup,
   type Work,
 } from "./model";
-import { UpdateKind } from "./parts";
+import { Reboot, UpdateKind } from "./parts";
 import { WindowDialog } from "./WindowDialog";
 import "./packages.css";
 
@@ -306,7 +306,7 @@ function UpdateList({
   return (
     <section className="hx-panel" aria-label={t("packages.page.list")}>
       <div className="hx-filters">
-        <div className="hx-chips" role="group" aria-label={t("packages.page.filterLabel")}>
+        <div className="hx-chips hx-pkg-chips" role="group" aria-label={t("packages.page.filterLabel")}>
           {FILTERS.map((f) => (
             <button
               key={f}
@@ -320,7 +320,7 @@ function UpdateList({
             </button>
           ))}
         </div>
-        <div className="hx-chips hx-pkg-by" role="group" aria-label={t("packages.page.byLabel")}>
+        <div className="hx-chips hx-pkg-chips hx-pkg-by" role="group" aria-label={t("packages.page.byLabel")}>
           <button type="button" className="hx-chip" aria-pressed={!byHost} onClick={() => set("by", "")}>
             {t("packages.page.byPackage")}
           </button>
@@ -398,10 +398,12 @@ function ByPackage({
                     <UpdateKind security={g.security} />
                   </Table.Cell>
                   <Table.Cell data-label={t("packages.col.hosts")}>
-                    <Names names={g.nodes.map(nodeName)} max={3} />
+                    <span>
+                      <Names names={g.nodes.map(nodeName)} max={3} />
+                    </span>
                   </Table.Cell>
                   <Table.Cell data-label={t("packages.col.reboot")}>
-                    {t(g.reboot ? "packages.reboot.yes" : "packages.reboot.no")}
+                    <Reboot needed={g.reboot} />
                   </Table.Cell>
                   <Table.Cell className="hx-acts">
                     <ActionMenu
@@ -480,16 +482,18 @@ function ByHost({
             return (
               <Table.Row key={node.id}>
                 <Table.Cell>
-                  <Link className="hx-text-link" to={`${nodeHref(node.id)}/system/packages`}>
+                  <Link className="hx-text-link hx-pkg-host" to={`${nodeHref(node.id)}/system/packages`}>
                     {name}
                   </Link>
                   <div className="hx-sub">{w ? windowText(w, displayTimeZone(), t) : t("packages.window.none")}</div>
                 </Table.Cell>
                 <Table.Cell data-label={t("packages.col.packages")}>
-                  <Names names={[...new Set(updates.map((u) => u.name))]} />
+                  <span>
+                    <Names names={[...new Set(updates.map((u) => u.name))]} />
+                  </span>
                 </Table.Cell>
                 <Table.Cell data-label={t("packages.col.reboot")}>
-                  {t(updates.some((u) => u.reboot) ? "packages.reboot.yes" : "packages.reboot.no")}
+                  <Reboot needed={updates.some((u) => u.reboot)} />
                 </Table.Cell>
                 <Table.Cell className="hx-acts">
                   <ActionMenu
