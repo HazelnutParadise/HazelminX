@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { AppProviders } from "../app/App";
@@ -143,6 +143,9 @@ describe("settings › members", () => {
     expect(items[0]).not.toHaveAttribute("aria-disabled", "true");
     expect(items[1]).toHaveAttribute("aria-disabled", "true");
     expect(items[1]).toHaveAccessibleDescription("不能停用自己的帳號。");
+    // Pressing it anyway opens nothing.
+    fireEvent.click(items[1]!);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await user.keyboard("{Escape}");
 
     // A disabled account can be enabled again; the entry opens the confirmation, it does not act by itself.

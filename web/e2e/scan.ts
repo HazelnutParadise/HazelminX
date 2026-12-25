@@ -256,7 +256,10 @@ export function watchErrors(page: Page, { signedOut = false }: { signedOut?: boo
 export async function scanIssues(page: Page): Promise<string[]> {
   await page.evaluate(() => document.fonts.ready);
   // A theme switch animates colours; measuring mid-transition reads in-between values.
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+  // The turning mark of a running state never ends, so only animations that do are waited for.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+  );
   // A viewport change re-renders the shell (phone navigation) on the next frames; measure after it settled.
   await page.evaluate(
     () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))),

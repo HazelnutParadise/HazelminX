@@ -29,7 +29,9 @@ async function scanScreen(page: Page, errors: string[], label: string) {
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate((m) => document.documentElement.setAttribute("data-mode", m), mode);
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+    );
     await page.screenshot({ path: join(SHOTS, `units-${label}-${width}-${mode}.png`) });
     expect(await scanIssues(page), `${label} @${width} ${mode}`).toEqual([]);
   }

@@ -664,6 +664,34 @@
   .hx-table.hx-cards-sm td.hx-acts {
     padding-top: 8px;
   }
+  /* A row whose only control is its ⋯ menu: the button sits in the card's corner, beside the name. */
+  .hx-table.hx-cards-sm tr:has(> .hx-acts .hx-ib):not(:has(> .hx-acts :is(a, button:not(.hx-ib)))) {
+    position: relative;
+  }
+  .hx-table.hx-cards-sm td.hx-acts:has(.hx-ib):not(:has(a, button:not(.hx-ib))) {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: auto;
+    padding: 0;
+  }
+  .hx-table.hx-cards-sm tr:has(> .hx-acts .hx-ib):not(:has(> .hx-acts :is(a, button:not(.hx-ib)))) td:first-child {
+    padding-right: 44px;
+  }
+}
+
+/* Rows have no stripes (Kumo draws every other one raised): a line parts them, and the one under the pointer is
+   raised (DESIGN.md table-row). */
+.hx-table tbody tr {
+  background: transparent;
+}
+.hx-table tbody tr:not(:last-child) > td {
+  border-bottom: 1px solid var(--color-kumo-hairline);
+}
+@media (hover: hover) {
+  .hx-table tbody tr:hover {
+    background: var(--color-kumo-elevated);
+  }
 }
 
 /* Untrusted text (ROB-007): names wrap whole, hidden characters are drawn as marks. */
