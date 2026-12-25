@@ -33,6 +33,12 @@ type (
 	hostPackageSourcesResponse hostPackagesReport[protocol.PackageSources]
 )
 
+// hostPackageKeyRequest holds one of the two.
+type hostPackageKeyRequest struct {
+	URL string `json:"url,omitempty"`
+	Key string `json:"key,omitempty"`
+}
+
 // RegisterHostPackages mounts the package routes. MountIAM must run first.
 func (s *Server) RegisterHostPackages(reg *nodereg.Registry, svc *hostpackages.Service) {
 	if s.protected == nil {
@@ -108,6 +114,44 @@ func (s *Server) RegisterHostPackages(reg *nodereg.Registry, svc *hostpackages.S
 			func(a protocol.PackageAnswer, at *time.Time, f *hostunits.Failure) any {
 				return hostPackageSourcesResponse{a.Sources, at, f}
 			}))
+	s.handle(s.protected, base, Operation{Method: "POST", Path: base + "/nodes/{id}/packages/source-key", ID: "readNodePackageSourceKey", Auth: true, Tag: "nodes",
+		Permission: "host:write on the node",
+		Summary: "read a package source's signing key, from url (https, public addresses only) or as key (PGP public key, armored), to show its fingerprints before trusting it; " +
+			"nothing is kept and the host is not asked; adding and removing a source go through a change plan of kind host.package-source with params nodeId, op (add or remove) and name, and to add also url, key as answered here and for apt suite and components",
+		Request: hostPackageKeyRequest{}, Responses: []Response{{Status: 200, Body: hostpackages.SigningKey{}}},
+		Errors: []string{CodeTooManyAttempts}}, s.RequireScoped(iam.ActionHostWrite, nodeScope), func(c *gin.Context) {
+		var in hostPackageKeyRequest
+		if !bindJSON(c, &in, "body must be JSON with url or key") {
+			return
+		}
+		if (in.URL == "") == (in.Key == "") {
+			fail(c, CodeValidationFailed, "give either url or key")
+			return
+		}
+		var k *hostpackages.SigningKey
+		var err error
+		if in.URL != "" {
+			k, err = svc.FetchKey(c.Request.Context(), in.URL)
+		} else {
+			k, err = hostpackages.ParseKey([]byte(in.Key))
+		}
+		var f *hostunits.Failure
+		switch {
+		case err == nil:
+			c.JSON(http.StatusOK, k)
+		case errors.Is(err, hostpackages.ErrKey):
+			fail(c, CodeValidationFailed, err.Error())
+		case errors.As(err, &f):
+			e := newError(CodeTooManyAttempts, "other keys are being fetched; try again in a moment")
+			e.RetryAfter = 5
+			c.Header("Retry-After", "5")
+			respond(c, e)
+		case c.Request.Context().Err() != nil:
+		default:
+			slog.Error("signing key read failed", "error", err)
+			fail(c, CodeInternal, "internal error")
+		}
+	})
 	mount("/by-name/{name}", "getNodePackage", "one package: installed version, the versions the sources offer and what it depends on",
 		nil, hostPackageDetailResponse{}, view(protocol.PackageQuestion{Kind: protocol.PackageQuestionShow},
 			func(a protocol.PackageAnswer, at *time.Time, f *hostunits.Failure) any {

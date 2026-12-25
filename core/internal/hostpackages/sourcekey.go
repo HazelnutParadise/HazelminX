@@ -100,7 +100,7 @@ func ParseKey(file []byte) (*SigningKey, error) {
 		for _, id := range e.Identities {
 			k.Users = append(k.Users, plain(id.Name))
 		}
-		if sig, err := e.PrimarySelfSignature(); err == nil && sig != nil && sig.KeyLifetimeSecs != nil && *sig.KeyLifetimeSecs > 0 {
+		if sig, _ := e.PrimarySelfSignature(); sig != nil && sig.KeyLifetimeSecs != nil && *sig.KeyLifetimeSecs > 0 {
 			at := k.CreatedAt.Add(time.Duration(*sig.KeyLifetimeSecs) * time.Second)
 			k.ExpiresAt = &at
 		}

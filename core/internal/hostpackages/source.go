@@ -359,6 +359,30 @@ func (h SourceHandler) Reconcile(ctx context.Context, job *jobs.Job, step *jobs.
 	return Handler{h.S}.Reconcile(ctx, job, step)
 }
 
+// settled is Ask, asked again for a while when the executor is not there, as
+// while it restarts.
+func (s *Service) settled(ctx context.Context, fingerprint string, q protocol.PackageQuestion) (*protocol.PackagesReport, error) {
+	grace, poll := s.ReadGrace, s.Poll
+	if grace <= 0 {
+		grace = DefaultReadGrace
+	}
+	if poll <= 0 {
+		poll = 3 * time.Second
+	}
+	for start := time.Now(); ; {
+		r, err := s.Ask(ctx, fingerprint, q)
+		var f *hostunits.Failure
+		if err == nil || !errors.As(err, &f) || f.Code == hostunits.CodeNodeOffline || time.Since(start) >= grace {
+			return r, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(poll):
+		}
+	}
+}
+
 // Verify reads the host's sources again: the job succeeds on what is there.
 func (h SourceHandler) Verify(ctx context.Context, job *jobs.Job) (jobs.CompletionReport, error) {
 	p, se := h.load(job)
@@ -366,7 +390,7 @@ func (h SourceHandler) Verify(ctx context.Context, job *jobs.Job) (jobs.Completi
 		return jobs.CompletionReport{}, se
 	}
 	c := jobs.Check{Name: "source-as-planned", Required: true}
-	r, err := h.S.Ask(ctx, p.Fingerprint, protocol.PackageQuestion{Kind: protocol.PackageQuestionSources})
+	r, err := h.S.settled(ctx, p.Fingerprint, protocol.PackageQuestion{Kind: protocol.PackageQuestionSources})
 	var f *hostunits.Failure
 	switch {
 	case ctx.Err() != nil, errors.As(err, &f) && f.Code == hostunits.CodeNodeOffline:

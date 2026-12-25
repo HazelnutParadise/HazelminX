@@ -700,11 +700,14 @@ mod tests {
             assert_ne!(add_binding(&with(k, v).unwrap()), base, "{k}");
         }
         // Core's hostpackages.SourceAddBinding gives the same value.
-        println!("BINDING {base}");
+        assert_eq!(
+            base,
+            "6b77b48ca720d6339d92aa82bde6766dabf048841e4993c0580911527a9a573f"
+        );
         let n = SourceName::try_from("docker".to_string()).unwrap();
-        println!(
-            "REMOVE {}",
-            remove_binding(PackageManager::Apt, &n, &"a".repeat(64))
+        assert_eq!(
+            remove_binding(PackageManager::Apt, &n, &"a".repeat(64)),
+            "4ea9d24f25a9ba1ff20af230cd155d7ced809dd95291c2f2b64523935ee031b5"
         );
     }
 
