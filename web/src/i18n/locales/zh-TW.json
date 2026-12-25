@@ -1742,7 +1742,7 @@
       "removeUnitWhat": "Compose 檔案、機密檔案與部署紀錄會從 HazelminX 移除。",
       "removeUnitKeeps": "主機上的容器、映像與資料不會被動到。要停掉它們得在主機上處理。",
       "removeUnitSubmit": "移除",
-      "deleteInterrupts": "不會，裡面沒有部署任何東西",
+      "deleteInterrupts": "不會，主機上如果還有先前部署的容器，會照常跑",
       "deleteBlockedInterrupts": "還不能刪，現在不會動到任何東西",
       "deleteProjectUntouched": "其他專案",
       "deleteEnvUntouched": "這個專案的其他環境",
@@ -1750,6 +1750,8 @@
       "deleteEnvUndo": "重建一個同名的環境",
       "removeUnitInterrupts": "不會，主機上的容器會照常運作",
       "removeUnitUndo": "救不回來，要重新匯入 Compose 和機密",
+      "refusedJobs": "沒有移除：這個環境還有工作沒跑完，現在移除會連它的紀錄一起刪掉。等它結束再移除。",
+      "refusedJobsSee": "看是哪個工作",
       "removeUnitWarn": "檔案、機密和部署紀錄刪掉之後救不回來。",
       "viewCompose": "先看 Compose 檔案"
     }

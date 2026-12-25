@@ -383,6 +383,9 @@ export function RemoveUnitDialog({
   });
   const [typed, setTyped] = useState("");
   const ok = typed === unit.composeProject;
+  // Core refuses while a job of the environment is unfinished, and names the jobs.
+  const refused = isApiError(del.error, "RESOURCE_REFERENCED") ? del.error.details.ids : undefined;
+  const busyJobs = Array.isArray(refused) ? refused.filter((id): id is string => typeof id === "string") : undefined;
   return (
     <AppDialog
       title={t("projects.manage.removeUnit", { name: unit.composeProject })}
@@ -419,14 +422,25 @@ export function RemoveUnitDialog({
         className="hx-mono"
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTyped(e.target.value)}
       />
-      <SaveError
-        error={del.error}
-        onDiscard={onClose}
-        onReload={() => {
-          void qc.invalidateQueries({ queryKey: projectKeys.unit(p.id ?? "", env.id ?? "") });
-          onClose();
-        }}
-      />
+      {busyJobs ? (
+        <Notice tone="danger">
+          {t("projects.manage.refusedJobs")}{" "}
+          {busyJobs.map((id) => (
+            <Link key={id} className="hx-text-link" to={`/jobs/${encodeURIComponent(id)}`}>
+              {t("projects.manage.refusedJobsSee")}
+            </Link>
+          ))}
+        </Notice>
+      ) : (
+        <SaveError
+          error={del.error}
+          onDiscard={onClose}
+          onReload={() => {
+            void qc.invalidateQueries({ queryKey: projectKeys.unit(p.id ?? "", env.id ?? "") });
+            onClose();
+          }}
+        />
+      )}
     </AppDialog>
   );
 }

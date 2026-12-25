@@ -1598,7 +1598,7 @@ export interface paths {
         put: operations["replaceComposeUnit"];
         /** import a complete Compose project as the environment's unit (upload or editor); its Compose project name is fixed as <project>-<environment>-<unit>; files are kept byte for byte (UTF-8 text, at most 200 files, 256 KiB each, 768 KiB in all); mainFile and extraFiles are the -f order; secret files go to the secret store and are never returned; the answer carries the check of the saved files */
         post: operations["createComposeUnit"];
-        /** remove the unit and its secret files from HazelminX; nothing on any host is changed; requires If-Match */
+        /** remove the unit and its secret files from HazelminX; nothing on any host is changed; refused while a job of the environment is unfinished (its record would go with the unit); requires If-Match */
         delete: operations["deleteComposeUnit"];
         options?: never;
         head?: never;
@@ -13489,6 +13489,15 @@ export interface operations {
             };
             /** @description Not Found: NOT_FOUND */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["apiError"];
+                };
+            };
+            /** @description Conflict: RESOURCE_REFERENCED */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

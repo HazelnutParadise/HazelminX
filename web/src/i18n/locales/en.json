@@ -1768,7 +1768,7 @@
       "removeUnitWhat": "The Compose files, secret files and deployment records are removed from HazelminX.",
       "removeUnitKeeps": "Containers, images and data on the host are not touched. Stopping them is done on the host.",
       "removeUnitSubmit": "Remove",
-      "deleteInterrupts": "None, nothing is deployed in it",
+      "deleteInterrupts": "None. Containers deployed earlier, if any are left on a host, keep running",
       "deleteBlockedInterrupts": "It cannot be deleted yet; nothing is touched now",
       "deleteProjectUntouched": "Other projects",
       "deleteEnvUntouched": "The project's other environments",
@@ -1776,6 +1776,8 @@
       "deleteEnvUndo": "Create an environment with the same name",
       "removeUnitInterrupts": "None, containers on the host keep running",
       "removeUnitUndo": "This cannot be undone; Compose and secrets have to be imported again",
+      "refusedJobs": "Not removed: a job of this environment has not finished, and its record would go too. Remove it once the job has ended.",
+      "refusedJobsSee": "See the job",
       "removeUnitWarn": "Files, secrets and deployment records cannot be recovered once removed.",
       "viewCompose": "View the Compose files first"
     }

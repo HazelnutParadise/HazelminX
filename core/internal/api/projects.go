@@ -121,8 +121,8 @@ func (s *Server) MountProjects(svc *projects.Service, views projects.EngineViews
 		Permission: writePerm + "; a target node must be visible to the caller", Request: projects.UnitInput{}, Versioned: true,
 		Responses: []Response{{Status: 200, Body: composeUnitResponse{}, Headers: []string{"ETag"}}}, Errors: []string{CodeValidationFailed}}), write, h.replaceUnit)
 	s.handle(g, base, op(Operation{Method: "DELETE", Path: u, ID: "deleteComposeUnit",
-		Summary: "remove the unit and its secret files from HazelminX; nothing on any host is changed; requires If-Match", Permission: writePerm, Versioned: true,
-		Responses: []Response{{Status: 204}}}), write, h.deleteUnit)
+		Summary: "remove the unit and its secret files from HazelminX; nothing on any host is changed; refused while a job of the environment is unfinished (its record would go with the unit); requires If-Match", Permission: writePerm, Versioned: true,
+		Responses: []Response{{Status: 204}}, Errors: []string{CodeResourceReferenced}}), write, h.deleteUnit)
 	s.handle(g, base, op(Operation{Method: "POST", Path: u + "/check", ID: "checkComposeUnit",
 		Summary:    "check files as they would be saved, without saving: what Docker Compose accepts, refuses and why, what is kept but not applied, variables, services, mounts and high-risk settings",
 		Permission: writePerm, Request: projects.UnitInput{},
@@ -157,7 +157,7 @@ func (h *projectRoutes) fail(c *gin.Context, err error, current func() int64) {
 		e.Fields = []FieldError{{Field: ve.Field, Message: ve.Message}}
 		respond(c, e)
 	case errors.As(err, &re):
-		e := newError(CodeResourceReferenced, "delete its "+re.What+" first")
+		e := newError(CodeResourceReferenced, "it still has "+re.What)
 		e.Details = map[string]any{"ids": re.IDs}
 		respond(c, e)
 	case errors.Is(err, projects.ErrNotFound):

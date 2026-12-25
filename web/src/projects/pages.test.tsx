@@ -1019,6 +1019,21 @@ describe("managing a project and its environments (ticket 044.4)", () => {
     expect(await screen.findByRole("heading", { name: "匯入 Compose" })).toBeInTheDocument();
   });
 
+  it("a Compose unit whose deployment is unfinished is kept, and the job is one click away", async () => {
+    core("owner", {
+      [`DELETE ${E}/compose`]: {
+        status: 409,
+        body: { code: "RESOURCE_REFERENCED", message: "it still has unfinished jobs", details: { ids: ["job_7"] } },
+      },
+    });
+    renderAt("/projects/prj_1/env_p");
+    await openMenu("環境 production 的更多操作", "移除 Compose");
+    const dialog = await screen.findByRole("dialog", { name: "移除 Compose shop-production-app？" });
+    await userEvent.type(within(dialog).getByLabelText("輸入 shop-production-app 確認"), "shop-production-app{Enter}");
+    expect(await within(dialog).findByText(/這個環境還有工作沒跑完/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "看是哪個工作" })).toHaveAttribute("href", "/jobs/job_7");
+  });
+
   it("someone who may not change the project sees the entries locked with the reason", async () => {
     const c = core("viewer");
     renderAt("/projects/prj_1/env_p");

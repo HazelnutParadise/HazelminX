@@ -31,6 +31,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/HazelnutParadise/hazelminx/core/internal/iam"
+	"github.com/HazelnutParadise/hazelminx/core/internal/jobs"
 	"github.com/HazelnutParadise/hazelminx/core/internal/purpose"
 	"github.com/HazelnutParadise/hazelminx/core/internal/secrets"
 )
@@ -1268,6 +1269,16 @@ func (s *Service) replaceUnit(ctx context.Context, a Actor, projectID, envID str
 	return s.GetUnit(ctx, projectID, envID, true)
 }
 
+// unfinishedJobs are the jobs of an environment that are, or may be, at work
+// on a host. One whose outcome could not be settled (needs_attention) waits
+// for a person and is not in the way.
+func unfinishedJobs(ctx context.Context, tx *sql.Tx, envID string) ([]string, error) {
+	return column(ctx, tx, `SELECT j.id FROM jobs j JOIN job_labels l ON l.job_id = j.id AND l.key = ? AND l.value = ?
+		WHERE j.state IN (?,?,?,?,?,?,?,?) ORDER BY j.id`, jobs.LabelEnvironment, envID,
+		jobs.StateCreated, jobs.StatePrechecking, jobs.StateQueued, jobs.StateRunning, jobs.StateVerifying,
+		jobs.StateRollingBack, jobs.StateCancelRequested, jobs.StateUnknown)
+}
+
 // DeleteUnit removes an environment's unit and its secret files.
 func (s *Service) DeleteUnit(ctx context.Context, a Actor, projectID, envID string, ifVersion int64) error {
 	cur, err := s.GetUnit(ctx, projectID, envID, false)
@@ -1291,6 +1302,13 @@ func (s *Service) DeleteUnit(ctx context.Context, a Actor, projectID, envID stri
 		return err
 	}
 	err = s.write(ctx, func(tx *sql.Tx) error {
+		busy, err := unfinishedJobs(ctx, tx, envID)
+		if err != nil {
+			return err
+		}
+		if len(busy) > 0 {
+			return &ReferencedError{What: "unfinished jobs", IDs: busy}
+		}
 		res, err := tx.ExecContext(ctx, `DELETE FROM compose_units WHERE id = ? AND version = ?`, cur.ID, ifVersion)
 		if err != nil {
 			return err
