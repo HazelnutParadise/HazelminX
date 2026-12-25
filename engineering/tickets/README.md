@@ -67,6 +67,11 @@
 | 024 | 維運者可以管理網路、DNS、主機名稱、時間服務與防火牆 | 主機管理 | 012, 008 | [#24](https://github.com/HazelnutParadise/hazelminx/issues/24) |
 | 025 | 維運者可以重新開機或關機，並看到受影響的工作與服務 | 主機管理 | 008, 012 | [#25](https://github.com/HazelnutParadise/hazelminx/issues/25) |
 | 026 | 維運者可以管理 SSH 公鑰、sshd 設定與主機指紋 | SSH 與終端機 | 012 | [#26](https://github.com/HazelnutParadise/hazelminx/issues/26) |
+| 026.1 | 執行器可以讀寫帳號的 SSH 公鑰，並讀出 sshd 設定與主機金鑰指紋 | SSH 與終端機 | 012, 023.2 | [#308](https://github.com/HazelnutParadise/HazelminX/issues/308) |
+| 026.2 | 維運者可以登記公鑰，並一次授權或撤銷多台主機 | SSH 與終端機 | 026.1, 016.1 | [#309](https://github.com/HazelnutParadise/HazelminX/issues/309) |
+| 026.3 | 維運者可以改 sshd 的 Port、密碼與 root 登入規則，沒按確認就自動換回 | SSH 與終端機 | 026.1, 016.1 | [#310](https://github.com/HazelnutParadise/HazelminX/issues/310) |
+| 026.4 | 使用者可以產生或匯入 SSH 金鑰，私鑰預設不留在平台 | SSH 與終端機 | 026.2, 011 | [#311](https://github.com/HazelnutParadise/HazelminX/issues/311) |
+| 026.5 | 維運者可以在畫面上管理 SSH 金鑰、主機指紋與 sshd 設定 | SSH 與終端機 | 026.2, 026.3, 026.4, 017 | [#312](https://github.com/HazelnutParadise/HazelminX/issues/312) |
 | 027 | 使用者可以在網頁使用授權終端機，且稽核政策可設定 | SSH 與終端機 | 019, 009, 012 | [#27](https://github.com/HazelnutParadise/hazelminx/issues/27) |
 | 028 | 使用者可以瀏覽、整理、授權與追蹤宿主機檔案 | 檔案管理 | 012, 017 | [#28](https://github.com/HazelnutParadise/hazelminx/issues/28) |
 | 029 | 使用者可以上傳、下載、續傳大檔，線上編輯、壓縮與安全預覽 | 檔案管理 | 028, 010 | [#29](https://github.com/HazelnutParadise/hazelminx/issues/29) |
