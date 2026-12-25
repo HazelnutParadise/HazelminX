@@ -44,7 +44,16 @@ export function Processes({ node }: { node: Node }) {
       <HostAnswer read={q} failed={t("nodes.processes.loadFailed")}>
         {(r) => <List node={node} report={r} onOpen={(process, verb) => setOpen({ process, verb })} />}
       </HostAnswer>
-      {open && <ProcessDialog node={node} process={open.process} verb={open.verb} onClose={() => setOpen(null)} />}
+      {open && (
+        <ProcessDialog
+          key={`${open.verb}:${open.process.process.pid}`}
+          node={node}
+          process={open.process}
+          verb={open.verb}
+          onInstead={(verb) => setOpen({ ...open, verb })}
+          onClose={() => setOpen(null)}
+        />
+      )}
     </>
   );
 }
@@ -171,6 +180,7 @@ function ProcessDialog({
   process: p,
   verb,
   initialPlan,
+  onInstead,
   onClose,
 }: {
   node: Node;
@@ -178,6 +188,8 @@ function ProcessDialog({
   process?: Process;
   verb: ProcessVerb;
   initialPlan?: Plan;
+  /** Opens the dialog for another verb; a plan somebody else sent has no other. */
+  onInstead?: (verb: ProcessVerb) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -246,6 +258,11 @@ function ProcessDialog({
           undo: t(`nodes.processes.undo.${verb}`, { from: shown(c?.before) }),
         };
       }}
+      safer={
+        verb === "kill" && onInstead
+          ? { label: t("nodes.processes.askFirst"), onSelect: () => onInstead("terminate") }
+          : undefined
+      }
       sentNote={verb === "terminate" ? t("nodes.processes.mayStay") : undefined}
       refresh={adminKeys.processes(node.id)}
       initialPlan={initialPlan}

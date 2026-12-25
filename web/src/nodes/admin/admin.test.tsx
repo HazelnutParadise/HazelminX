@@ -263,6 +263,35 @@ describe("processes (SYS-006)", () => {
     expect([count(c, "approve"), count(c, "execute"), count(c, "withdraw")]).toEqual([1, 1, 0]);
   });
 
+  it("offers to ask the process first, with a plan of its own", async () => {
+    const c = core();
+    let made = 0;
+    c.on(PLANS, (call) => ({
+      status: 201,
+      body: { plan: plan("host.process", { id: `p${++made}`, params: (call.body as { params: object }).params }) },
+    }));
+    c.on(`POST ${B}/change-plans/p2/approve`, {
+      status: 200,
+      body: { plan: plan("host.process", { id: "p2", state: "approved" }) },
+    });
+    c.on(`POST ${B}/change-plans/p2/execute`, { status: 202, body: { jobId: "job-2" } });
+    const u = open("processes");
+    await choose(u, "postgres (PID 11)", "強制結束");
+    const kill = await screen.findByRole("dialog", { name: "強制結束 postgres (PID 11)？" });
+    await u.click(await within(kill).findByRole("button", { name: "先請它自己結束" }));
+    const end = await screen.findByRole("dialog", { name: "結束 postgres (PID 11)？" });
+    await waitFor(() =>
+      expect(planned(c).map((p) => (p.params as { verb: string }).verb)).toEqual(["kill", "terminate"]),
+    );
+    expect(within(end).queryByRole("button", { name: "先請它自己結束" })).toBeNull();
+    // The plan to force it is taken back, and the one that runs is the new one.
+    await waitFor(() => expect(count(c, "withdraw")).toBe(1));
+    await u.click(await within(end).findByRole("button", { name: "結束程序" }));
+    await screen.findByRole("dialog", { name: "已送出：結束程序" });
+    const ran = c.calls.filter((x) => /change-plans\/p\d/.test(x.path)).map((x) => x.path.split("change-plans/")[1]);
+    expect(ran).toEqual(["p1/withdraw", "p2/approve", "p2/execute"]);
+  });
+
   it("blocks a failed plan, and takes back a plan that is closed", async () => {
     const c = core();
     c.on(PLANS, {
