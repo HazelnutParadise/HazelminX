@@ -142,7 +142,7 @@ fn fail(what: &str, path: &Path, e: io::Error) -> ActionError {
 
 /// Reads a file that must be a regular one, without following a link in its
 /// last component. `None` when there is none.
-fn read_own(full: &Path) -> Result<Option<Vec<u8>>, ActionError> {
+pub(crate) fn read_own(full: &Path) -> Result<Option<Vec<u8>>, ActionError> {
     let f = OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
@@ -274,15 +274,19 @@ impl Drop for Trial {
 
 /// Creates `full` with 0644 whatever the umask, and flushes it.
 pub(crate) fn create(full: &Path, bytes: &[u8]) -> Result<(), ActionError> {
+    create_with(full, bytes, 0o644)
+}
+
+pub(crate) fn create_with(full: &Path, bytes: &[u8], mode: u32) -> Result<(), ActionError> {
     let mut f = OpenOptions::new()
         .write(true)
         .create_new(true)
         .custom_flags(libc::O_NOFOLLOW)
-        .mode(0o644)
+        .mode(mode)
         .open(full)
         .map_err(|e| fail("create", full, e))?;
     f.write_all(bytes)
-        .and_then(|()| f.set_permissions(std::fs::Permissions::from_mode(0o644)))
+        .and_then(|()| f.set_permissions(std::fs::Permissions::from_mode(mode)))
         .and_then(|()| f.sync_all())
         .map_err(|e| {
             let _ = std::fs::remove_file(full);

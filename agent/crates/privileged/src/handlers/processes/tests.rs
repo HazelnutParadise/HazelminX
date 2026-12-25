@@ -246,7 +246,15 @@ fn asked_for_one_pid_the_answer_is_that_one_or_nothing() {
     let ask = |pid| {
         let before = cpu_sample(h.root()).unwrap();
         let took = Duration::from_millis(500);
-        let r = collect(h.root(), Some(pid), &before, took, SCALE, OWN).unwrap();
+        let r = collect(
+            h.root(),
+            Some(&HashSet::from([pid])),
+            &before,
+            took,
+            SCALE,
+            OWN,
+        )
+        .unwrap();
         let pids: Vec<_> = r.processes.iter().map(|p| p.process.pid).collect();
         (pids, r.kernel_threads, r.skipped)
     };

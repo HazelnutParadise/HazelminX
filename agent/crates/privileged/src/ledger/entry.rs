@@ -226,6 +226,14 @@ pub struct UserState {
     pub gid: Option<u32>,
     /// Names of the primary and supplementary groups, sorted.
     pub groups: Vec<String>,
+    /// Past its expiry date. Missing in lines written before ticket 023.2.
+    #[serde(default)]
+    pub expired: Option<bool>,
+    #[serde(default)]
+    pub password_locked: Option<bool>,
+    /// Day of the last password change, counted from 1970. Never the hash.
+    #[serde(default)]
+    pub password_changed_day: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]

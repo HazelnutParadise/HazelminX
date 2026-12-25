@@ -90,7 +90,8 @@ impl Probe for HostProbe {
                     .await
                     .map(TargetState::Package),
                 Target::User { name } => {
-                    read_accounts(&sysroot).map(|a| TargetState::User(a.user(name.as_str())))
+                    crate::handlers::accounts::user_state(&sysroot, name.as_str())
+                        .map(TargetState::User)
                 }
                 Target::Group { name } => {
                     read_accounts(&sysroot).map(|a| TargetState::Group(a.group(name.as_str())))
@@ -380,6 +381,7 @@ impl Accounts {
             uid: Some(uid),
             gid: Some(gid),
             groups,
+            ..UserState::default()
         }
     }
 

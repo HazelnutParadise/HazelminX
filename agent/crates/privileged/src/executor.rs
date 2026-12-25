@@ -157,6 +157,23 @@ impl Executor for HostExecutor {
                     let kernel = Arc::new(handlers::processes::HostKernel);
                     handlers::processes::control(&sysroot, kernel, process, act).await
                 }
+                Action::AccountList {} => {
+                    handlers::accounts::list(runner, &sysroot, compose.agent_uid).await
+                }
+                Action::AccountInspect { name } => {
+                    handlers::accounts::inspect(runner, &sysroot, compose.agent_uid, name).await
+                }
+                Action::AccountApply { name, uid, act } => {
+                    handlers::accounts::apply::apply(
+                        runner,
+                        &sysroot,
+                        compose.agent_uid,
+                        name,
+                        uid,
+                        act,
+                    )
+                    .await
+                }
                 Action::HostPower { mode } => handlers::power::run(runner, sink, mode).await,
                 Action::EngineInspect {} => handlers::engines::run(runner, &sysroot).await,
                 Action::StorageUsage {} => handlers::storage_usage::run(&sysroot).await,
