@@ -56,6 +56,10 @@
 | 020.3 | 使用者可以看磁碟健康與 SMART，讀不到時明示原因 | 主機管理 | 020.1, 012 | [#157](https://github.com/HazelnutParadise/hazelminx/issues/157) |
 | 020.4 | 維運者可以在主機頁看到主機資訊、硬體卡片與趨勢圖，耗盡狀態會被標出 | 主機管理 | 020.1, 017 | [#158](https://github.com/HazelnutParadise/hazelminx/issues/158) |
 | 021 | 維運者可以搜尋、安裝、更新、移除套件並套用安全更新 | 主機管理 | 019, 012 | [#21](https://github.com/HazelnutParadise/hazelminx/issues/21) |
+| 021.1 | 執行器可以搜尋套件、列出更新與來源，並先算出一次變更會動到什麼 | 主機管理 | 012 | [#288](https://github.com/HazelnutParadise/HazelminX/issues/288) |
+| 021.2 | 執行器可以安裝、更新與移除套件，結果和批准的內容不同就不動手 | 主機管理 | 021.1 | [#289](https://github.com/HazelnutParadise/HazelminX/issues/289) |
+| 021.3 | 維運者可以用 API 查套件，變更要先走計畫，並可以排到維護時段 | 主機管理 | 021.2, 016.1, 008 | [#290](https://github.com/HazelnutParadise/HazelminX/issues/290) |
+| 021.4 | 維運者可以在「更新」頁與主機的「套件」頁完成更新、安裝與移除 | 主機管理 | 021.3, 017 | [#291](https://github.com/HazelnutParadise/HazelminX/issues/291) |
 | 022 | 維運者可以管理 systemd 服務、計時器與其設定檔 | 主機管理 | 012 | [#22](https://github.com/HazelnutParadise/hazelminx/issues/22) |
 | 023 | 維運者可以查看程序並管理 Linux 使用者、群組與 sudo | 主機管理 | 012 | [#23](https://github.com/HazelnutParadise/hazelminx/issues/23) |
 | 024 | 維運者可以管理網路、DNS、主機名稱、時間服務與防火牆 | 主機管理 | 012, 008 | [#24](https://github.com/HazelnutParadise/hazelminx/issues/24) |
