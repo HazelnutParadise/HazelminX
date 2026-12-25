@@ -1101,14 +1101,14 @@ async fn a_process_is_ended_only_while_it_is_the_one_that_was_named() {
         .unwrap_err();
     assert!(gentle.0.try_wait().unwrap().is_none());
 
-    // The priority, as `ps` reads it back.
+    // The priority, as the kernel reads it back.
     let nice = serde_json::json!({"verb": "priority", "nice": 7});
     let r = run_with("nice", all, action(&g["process"], nice))
         .await
         .unwrap();
     assert_eq!(r["nice"], 7);
-    let ps = sh(&format!("ps -o ni= -p {}", gentle.0.id()));
-    assert_eq!(String::from_utf8_lossy(&ps.stdout).trim(), "7");
+    let stat = std::fs::read_to_string(format!("/proc/{}/stat", gentle.0.id())).unwrap();
+    assert_eq!(stat.split(' ').nth(18), Some("7"), "{stat}");
 
     // One that ignores the request is reported as still there.
     let s = find(stubborn.0.id())["process"].clone();
