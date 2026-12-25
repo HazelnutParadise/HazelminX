@@ -823,3 +823,156 @@ async fn unit_actions_do_what_systemd_then_reports() {
         "systemctl stop hzx-u-static.timer hzx-u-full.service; rm -f /etc/systemd/system/hzx-u-* /etc/systemd/system/hazelminx-agent.service; systemctl daemon-reload",
     );
 }
+
+/// Ticket 022.3 against the real systemd: settings are checked before `/etc`
+/// is touched, take effect after a restart, and are kept by the ledger.
+#[tokio::test]
+#[ignore = "changes the host; see the module docs"]
+async fn unit_settings_are_checked_written_and_put_back() {
+    require_disposable_root_host();
+    let base = fresh_root_dir("hazelminx-e2e-unit-config");
+    let unit = "hzx-c-app.service";
+    let dir = "/etc/systemd/system/hzx-c-app.service.d";
+    let own = format!("{dir}/90-hazelminx.conf");
+    let body = "[Unit]\nDescription=hzx config\n[Service]\nExecStart=/bin/sleep infinity\n";
+    sh(&format!("rm -rf {dir}; systemctl stop {unit}; true"));
+    std::fs::write(format!("/etc/systemd/system/{unit}"), body).unwrap();
+    sh(&format!(
+        "chmod 644 /etc/systemd/system/{unit}; ln -sf /etc/systemd/system/{unit} /etc/systemd/system/hzx-c-alias.service
+        systemctl daemon-reload; systemctl start {unit}"
+    ));
+    let show = |p: &str| {
+        String::from_utf8_lossy(&sh(&format!("systemctl show -P {p} {unit}")).stdout)
+            .trim()
+            .to_string()
+    };
+
+    let key = SigningKey::generate(&mut rand::rngs::OsRng);
+    let ledger_dir = base.join("state").join("ledger");
+    let out = Command::new(BIN)
+        .arg("--ledger-dir")
+        .arg(&ledger_dir)
+        .args(["snapshot", "capture"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let ex = Executor::start(&base, &ledger_dir, &key, "c");
+    let n = std::cell::Cell::new(0);
+    let run = async |action: &Action, perms: &[&str], binding: Option<String>| {
+        n.set(n.get() + 1);
+        let mut g = grant(&key, &format!("g-c{}", n.get()), perms);
+        g.binding = binding;
+        g.sign(&key);
+        ex.client
+            .execute(&format!("req-c{}", n.get()), &g, action, |_, _| {})
+            .await
+            .map_err(|e| format!("{e:?}"))
+    };
+    let write = |unit: &str, expected: Option<&str>, content: Option<&str>| -> Action {
+        serde_json::from_value(serde_json::json!({
+            "kind": "unit_config_write", "unit": unit, "expected": expected, "content": content
+        }))
+        .unwrap()
+    };
+    let sha = |s: &str| hazelminx_privileged::ledger::store::sha256_hex(s.as_bytes());
+    let configure = &["host.services.configure"][..];
+    let go = async |a: Action| run(&a, configure, a.binding()).await;
+
+    // The grant must carry the permission and be for exactly this content.
+    let nice5 = "[Service]\nNice=5\n";
+    let a = write(unit, None, Some(nice5));
+    let e = run(
+        &a,
+        &[PERM_HOST_SERVICES_READ, PERM_HOST_SERVICES_MANAGE],
+        a.binding(),
+    )
+    .await
+    .unwrap_err();
+    println!("CONFIG no permission: {e}");
+    assert!(e.contains("Permission"), "{e}");
+    let other = write(unit, None, Some("[Service]\nExecStartPre=/bin/id\n"));
+    let e = run(&a, configure, other.binding()).await.unwrap_err();
+    println!("CONFIG other content's grant: {e}");
+    assert!(!Path::new(dir).exists());
+
+    // What systemd would take with a warning, or not at all.
+    for (bad, want) in [
+        ("[Service]\nNoSuchKey=5\n", "Unknown key"),
+        ("[Service]\nNice=abc\n", "nice priority"),
+        ("[Servce]\nNice=5\n", "Unknown section"),
+        ("nonsense\n", "outside of section"),
+        ("[Service]\nExecStart=\n", "no ExecStart"),
+        (
+            "[Service]\nExecStart=\nExecStart=/no/such\n",
+            "not executable",
+        ),
+    ] {
+        let e = go(write(unit, None, Some(bad))).await.unwrap_err();
+        println!("CONFIG refused: {e}");
+        assert!(e.contains(want) && e.contains("nothing was changed"), "{e}");
+        assert!(!Path::new(dir).exists());
+    }
+
+    // Good settings: loaded, but the running process keeps the old ones.
+    let r = go(a).await.unwrap();
+    println!("CONFIG written: {r}");
+    assert_eq!(std::fs::read_to_string(&own).unwrap(), nice5);
+    assert_eq!(
+        (show("Nice"), show("NeedDaemonReload")),
+        ("5".into(), "no".into())
+    );
+    assert_eq!(show("ActiveState"), "active");
+
+    // Changed by hand since: refused, and the hand's work stays.
+    let hand = "[Service]\nNice=7\n";
+    std::fs::write(&own, hand).unwrap();
+    let nice6 = "[Service]\nNice=6\n";
+    let e = go(write(unit, Some(&sha(nice5)), Some(nice6)))
+        .await
+        .unwrap_err();
+    println!("CONFIG conflict: {e}");
+    assert!(e.contains("changed by somebody else"), "{e}");
+    assert_eq!(std::fs::read_to_string(&own).unwrap(), hand);
+    let read: Action =
+        serde_json::from_value(serde_json::json!({"kind": "unit_config_read", "unit": unit}))
+            .unwrap();
+    let r = go(read).await.unwrap();
+    assert_eq!(r["own"]["content"], hand);
+    assert_eq!(r["files"][0]["content"], body);
+    assert_eq!(r["needsReload"], true, "{r}");
+
+    // The ledger keeps what is replaced, where the answer says it is.
+    let r = go(write(unit, Some(&sha(hand)), Some(nice6)))
+        .await
+        .unwrap();
+    println!("CONFIG replaced: {r}");
+    let backup = r["backupPath"].as_str().unwrap();
+    assert_eq!(std::fs::read_to_string(backup).unwrap(), hand);
+    let r = go(write(unit, Some(&sha(nice6)), None)).await.unwrap();
+    assert!(r["sha256"].is_null());
+    assert!(!Path::new(dir).exists());
+    assert_eq!(show("Nice"), "0");
+    assert_eq!(
+        std::fs::read_to_string(format!("/etc/systemd/system/{unit}")).unwrap(),
+        body
+    );
+
+    for (u, want) in [
+        ("hzx-c-alias.service", "another name"),
+        ("hzx-c-none.service", "no unit"),
+    ] {
+        let e = go(write(u, None, Some(nice5))).await.unwrap_err();
+        println!("CONFIG {u}: {e}");
+        assert!(e.contains(want), "{e}");
+    }
+    let left = sh("ls -d /run/hazelminx-verify-* 2>/dev/null | wc -l");
+    assert_eq!(String::from_utf8_lossy(&left.stdout).trim(), "0");
+    let log = ex.stop();
+    let ledger = std::fs::read_to_string(ledger_dir.join("ledger.jsonl")).unwrap();
+    assert!(ledger.contains(&own), "{ledger}");
+    assert!(!ledger.contains("Nice="), "the ledger holds content: {log}");
+}

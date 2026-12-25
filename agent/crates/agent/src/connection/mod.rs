@@ -920,6 +920,24 @@ fn handle(shared: &Arc<Shared>, msg: Message) -> Vec<Message> {
             });
             vec![]
         }
+        Message::UnitConfigRequest {
+            request_id,
+            grant,
+            unit,
+        } => {
+            let shared = shared.clone();
+            let (request_id, grant, unit) = (request_id.clone(), grant.clone(), unit.clone());
+            tokio::spawn(async move {
+                let answer =
+                    crate::units::answer_config(&shared.privileged, request_id, grant, unit).await;
+                if let Message::UnitsUnavailable { code, message, .. } = &answer {
+                    warn!(%code, %message, "cannot read a unit's settings for the core");
+                }
+                shared.outbox.lock().unwrap().push(answer);
+                shared.changed.notify_one();
+            });
+            vec![]
+        }
         Message::CertificateRenew {
             request_id,
             certificate,
@@ -1018,11 +1036,12 @@ fn spawn_action(shared: Arc<Shared>, ticket: RunTicket) {
                 |_| {},
             )
             .await
-        } else if ticket.action == crate::units::NAME {
+        } else if ticket.action == crate::units::NAME || ticket.action == crate::units::CONFIG {
             crate::units::run(
                 &shared.privileged,
                 &ticket.request_id,
                 &ticket.job_id,
+                &ticket.action,
                 &ticket.params,
             )
             .await

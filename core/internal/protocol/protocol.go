@@ -64,7 +64,9 @@ const (
 	// the container engines on the host (ticket 039.1).
 	CapHostEngines = "host.engines"
 	// CapHostUnits: units_request / units_report / units_unavailable, the
-	// systemd services and timers on the host (ticket 022).
+	// systemd services and timers on the host (ticket 022). Version 2 adds
+	// unit_config_request / unit_config_report, one unit's settings files
+	// (ticket 022.3).
 	CapHostUnits = "host.units"
 )
 
@@ -158,6 +160,8 @@ const (
 	TypeUnitsRequest         = "units_request"
 	TypeUnitsReport          = "units_report"
 	TypeUnitsUnavailable     = "units_unavailable"
+	TypeUnitConfigRequest    = "unit_config_request"
+	TypeUnitConfigReport     = "unit_config_report"
 )
 
 // Durable event kinds.
@@ -492,6 +496,8 @@ var sessionTypes = map[string]func() any{
 	TypeUnitsRequest:         func() any { return &UnitsRequest{} },
 	TypeUnitsReport:          func() any { return &UnitsReport{} },
 	TypeUnitsUnavailable:     func() any { return &UnitsUnavailable{} },
+	TypeUnitConfigRequest:    func() any { return &UnitConfigRequest{} },
+	TypeUnitConfigReport:     func() any { return &UnitConfigReport{} },
 }
 
 func decode(data []byte, types map[string]func() any, strict bool) (any, error) {

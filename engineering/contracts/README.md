@@ -152,7 +152,9 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `engines_unavailable` | Agent→Core | 拿不到報告：`requestId`、`code`（`EXECUTOR_UNREACHABLE`、`EXECUTOR_REFUSED`、`INSPECT_FAILED`）、`message` |
 | `units_request` | Core→Agent | 要 systemd 的服務與計時器：`requestId`、`grant`（帶 `host.services.read`）、選填的 `unit`（只問一個單元，不問就整個省略，不寫 `null`），見下方「systemd 單元」 |
 | `units_report` | Agent→Core | 執行器的讀取結果：`requestId`、`report` |
-| `units_unavailable` | Agent→Core | 拿不到讀取結果：`requestId`、`code`（同 `storage_usage_unavailable`）、`message` |
+| `units_unavailable` | Agent→Core | 拿不到讀取結果：`requestId`、`code`（同 `storage_usage_unavailable`）、`message`。`unit_config_request` 拿不到時也回這個 |
+| `unit_config_request` | Core→Agent | 要一個單元的設定檔內容：`requestId`、`grant`（帶 `host.services.configure`）、`unit` |
+| `unit_config_report` | Agent→Core | 執行器讀到的設定檔：`requestId`、`report`。內容可能有密碼，兩邊都不寫進日誌 |
 
 ### 能力
 
@@ -172,8 +174,9 @@ Agent 主動連到 Core 的 Agent 入口（預設 `:9801`，路徑 `/agent/v1/co
 | `compose.deploy` | 1 | 步驟動作：寫入修訂版並執行 `docker compose up --wait`。參數同 `compose.check` |
 | `compose.restore` | 1 | 步驟動作：把 Compose 專案帶回主機之前部署過的修訂版（失敗部署的回滾）。參數見下方「Compose 部署」 |
 | `host.power` | 1 | 步驟動作：把重新開機或關機交給執行器的 `host_power`。參數只有 `grant` 與 `mode`（`reboot` 或 `poweroff`）；步驟資源是 `{kind: "host", id: "self"}`；授權要列 `host.power` 並綁定模式（決策 0042）。結果 `{mode, requested: true}` 只表示 systemd 接受了要求。執行器接了要求卻沒回覆就斷線時，步驟以 `EXECUTOR_WENT_AWAY` 失敗，Core 把它當成主機正在關機，等之後的回報 |
-| `host.units` | 1 | `units_request`、`units_report`、`units_unavailable`。Agent 宣告時 Core 才送 `units_request` |
+| `host.units` | 2 | `units_request`、`units_report`、`units_unavailable`。Agent 宣告時 Core 才送 `units_request`。第 2 版多了 `unit_config_request` 與 `unit_config_report`，宣告第 1 版的 Agent 不會收到 |
 | `host.unit` | 1 | 步驟動作：對一個 systemd 單元做一個動作，交給執行器的 `unit_control`。參數只有 `grant`、`unit` 與 `verb`（`start`、`stop`、`restart`、`reload`、`enable`、`disable`）；步驟資源是 `{kind: "systemd-unit", id: <單元名>}`；授權要列 `host.services.manage` 並綁定單元與動作。結果是動作後的 `activeState`、`subState`、`unitFileState` |
+| `host.unit-config` | 1 | 步驟動作：寫入或移除 HazelminX 為一個單元加的設定檔，交給執行器的 `unit_config_write`。參數是 `grant`、`unit`、`expected`（原檔的 SHA-256，原本沒有檔案就是 `null`）與 `content`（整份新內容，移除就是 `null`），四個都要有。步驟資源和 `host.unit` 相同，所以同一個單元不會同時跑兩種工作。授權要列 `host.services.configure`，並綁定單元、原檔雜湊與新內容雜湊。結果有 `path`、`sha256`、`previousSha256`、`backupPath`、`activeState` |
 
 Core 派送前先比對能力；Agent 沒宣告或版本較低的動作，Core 不送出，直接讓步驟失敗為 `CAPABILITY_UNSUPPORTED`。Agent 收到未宣告的動作、多餘參數欄位、別的節點、已過期、控制世代倒退或碰到工作沒保留的資源的步驟，一律回 `step_rejected`，不執行。
 
@@ -311,6 +314,13 @@ hazelminx-grant-v1
 - `alsoStops` 是停掉這個單元時會一起停的執行中單元，包含間接的。`carriesPlatform` 為 true 表示 HazelminX 靠這個單元連到主機，執行器會拒絕停止或重啟它。
 - `nextRun` 與 `lastRun` 是 systemd 寫的文字（UTC），沒有就是 `null`。
 - 給人看的讀取，Core 對每台主機同時最多送 2 個，其餘排隊，最久 20 秒，之後回 `BUSY`。執行器全機同時只做 8 個動作，不限制的話，只有讀取權的帳號可以讓部署一直等。工作完成後的核對不受這個限制。
+
+單元的設定檔（`UnitConfig`，樣本 `unit_config_request.json`、`unit_config_report.json`）：
+
+- HazelminX 只寫一個檔案：`/etc/systemd/system/<單元名>.d/90-hazelminx.conf`，路徑在 `ownPath`，目前的內容在 `own`，沒有就是 `null`。`files` 是套件的單元檔和別人加的設定檔，只供閱讀。
+- `content` 是 `null` 表示不是文字或太長。`refusal` 有值時不能從這裡改，例如這個名字是別名，或單元屬於 HazelminX 自己。`needsReload` 是 true 表示磁碟上的檔案改過，systemd 還沒重讀。
+- Core 會用 `sha256` 核對每份 `content`，對不上就記為 `INVALID_REPORT`。
+- 新內容由 Core 加密存成草稿。變更計畫、工作與稽核只寫草稿編號，不寫內容。計畫逐行列出差異，`Environment=` 與 `SetCredential=` 只列名稱，不列值。
 
 ### 容器引擎
 

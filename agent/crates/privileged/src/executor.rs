@@ -113,6 +113,18 @@ impl Executor for HostExecutor {
                 Action::UnitControl { unit, verb } => {
                     handlers::units::control(runner, &sysroot, sink, unit, verb).await
                 }
+                Action::UnitConfigRead { unit } => {
+                    handlers::unit_config::read(runner, &sysroot, unit).await
+                }
+                Action::UnitConfigWrite {
+                    unit,
+                    expected,
+                    content,
+                } => {
+                    let backups = ledger.map(|l| l.backup_dir());
+                    handlers::unit_config::write(runner, &sysroot, backups, unit, expected, content)
+                        .await
+                }
                 Action::HostPower { mode } => handlers::power::run(runner, sink, mode).await,
                 Action::EngineInspect {} => handlers::engines::run(runner, &sysroot).await,
                 Action::StorageUsage {} => handlers::storage_usage::run(&sysroot).await,

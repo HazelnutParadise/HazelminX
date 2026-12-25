@@ -470,6 +470,19 @@ pub enum Message {
         request_id: String,
         report: Box<units::UnitReport>,
     },
+    /// Core asks for the files one unit's settings come from; the agent passes
+    /// `grant` to the privileged executor's `unit_config_read`. Needs
+    /// `host.units` v2; refusals come as `units_unavailable`.
+    UnitConfigRequest {
+        request_id: String,
+        grant: ExecutorGrant,
+        unit: String,
+    },
+    /// The executor's reading, unchanged. It can hold secrets.
+    UnitConfigReport {
+        request_id: String,
+        report: Box<units::UnitConfig>,
+    },
     /// The agent could not get a reading. Codes are those of
     /// `storage_usage_unavailable`.
     UnitsUnavailable {
@@ -594,6 +607,8 @@ const SESSION_TYPES: &[&str] = &[
     "engines_unavailable",
     "units_request",
     "units_report",
+    "unit_config_request",
+    "unit_config_report",
     "units_unavailable",
 ];
 

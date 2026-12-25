@@ -10,6 +10,7 @@
 use crate::compose_manifest::{
     ComposeManifest, ComposeProjectName, EnvironmentId, RevisionId, Sha256Hex,
 };
+use crate::handlers::unit_config::{self, UnitSettings};
 use crate::handlers::units::UnitVerb;
 use crate::ledger::entry::{ChangeKind, Target};
 use crate::ledger::recorder::{Declared, LedgerDecl};
@@ -21,6 +22,9 @@ pub const PERM_HOST_INFO_READ: &str = "host.info.read";
 pub const PERM_HOST_PACKAGES_READ: &str = "host.packages.read";
 pub const PERM_HOST_SERVICES_READ: &str = "host.services.read";
 pub const PERM_HOST_SERVICES_MANAGE: &str = "host.services.manage";
+/// Reading and changing unit settings. Its own permission: whoever can set
+/// `ExecStart=` can run any program as root (ticket 022.3).
+pub const PERM_HOST_SERVICES_CONFIGURE: &str = "host.services.configure";
 pub const PERM_HOST_LEDGER_READ: &str = "host.ledger.read";
 pub const PERM_HOST_ENGINES_READ: &str = "host.engines.read";
 pub const PERM_HOST_STORAGE_READ: &str = "host.storage.read";
@@ -88,6 +92,18 @@ pub enum Action {
         unit: RestartableUnit,
         verb: UnitVerb,
     },
+    /// The files a unit's settings come from, with their content.
+    UnitConfigRead { unit: RestartableUnit },
+    /// Writes, or without `content` removes, HazelminX's own drop-in for one
+    /// unit. `expected` is the digest of the drop-in the change was made
+    /// from; without it there must be no drop-in.
+    UnitConfigWrite {
+        unit: RestartableUnit,
+        #[serde(default)]
+        expected: Option<Sha256Hex>,
+        #[serde(default)]
+        content: Option<UnitSettings>,
+    },
     /// Raw host-ledger lines after `after_seq`, for Core's copy (55.1).
     LedgerExport {
         after_seq: u64,
@@ -137,6 +153,8 @@ impl Action {
         "unit_list",
         "unit_inspect",
         "unit_control",
+        "unit_config_read",
+        "unit_config_write",
         "ledger_export",
         "engine_inspect",
         "storage_usage",
@@ -155,6 +173,8 @@ impl Action {
             Action::UnitList {} => "unit_list",
             Action::UnitInspect { .. } => "unit_inspect",
             Action::UnitControl { .. } => "unit_control",
+            Action::UnitConfigRead { .. } => "unit_config_read",
+            Action::UnitConfigWrite { .. } => "unit_config_write",
             Action::LedgerExport { .. } => "ledger_export",
             Action::EngineInspect {} => "engine_inspect",
             Action::StorageUsage {} => "storage_usage",
@@ -175,6 +195,7 @@ impl Action {
             | Action::ListPackageUpdates {}
             | Action::UnitList {}
             | Action::UnitInspect { .. }
+            | Action::UnitConfigRead { .. }
             | Action::LedgerExport { .. }
             | Action::EngineInspect {}
             | Action::StorageUsage {}
@@ -251,6 +272,33 @@ impl Action {
                     UnitVerb::Disable => ChangeKind::Disable,
                 },
             }]),
+            Action::UnitConfigWrite {
+                unit,
+                expected,
+                content,
+            } => {
+                let path = |p: String| Target::Path {
+                    path: HostPath::try_from(p).expect("a unit name makes a valid host path"),
+                };
+                LedgerDecl::Changes(vec![
+                    Declared {
+                        target: path(unit_config::drop_in_dir(unit)),
+                        change: if content.is_some() {
+                            ChangeKind::Create
+                        } else {
+                            ChangeKind::Delete
+                        },
+                    },
+                    Declared {
+                        target: path(unit_config::drop_in_path(unit)),
+                        change: match (expected, content) {
+                            (_, None) => ChangeKind::Delete,
+                            (None, Some(_)) => ChangeKind::Create,
+                            (Some(_), Some(_)) => ChangeKind::Modify,
+                        },
+                    },
+                ])
+            }
             Action::RestartService { unit } => LedgerDecl::Changes(vec![Declared {
                 target: Target::SystemdUnit {
                     unit: unit.unit().clone(),
@@ -284,6 +332,22 @@ impl Action {
                 let text = format!("{}:{}:{}", self.kind(), verb.verb(), unit.as_str());
                 Some(hex::encode(Sha256::digest(text.as_bytes())))
             }
+            // Bound to the unit, what the drop-in was and what it becomes.
+            Action::UnitConfigWrite {
+                unit,
+                expected,
+                content,
+            } => {
+                let was = expected.as_ref().map_or("none", |s| s.as_str());
+                let becomes = content.as_ref().map(|c| c.sha256());
+                let text = format!(
+                    "{}:{}:{was}:{}",
+                    self.kind(),
+                    unit.as_str(),
+                    becomes.as_deref().unwrap_or("none")
+                );
+                Some(hex::encode(Sha256::digest(text.as_bytes())))
+            }
             _ => None,
         }
     }
@@ -300,6 +364,7 @@ impl Action {
             "list_package_updates" => Some(PERM_HOST_PACKAGES_READ),
             "restart_service" | "unit_control" => Some(PERM_HOST_SERVICES_MANAGE),
             "unit_list" | "unit_inspect" => Some(PERM_HOST_SERVICES_READ),
+            "unit_config_read" | "unit_config_write" => Some(PERM_HOST_SERVICES_CONFIGURE),
             "ledger_export" => Some(PERM_HOST_LEDGER_READ),
             "engine_inspect" => Some(PERM_HOST_ENGINES_READ),
             "storage_usage" | "disk_health" => Some(PERM_HOST_STORAGE_READ),
@@ -374,6 +439,59 @@ mod tests {
             let a: Action = serde_json::from_value(v).unwrap();
             assert_eq!(a.required_permission(), PERM_HOST_SERVICES_READ);
             assert_eq!(a.ledger_decl(), LedgerDecl::ReadOnly);
+        }
+    }
+
+    #[test]
+    fn a_unit_config_grant_is_for_one_content_over_one_state() {
+        let of = |v: serde_json::Value| serde_json::from_value::<Action>(v);
+        let write = |unit: &str, expected: Option<String>, content: Option<&str>| {
+            of(
+                json!({"kind": "unit_config_write", "unit": unit, "expected": expected,
+                "content": content}),
+            )
+        };
+        let nice = "[Service]\nNice=5\n";
+        let a = write("nginx.service", None, Some(nice)).unwrap();
+        // Core's hostunits.ConfigBinding gives the same value.
+        let text = format!(
+            "unit_config_write:nginx.service:none:{}",
+            hex::encode(Sha256::digest(nice.as_bytes()))
+        );
+        assert_eq!(
+            a.binding().unwrap(),
+            hex::encode(Sha256::digest(text.as_bytes()))
+        );
+        for other in [
+            write("ssh.service", None, Some(nice)),
+            write("nginx.service", Some("a".repeat(64)), Some(nice)),
+            write("nginx.service", None, Some("[Service]\nNice=6\n")),
+            write("nginx.service", None, None),
+        ] {
+            assert_ne!(a.binding(), other.unwrap().binding());
+        }
+        // Managing or listing services does not carry it.
+        for kind in ["unit_config_read", "unit_config_write"] {
+            assert_eq!(
+                Action::permission_for_kind(kind),
+                Some(PERM_HOST_SERVICES_CONFIGURE)
+            );
+        }
+        let long = "#".repeat(unit_config::MAX_SETTINGS + 1);
+        for bad in [
+            write("systemd-poweroff.service", None, Some(nice)),
+            write("reboot.target", None, Some(nice)),
+            write("../x.service", None, Some(nice)),
+            write("nginx.service", None, Some("[Service]\nNice=5\u{0}\n")),
+            write("nginx.service", None, Some("[Service]\nNice=5\u{1b}[0m\n")),
+            write("nginx.service", None, Some(" \n")),
+            write("nginx.service", None, Some(&long)),
+            write("nginx.service", Some("zz".into()), Some(nice)),
+            of(
+                json!({"kind": "unit_config_write", "unit": "a.service", "content": nice, "path": "/etc/x"}),
+            ),
+        ] {
+            assert!(bad.is_err());
         }
     }
 

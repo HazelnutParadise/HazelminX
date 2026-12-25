@@ -20,6 +20,7 @@ import (
 type unitsHub struct {
 	asked atomic.Int32
 	err   error
+	own   atomic.Pointer[protocol.UnitFile]
 }
 
 func (h *unitsHub) RequestUnits(_ context.Context, _ string, _ protocol.ExecutorGrant, unit string) (*protocol.UnitReport, error) {
@@ -32,6 +33,14 @@ func (h *unitsHub) RequestUnits(_ context.Context, _ string, _ protocol.Executor
 		r.Dependencies = &protocol.UnitDependencies{AlsoStops: []string{"shop.service"}}
 	}
 	return r, nil
+}
+
+func (h *unitsHub) RequestUnitConfig(_ context.Context, _ string, _ protocol.ExecutorGrant, unit string) (*protocol.UnitConfig, error) {
+	h.asked.Add(1)
+	if h.err != nil {
+		return nil, h.err
+	}
+	return &protocol.UnitConfig{CollectedAt: time.Now().UTC(), Unit: unit, Files: []protocol.UnitFile{}, OwnPath: "/etc/systemd/system/" + unit + ".d/90-hazelminx.conf", Own: h.own.Load()}, nil
 }
 
 type unitsGrants struct{ powerTestGrants }

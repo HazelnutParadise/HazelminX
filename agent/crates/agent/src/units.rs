@@ -7,13 +7,15 @@ use hazelminx_privileged::action::Action;
 use hazelminx_privileged::client::{Client, ClientError};
 use hazelminx_privileged::grant::Grant;
 use hazelminx_privileged::protocol::ErrorCode;
-use hazelminx_protocol::units::UnitReport;
+use hazelminx_protocol::units::{UnitConfig, UnitReport};
 use hazelminx_protocol::{
     ExecutorGrant, Message, Resource, StepFailure, storage_usage_unavailable_code as code,
 };
 use serde_json::{Map, Value, json};
 
 pub const NAME: &str = "host.unit";
+/// Writes or removes HazelminX's drop-in for one unit (ticket 022.3).
+pub const CONFIG: &str = "host.unit-config";
 pub const RESOURCE_KIND: &str = "systemd-unit";
 
 fn grant_of(g: Value) -> Result<Grant, String> {
@@ -41,20 +43,51 @@ pub async fn answer(
     }
 }
 
+/// The answer to one `unit_config_request`. Nothing of it is logged: the
+/// files can hold secrets.
+pub async fn answer_config(
+    client: &Client,
+    request_id: String,
+    grant: ExecutorGrant,
+    unit: String,
+) -> Message {
+    let action = json!({"kind": "unit_config_read", "unit": unit});
+    match ask::<UnitConfig>(client, &request_id, grant, action).await {
+        Ok(report) => Message::UnitConfigReport {
+            request_id,
+            report: Box::new(report),
+        },
+        Err((code, message)) => Message::UnitsUnavailable {
+            request_id,
+            code: code.to_string(),
+            message,
+        },
+    }
+}
+
 async fn read(
     client: &Client,
     request_id: &str,
     grant: ExecutorGrant,
     unit: Option<String>,
 ) -> Result<UnitReport, (&'static str, String)> {
-    let grant = serde_json::to_value(&grant)
-        .map_err(|e| e.to_string())
-        .and_then(grant_of)
-        .map_err(|e| (code::EXECUTOR_REFUSED, e))?;
     let action = match unit {
         None => json!({"kind": "unit_list"}),
         Some(u) => json!({"kind": "unit_inspect", "unit": u}),
     };
+    ask(client, request_id, grant, action).await
+}
+
+async fn ask<T: serde::de::DeserializeOwned>(
+    client: &Client,
+    request_id: &str,
+    grant: ExecutorGrant,
+    action: Value,
+) -> Result<T, (&'static str, String)> {
+    let grant = serde_json::to_value(&grant)
+        .map_err(|e| e.to_string())
+        .and_then(grant_of)
+        .map_err(|e| (code::EXECUTOR_REFUSED, e))?;
     let action: Action =
         serde_json::from_value(action).map_err(|e| (code::EXECUTOR_REFUSED, e.to_string()))?;
     let value = client
@@ -129,6 +162,27 @@ pub fn validate(p: &Map<String, Value>) -> Result<(), String> {
     parse(p).map(|_| ())
 }
 
+/// `expected` and `content` must be there, `null` when there is none: a
+/// missing `content` must not read as "remove".
+fn parse_config(p: &Map<String, Value>) -> Result<Params, String> {
+    if let Some(k) = p
+        .keys()
+        .find(|k| !matches!(k.as_str(), "grant" | "unit" | "expected" | "content"))
+    {
+        return Err(format!("unknown param {k:?}"));
+    }
+    let get = |k: &str| p.get(k).cloned().ok_or(format!("{k} is missing"));
+    let grant = grant_of(get("grant")?)?;
+    let action = json!({"kind": "unit_config_write", "unit": get("unit")?,
+        "expected": get("expected")?, "content": get("content")?});
+    let action = serde_json::from_value(action).map_err(|e| e.to_string())?;
+    Ok(Params { grant, action })
+}
+
+pub fn validate_config(p: &Map<String, Value>) -> Result<(), String> {
+    parse_config(p).map(|_| ())
+}
+
 pub fn touches(p: &Map<String, Value>) -> Vec<Resource> {
     vec![Resource {
         kind: RESOURCE_KIND.into(),
@@ -144,6 +198,7 @@ pub async fn run(
     client: &Client,
     request_id: &str,
     job_id: &str,
+    name: &str,
     params: &Map<String, Value>,
 ) -> Result<Value, StepFailure> {
     let fail = |code: String, summary: String| StepFailure {
@@ -151,7 +206,12 @@ pub async fn run(
         summary,
         retryable: false,
     };
-    let p = parse(params).map_err(|e| fail("INVALID_PARAMS".into(), e))?;
+    let p = if name == CONFIG {
+        parse_config(params)
+    } else {
+        parse(params)
+    }
+    .map_err(|e| fail("INVALID_PARAMS".into(), e))?;
     client
         .execute_for_job(request_id, Some(job_id), &p.grant, &p.action, |_, _| {})
         .await
@@ -185,8 +245,43 @@ pub fn sample_params() -> Map<String, Value> {
 }
 
 #[cfg(test)]
+pub fn sample_config_params() -> Map<String, Value> {
+    json!({"grant": crate::compose::sample_params()["grant"].clone(), "unit": "nginx.service",
+        "expected": null, "content": "[Service]\nNice=5\n"})
+    .as_object()
+    .cloned()
+    .unwrap()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settings_of_one_unit_and_nothing_else() {
+        assert!(validate_config(&sample_config_params()).is_ok());
+        assert_eq!(touches(&sample_config_params())[0].id, "nginx.service");
+        for (k, v, ok) in [
+            ("content", json!(null), true),
+            ("expected", json!("a".repeat(64)), true),
+            ("expected", json!("abc"), false),
+            ("content", json!(""), false),
+            ("content", json!("x\u{1b}[0m"), false),
+            ("unit", json!("reboot.target"), false),
+            ("unit", json!("../a.service"), false),
+            ("path", json!("/etc/passwd"), false),
+        ] {
+            let mut p = sample_config_params();
+            p.insert(k.into(), v.clone());
+            assert_eq!(validate_config(&p).is_ok(), ok, "{k} {v}");
+        }
+        // A forgotten content is not a removal.
+        for k in ["grant", "unit", "expected", "content"] {
+            let mut p = sample_config_params();
+            p.remove(k);
+            assert!(validate_config(&p).is_err(), "without {k}");
+        }
+    }
     use hazelminx_protocol::units::Unit;
     use time::OffsetDateTime;
 
@@ -265,7 +360,18 @@ mod tests {
                 other => panic!("{other:?}"),
             }
         }
-        let e = run(&client, "r", "j", &sample_params()).await.unwrap_err();
-        assert_eq!(e.code, "EXECUTOR_UNREACHABLE");
+        for (unit, want) in [
+            ("nginx.service", "EXECUTOR_UNREACHABLE"),
+            ("reboot.target", "EXECUTOR_REFUSED"),
+        ] {
+            match answer_config(&client, "r1".into(), grant.clone(), unit.into()).await {
+                Message::UnitsUnavailable { code, .. } => assert_eq!(code, want),
+                other => panic!("{other:?}"),
+            }
+        }
+        for (name, p) in [(NAME, sample_params()), (CONFIG, sample_config_params())] {
+            let e = run(&client, "r", "j", name, &p).await.unwrap_err();
+            assert_eq!(e.code, "EXECUTOR_UNREACHABLE");
+        }
     }
 }
