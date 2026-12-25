@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Notice } from "../../auth/parts";
-import { StatusPill } from "../../components/StatusPill";
+import { StatusLabel } from "../../components/StatusLabel";
 import { UntrustedName } from "../../components/UntrustedText";
 import { at } from "../status";
 import type { HostUnit, ReadFailure } from "./api";
@@ -10,7 +10,7 @@ export function UnitStatus({ unit }: { unit: HostUnit }) {
   const { t } = useTranslation();
   const s = unitState(unit);
   const text = t(`nodes.system.state.${s.key}`, { defaultValue: unit.activeState });
-  return s.tone ? <StatusPill tone={s.tone}>{text}</StatusPill> : <span className="hx-muted">{text}</span>;
+  return <StatusLabel tone={s.tone}>{text}</StatusLabel>;
 }
 
 /** The host answered nothing this time: why, when, and what the host's side said. */

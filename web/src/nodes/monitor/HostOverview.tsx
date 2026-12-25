@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { Notice } from "../../auth/parts";
-import { StatusPill } from "../../components/StatusPill";
+import { StatusLabel } from "../../components/StatusLabel";
 import { formatRelative } from "../../lib/time";
 import { activeLocale } from "../../i18n";
 import { useNow } from "../../shell/useNow";
@@ -85,7 +85,7 @@ function Freshness({ latest: l, offline, error }: { latest?: LatestMetrics; offl
   const ago = formatRelative(l.receivedAt ?? undefined, now, activeLocale(), t("nodes.justNow"));
   return (
     <div className="hx-mon-fresh">
-      {l.stale && !offline && <StatusPill tone="warn">{t("nodes.monitor.stale")}</StatusPill>}
+      {l.stale && !offline && <StatusLabel tone="warn">{t("nodes.monitor.stale")}</StatusLabel>}
       <span className="hx-note">
         {l.stale
           ? t("nodes.monitor.lastObserved", { time: at(l.collectedAt), ago })
@@ -367,8 +367,8 @@ function Hardware({
           ),
         flag: (
           <>
-            {f.readOnly && <StatusPill tone="warn">{t("nodes.monitor.readOnly")}</StatusPill>}
-            {st?.inodesExhausted && <StatusPill tone="danger">{t("nodes.monitor.inodesFull")}</StatusPill>}
+            {f.readOnly && <StatusLabel tone="warn">{t("nodes.monitor.readOnly")}</StatusLabel>}
+            {st?.inodesExhausted && <StatusLabel tone="danger">{t("nodes.monitor.inodesFull")}</StatusLabel>}
           </>
         ),
       };

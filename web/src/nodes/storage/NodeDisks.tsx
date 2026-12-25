@@ -5,7 +5,7 @@ import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "../../auth/parts";
-import { StatusPill, type StatusTone } from "../../components/StatusPill";
+import { StatusLabel, type StatusTone } from "../../components/StatusLabel";
 import { activeLocale } from "../../i18n";
 import { formatRelative } from "../../lib/time";
 import { useNow } from "../../shell/useNow";
@@ -114,12 +114,12 @@ function Freshness({ view: v }: { view: StorageView }) {
           : t("nodes.disks.usageNever")}
       </span>
       {v.usageError && (
-        <StatusPill tone="warn">
+        <StatusLabel tone="warn">
           {t(`nodes.disks.usageError.${v.usageError.code}`, {
             defaultValue: t("nodes.disks.usageError.other"),
             time: ago(v.usageError.at),
           })}
-        </StatusPill>
+        </StatusLabel>
       )}
     </div>
   );
@@ -221,7 +221,7 @@ const HEALTH_TONE: Record<string, StatusTone> = {
   ok: "ok",
   warning: "warn",
   failing: "danger",
-  unsupported: "info",
+  unsupported: "off",
   unreadable: "warn",
 };
 
@@ -242,7 +242,7 @@ function healthFindings(t: TFunction, h: DiskHealth): string[] {
 }
 
 /**
- * One disk's health (ticket 020.3): the verdict as a pill and, when it is not plainly healthy, the reason in
+ * One disk's health (ticket 020.3): its verdict and, when it is not plainly healthy, the reason in
  * a short line under it. A disk nothing has been read for says 尚未讀取, never 健康.
  */
 function HealthCell({ health: h }: { health: DiskHealth }) {
@@ -254,7 +254,7 @@ function HealthCell({ health: h }: { health: DiskHealth }) {
   const findings = readable ? healthFindings(t, h) : [];
   return (
     <div className="hx-disk-health">
-      <StatusPill tone={tone}>{t(`nodes.disks.health.${h.state}`)}</StatusPill>
+      <StatusLabel tone={tone}>{t(`nodes.disks.health.${h.state}`)}</StatusLabel>
       {h.state !== "ok" && (
         <span className="hx-note" title={h.reason || undefined}>
           {findings.length > 0 ? (
@@ -413,7 +413,7 @@ function MountsPanel({ view: v }: { view: StorageView }) {
       title={t("nodes.disks.mountsTitle", { count: mounts.length })}
       extra={
         conflicts ? (
-          <StatusPill tone="warn">{t("nodes.disks.conflictCount", { count: conflicts })}</StatusPill>
+          <StatusLabel tone="warn">{t("nodes.disks.conflictCount", { count: conflicts })}</StatusLabel>
         ) : undefined
       }
     >
@@ -473,7 +473,7 @@ function MountsPanel({ view: v }: { view: StorageView }) {
                       )}
                     </Table.Cell>
                     <Table.Cell>
-                      <StatusPill tone={BOOT_TONE[boot]}>{t(`nodes.disks.boot.${boot}`)}</StatusPill>
+                      <StatusLabel tone={BOOT_TONE[boot]}>{t(`nodes.disks.boot.${boot}`)}</StatusLabel>
                     </Table.Cell>
                     <Table.Cell className="hx-disk-c5 hx-mono hx-disk-nowrap">
                       {cs.length ? (
@@ -502,7 +502,7 @@ function MountsPanel({ view: v }: { view: StorageView }) {
                     </Table.Cell>
                     <Table.Cell className="hx-mono">{bytes(s.sizeBytes) ?? <NotProvided />}</Table.Cell>
                     <Table.Cell>
-                      <StatusPill tone={BOOT_TONE[boot]}>{t(`nodes.disks.swapBoot.${boot}`)}</StatusPill>
+                      <StatusLabel tone={BOOT_TONE[boot]}>{t(`nodes.disks.swapBoot.${boot}`)}</StatusLabel>
                     </Table.Cell>
                     <Table.Cell className="hx-disk-c5 hx-mono hx-disk-nowrap">
                       {cs.length ? (
@@ -548,9 +548,9 @@ function Alerts({ mount: m }: { mount: MountView }) {
   return (
     <span className="hx-disk-alerts">
       {list.map((a) => (
-        <StatusPill key={a.kind} tone={a.level === "critical" ? "danger" : "warn"}>
+        <StatusLabel key={a.kind} tone={a.level === "critical" ? "danger" : "warn"}>
           {alertText(a, m, t)}
-        </StatusPill>
+        </StatusLabel>
       ))}
     </span>
   );
@@ -708,7 +708,7 @@ function UsageState({
   return (
     <>
       <p className="hx-note">
-        <StatusPill tone="warn">{t("nodes.disks.state.partial")}</StatusPill>{" "}
+        <StatusLabel tone="warn">{t("nodes.disks.state.partial")}</StatusLabel>{" "}
         {dirs > 0 ? t("nodes.disks.state.unreadableDirs", { count: dirs }) : t("nodes.disks.state.limit")} ·{" "}
         {t("nodes.disks.state.measured", { time: when })}
       </p>

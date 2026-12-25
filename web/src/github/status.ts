@@ -1,4 +1,4 @@
-import type { StatusTone } from "../components/StatusPill";
+import type { StatusTone } from "../components/StatusLabel";
 import { parseRfc3339 } from "../lib/time";
 import { INVENTORY, KIND, STATE, type Connection, type SyncStatus } from "./api";
 
@@ -25,7 +25,7 @@ export const STATUS_TONE: Record<ConnectionStatus, StatusTone> = {
   active: "ok",
   expiring: "warn",
   expired: "danger",
-  disabled: "info",
+  disabled: "off",
   needsReauth: "danger",
 };
 
@@ -105,8 +105,8 @@ export function syncView(s: SyncStatus | undefined): SyncView {
 }
 
 export const SYNC_TONE: Record<SyncView, StatusTone> = {
-  never: "info",
-  syncing: "info",
+  never: "off",
+  syncing: "run",
   complete: "ok",
   partial: "warn",
   rateLimited: "warn",

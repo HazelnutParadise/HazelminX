@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "../auth/parts";
-import { StatusPill, type StatusTone } from "../components/StatusPill";
+import { StatusLabel, type StatusTone } from "../components/StatusLabel";
 import { GuardedButton, Panel, When } from "../projects/parts";
 import {
   APP_CAPABILITIES,
@@ -336,8 +336,8 @@ function ManualApp({ onClose }: { onClose: () => void }) {
 const CALLBACK_TONE: Record<string, StatusTone> = { configured: "ok", "not-configured": "warn" };
 const WEBHOOK_TONE: Record<string, StatusTone> = {
   delivered: "ok",
-  "no-deliveries": "info",
-  "not-configured": "info",
+  "no-deliveries": "off",
+  "not-configured": "off",
   failing: "danger",
   unknown: "warn",
 };
@@ -356,9 +356,9 @@ function ReachabilityDialog({ app, onClose }: { app: GitHubApp; onClose: () => v
           <>
             <section className="hx-gh-card" aria-labelledby="hx-gh-reach-cb">
               <h3 id="hx-gh-reach-cb">{t("github.reach.callback")}</h3>
-              <StatusPill tone={CALLBACK_TONE[data.browserCallback.status] ?? "info"}>
+              <StatusLabel tone={CALLBACK_TONE[data.browserCallback.status] ?? "info"}>
                 {t(`github.reach.cb.${data.browserCallback.status}`, { defaultValue: data.browserCallback.status })}
-              </StatusPill>
+              </StatusLabel>
               {data.browserCallback.callbackUrl && (
                 <p className="hx-mono hx-gh-sub">{data.browserCallback.callbackUrl}</p>
               )}
@@ -369,9 +369,9 @@ function ReachabilityDialog({ app, onClose }: { app: GitHubApp; onClose: () => v
             </section>
             <section className="hx-gh-card" aria-labelledby="hx-gh-reach-wh">
               <h3 id="hx-gh-reach-wh">{t("github.reach.webhook")}</h3>
-              <StatusPill tone={WEBHOOK_TONE[data.webhook.status] ?? "info"}>
+              <StatusLabel tone={WEBHOOK_TONE[data.webhook.status] ?? "info"}>
                 {t(`github.reach.wh.${data.webhook.status}`, { defaultValue: data.webhook.status })}
-              </StatusPill>
+              </StatusLabel>
               {data.webhook.url && <p className="hx-mono hx-gh-sub">{data.webhook.url}</p>}
               {data.webhook.lastDelivery && (
                 <p className="hx-gh-sub">

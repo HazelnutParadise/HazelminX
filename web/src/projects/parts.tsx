@@ -7,7 +7,7 @@ import type { ApiError } from "../api/client";
 import { isApiError } from "../auth/api";
 import { Notice } from "../auth/parts";
 import { ApiErrorMessage } from "../components/RawMessage";
-import { StatusPill, type StatusTone } from "../components/StatusPill";
+import { StatusLabel, type StatusTone } from "../components/StatusLabel";
 import { at } from "../nodes/status";
 import { usePlatformBlock } from "../shell/platform";
 
@@ -17,24 +17,24 @@ const SEVERITY_TONE: Record<string, StatusTone> = {
   warning: "warn",
   kept: "info",
 };
-const DEPLOY_TONE: Record<string, StatusTone> = { running: "info", succeeded: "ok", failed: "danger" };
+const DEPLOY_TONE: Record<string, StatusTone> = { running: "run", succeeded: "ok", failed: "danger" };
 const PLAN_TONE: Record<string, StatusTone> = {
   awaiting_approval: "warn",
   approved: "ok",
   executed: "ok",
   rejected: "danger",
-  withdrawn: "info",
-  expired: "info",
+  withdrawn: "off",
+  expired: "off",
   invalidated: "danger",
 };
 const CHECK_TONE: Record<string, StatusTone> = { pass: "ok", warning: "warn", high_risk: "danger", failed: "danger" };
 const JOB_TONE: Record<string, StatusTone> = {
   succeeded: "ok",
   failed: "danger",
-  cancelled: "info",
+  cancelled: "off",
   needs_attention: "danger",
 };
-const STEP_TONE: Record<string, StatusTone> = { done: "ok", failed: "danger", running: "info", pending: "info" };
+const STEP_TONE: Record<string, StatusTone> = { done: "ok", failed: "danger", running: "run", pending: "off" };
 
 function Pill({
   tones,
@@ -47,7 +47,7 @@ function Pill({
 }) {
   const { t } = useTranslation();
   const v = value ?? "";
-  return <StatusPill tone={tones[v] ?? "info"}>{t(`projects.${group}.${v}`, { defaultValue: v || "—" })}</StatusPill>;
+  return <StatusLabel tone={tones[v] ?? "info"}>{t(`projects.${group}.${v}`, { defaultValue: v || "—" })}</StatusLabel>;
 }
 
 export const SeverityPill = ({ value }: { value: string | null | undefined }) => (

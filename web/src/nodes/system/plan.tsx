@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { StatusPill } from "../../components/StatusPill";
+import { StatusLabel } from "../../components/StatusLabel";
 import { APPROVALS_PATH } from "../../jobs/paths";
 import { NodeError } from "../parts";
 import type { UnitPlan } from "./api";
@@ -18,9 +18,9 @@ export function PlanChecks({ plan }: { plan: UnitPlan }) {
     <ul className="hx-job-list hx-unit-checks" aria-label={t("nodes.power.checks")}>
       {checks.map((c) => (
         <li key={c.id}>
-          <StatusPill tone={TONE[c.status as keyof typeof TONE] ?? "ok"}>
+          <StatusLabel tone={TONE[c.status as keyof typeof TONE] ?? "ok"}>
             {t(`nodes.system.checkStatus.${STATUS[c.status as keyof typeof STATUS] ?? "pass"}`)}
-          </StatusPill>
+          </StatusLabel>
           <span>{checkText(c, t)}</span>
         </li>
       ))}

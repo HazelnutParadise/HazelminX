@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { NavLink, useSearchParams } from "react-router";
 import { PAGES } from "../app/navigation";
 import { useSession } from "../auth/session";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { UntrustedName } from "../components/UntrustedText";
 import { activeLocale } from "../i18n";
 import { formatRelative } from "../lib/time";
@@ -331,7 +331,7 @@ function JobTable({
                   )}
                 </Table.Cell>
                 <Table.Cell>
-                  <StatusPill tone={stateTone(j.state)}>{stateLabel(j.state, t)}</StatusPill>
+                  <StatusLabel tone={stateTone(j.state)}>{stateLabel(j.state, t)}</StatusLabel>
                 </Table.Cell>
                 <Table.Cell className="c5">{requesterLabel(j.requester, userNames, t)}</Table.Cell>
                 <Table.Cell className="hx-nowrap c4">

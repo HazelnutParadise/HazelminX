@@ -183,10 +183,10 @@ function UserMenu() {
   );
 }
 
-function Brand({ collapsed }: { collapsed: boolean }) {
+function Brand() {
   const { t } = useTranslation();
   return (
-    <Link className={collapsed ? "hx-brand hx-brand--mini" : "hx-brand"} to="/" aria-label={t("app.home")}>
+    <Link className="hx-brand" to="/" aria-label={t("app.home")}>
       <span className="hx-logo" aria-hidden="true" />
       <span className="hx-brand-name">{t("app.name")}</span>
     </Link>
@@ -198,13 +198,13 @@ function Brand({ collapsed }: { collapsed: boolean }) {
  * and the account menu, which also holds theme and language. Up to 900px wide the navigation button takes the
  * brand's place and search is an icon, so everything stays on one row at 360px.
  */
-export function TopBar({ collapsed = false, mobile = false }: { collapsed?: boolean; mobile?: boolean }) {
+export function TopBar({ mobile = false }: { mobile?: boolean }) {
   const { signedOut } = useShellStatus();
 
   if (signedOut) {
     return (
       <header className="hx-top">
-        <Brand collapsed={false} />
+        <Brand />
         <div className="hx-tright">
           <ThemeButton />
           <LanguageMenu />
@@ -215,7 +215,7 @@ export function TopBar({ collapsed = false, mobile = false }: { collapsed?: bool
 
   return (
     <header className="hx-top">
-      {mobile ? <MobileNav /> : <Brand collapsed={collapsed} />}
+      {mobile ? <MobileNav /> : <Brand />}
       <CommandSearch />
       <div className="hx-tright">
         <JobsLink />

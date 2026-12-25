@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { impactOf, type ApiError } from "../api/client";
 import { Button } from "@cloudflare/kumo/components/button";
-import { StatusPill, type StatusTone } from "./StatusPill";
+import { StatusLabel, type StatusTone } from "./StatusLabel";
 import { AnsiLog } from "./UntrustedText";
 import "./system.css";
 
@@ -31,7 +31,7 @@ export function RawMessage({ summary, raw, source, meta, tone = "danger", defaul
   return (
     <div className="hx-raw">
       <div>
-        <StatusPill tone={tone}>{summary}</StatusPill>
+        <StatusLabel tone={tone}>{summary}</StatusLabel>
       </div>
       {raw.trim().length > 0 && (
         <details className="hx-raw-details" open={defaultOpen}>
@@ -95,7 +95,7 @@ export function ApiErrorMessage({
         <div>
           <dt>{t("errorReport.what")}</dt>
           <dd>
-            <StatusPill tone="danger">{ownSummary ?? summary}</StatusPill>
+            <StatusLabel tone="danger">{ownSummary ?? summary}</StatusLabel>
           </dd>
         </div>
         <div>

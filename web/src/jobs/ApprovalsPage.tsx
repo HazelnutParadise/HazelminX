@@ -2,7 +2,7 @@ import { LinkButton } from "@cloudflare/kumo/components/button";
 import { Table } from "@cloudflare/kumo/components/table";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { StatusPill } from "../components/StatusPill";
+import { StatusLabel } from "../components/StatusLabel";
 import { UntrustedName } from "../components/UntrustedText";
 import { ListFoot } from "../lists/ListFoot";
 import { readWholeList } from "../lists/api";
@@ -88,9 +88,9 @@ export function ApprovalsList() {
                         <UntrustedName className="hx-name" value={pl.summary ?? ""} />
                       </Table.Cell>
                       <Table.Cell data-label={t("approvals.col.risk")}>
-                        <StatusPill tone={high ? "danger" : "info"}>
+                        <StatusLabel tone={high ? "danger" : "info"}>
                           {t(high ? "approvals.risk.high" : "approvals.risk.normal")}
-                        </StatusPill>
+                        </StatusLabel>
                         {pl.approval?.ownerRequired && <div className="hx-sub">{t("approvals.ownerOnly")}</div>}
                       </Table.Cell>
                       <Table.Cell data-label={t("approvals.col.by")}>

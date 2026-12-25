@@ -1,3 +1,4 @@
+import { StatusLabel, type StatusTone } from "./StatusLabel";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { createMemoryRouter, Link, MemoryRouter, RouterProvider } from "react-router";
@@ -205,7 +206,7 @@ describe("RawMessage", () => {
 
   it("shows the plain summary and keeps the original text verbatim behind a disclosure", () => {
     const { container } = render(<RawMessage summary="sshd 設定檢查沒有通過" raw={raw} source="sshd -t" />);
-    expect(screen.getByText("sshd 設定檢查沒有通過").closest(".hx-status-pill")).not.toBeNull();
+    expect(screen.getByText("sshd 設定檢查沒有通過").closest(".hx-status")).not.toBeNull();
     const details = container.querySelector("details")!;
     expect(details.open).toBe(false);
     expect(details.querySelector("summary")).toHaveTextContent("看原文（sshd -t）");
@@ -317,7 +318,7 @@ describe("RawMessage", () => {
           error={new ApiError({ status: 502, code, message: "m", raw: "r", suggestedActions: ["constructor"] })}
         />,
       );
-      expect(container.querySelector(".hx-status-pill")).toHaveTextContent("HazelminX 伺服器回傳錯誤（HTTP 502）。");
+      expect(container.querySelector(".hx-status")).toHaveTextContent("HazelminX 伺服器回傳錯誤（HTTP 502）。");
       expect(container.textContent).not.toContain("{{");
       expect(screen.getByText("constructor")).toBeInTheDocument();
     },
@@ -410,5 +411,17 @@ describe("NavCount", () => {
   it("shows the count with a spoken label", () => {
     withStatus({ attention: 5 });
     expect(screen.getByLabelText("需要處理 5 件")).toHaveTextContent("5");
+  });
+});
+
+describe("StatusLabel", () => {
+  it("says the state in words and marks it with a shape that screen readers skip", () => {
+    const tones: StatusTone[] = ["ok", "warn", "danger", "run", "off", "info"];
+    for (const tone of tones) {
+      const { container, unmount } = render(<StatusLabel tone={tone}>狀態</StatusLabel>);
+      expect(screen.getByText("狀態")).toBeInTheDocument();
+      expect(container.querySelector(`.hx-status-shape--${tone}`)).toHaveAttribute("aria-hidden", "true");
+      unmount();
+    }
   });
 });
